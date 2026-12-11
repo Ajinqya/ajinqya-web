@@ -9,6 +9,7 @@ import {
 } from "@/lib/tokens/study";
 import { contrastRatio } from "@/lib/color-foundations";
 import styles from "./color-study.module.css";
+import { StudyType, typeStyle } from "./study-type";
 
 const screens = ["Journal", "Settings", "Workspace"];
 const roles = ["strong", "normal", "subtle"] as const;
@@ -59,23 +60,33 @@ function Sample({
     >
       <div className={styles.caption}>
         {dark ? "02 / Dark" : "01 / Light"}
-        <span aria-hidden>+ + + + + +</span>
+        <span className={styles.chips}>
+          {[fills.subtle, fills.normal, fills.brand].map((color, index) => (
+            <i key={index} title={color} style={{ background: color }} />
+          ))}
+        </span>
       </div>
       <div className={styles.content} style={paint(fills.normal)}>
-        <h2>{["Ajinkya Gajbhiye", "Preferences", "Project files"][screen]}</h2>
+        <h2>
+          {study.specimen ||
+            ["Ajinkya Gajbhiye", "Preferences", "Project files"][screen]}
+        </h2>
         {screen === 0 ? (
           <p>
             I design products, build software, and keep notes along the way.
           </p>
         ) : screen === 1 ? (
-          <button
-            className={styles.row}
-            role="switch"
-            aria-checked={enabled}
-            onClick={toggle}
-          >
-            Weekly digest <span>{enabled ? "On" : "Off"}</span>
-          </button>
+          <>
+            <p>Choose how often you hear about new projects and writing.</p>
+            <button
+              className={styles.row}
+              role="switch"
+              aria-checked={enabled}
+              onClick={toggle}
+            >
+              Weekly digest <span>{enabled ? "On" : "Off"}</span>
+            </button>
+          </>
         ) : (
           rows.map((row, index) => (
             <button
@@ -168,7 +179,7 @@ export function ColorStudy({
     <div className={`ds-editor ${styles.study}`}>
       <header className="ds-page-heading">
         <p>Foundations / Experiment</p>
-        <h1>Color study</h1>
+        <h1>Color & type study</h1>
       </header>
       <div className={styles.tools}>
         <div>
@@ -196,98 +207,118 @@ export function ColorStudy({
           ))}
         </div>
         <label>
-          Surface difference {study.separation}
+          Brand tint {study.tint ?? 50}%
           <input
             type="range"
-            min="1"
-            max="12"
-            value={study.separation}
-            onChange={(e) =>
-              change({ ...study, separation: e.target.valueAsNumber })
-            }
+            min="0"
+            max="100"
+            value={study.tint ?? 50}
+            onChange={(e) => change({ ...study, tint: e.target.valueAsNumber })}
           />
         </label>
         <button onClick={() => change(initialStudy)}>Reset study</button>
       </div>
-      <div className={styles.tools}>
-        <label>
-          Light · L {study.lightness ?? 100}%
-          <input
-            type="range"
-            min="88"
-            max="100"
-            value={study.lightness ?? 100}
-            onChange={(e) =>
-              change({ ...study, lightness: e.target.valueAsNumber })
-            }
-          />
-        </label>
-        <label>
-          Dark · L {study.darkness ?? 31}%
-          <input
-            type="range"
-            min="14"
-            max="40"
-            value={study.darkness ?? 31}
-            onChange={(e) =>
-              change({ ...study, darkness: e.target.valueAsNumber })
-            }
-          />
-        </label>
-        <div>
-          {["Fixed opacity", "Match contrast"].map((name, i) => (
-            <button
-              key={name}
-              aria-pressed={Boolean(study.matched) === Boolean(i)}
-              onClick={() => change({ ...study, matched: Boolean(i) })}
-            >
-              {name}
-            </button>
-          ))}
-        </div>
-        {study.matched ? (
+      <StudyType study={study} change={change} />
+      <details className={styles.advanced}>
+        <summary>Specimen & contrast</summary>
+        <input
+          aria-label="Custom headline"
+          placeholder="Custom headline"
+          value={study.specimen ?? ""}
+          onChange={(e) => change({ ...study, specimen: e.target.value })}
+        />
+        <div className={styles.tools}>
           <label>
-            Divider {(study.target ?? 1.5).toFixed(2)}:1
+            Surface difference {study.separation}
             <input
               type="range"
-              min="1.1"
-              max="3"
-              step="0.05"
-              value={study.target ?? 1.5}
+              min="1"
+              max="12"
+              value={study.separation}
               onChange={(e) =>
-                change({ ...study, target: e.target.valueAsNumber })
+                change({ ...study, separation: e.target.valueAsNumber })
               }
             />
           </label>
-        ) : (
           <label>
-            Divider {study.divider}%
+            Light · L {study.lightness ?? 98}%
             <input
               type="range"
-              min="5"
-              max="50"
-              value={study.divider}
+              min="88"
+              max="100"
+              value={study.lightness ?? 98}
               onChange={(e) =>
-                change({ ...study, divider: e.target.valueAsNumber })
+                change({ ...study, lightness: e.target.valueAsNumber })
               }
             />
           </label>
-        )}
-        <label>
-          Text sample
-          <select
-            value={role}
-            onChange={(e) => setRole(e.target.value as Interaction["role"])}
-          >
-            {roles.map((name) => (
-              <option key={name} value={name}>
-                text-neutral-{name}
-              </option>
+          <label>
+            Dark · L {study.darkness ?? 31}%
+            <input
+              type="range"
+              min="14"
+              max="40"
+              value={study.darkness ?? 31}
+              onChange={(e) =>
+                change({ ...study, darkness: e.target.valueAsNumber })
+              }
+            />
+          </label>
+          <div>
+            {["Fixed opacity", "Match contrast"].map((name, i) => (
+              <button
+                key={name}
+                aria-pressed={Boolean(study.matched) === Boolean(i)}
+                onClick={() => change({ ...study, matched: Boolean(i) })}
+              >
+                {name}
+              </button>
             ))}
-          </select>
-        </label>
-      </div>
-      <div className={styles.pair}>
+          </div>
+          {study.matched ? (
+            <label>
+              Divider {(study.target ?? 1.5).toFixed(2)}:1
+              <input
+                type="range"
+                min="1.1"
+                max="3"
+                step="0.05"
+                value={study.target ?? 1.5}
+                onChange={(e) =>
+                  change({ ...study, target: e.target.valueAsNumber })
+                }
+              />
+            </label>
+          ) : (
+            <label>
+              Divider {study.divider}%
+              <input
+                type="range"
+                min="5"
+                max="50"
+                value={study.divider}
+                onChange={(e) =>
+                  change({ ...study, divider: e.target.valueAsNumber })
+                }
+              />
+            </label>
+          )}
+          <label>
+            Text sample
+            <select
+              value={role}
+              onChange={(e) => setRole(e.target.value as Interaction["role"])}
+            >
+              {roles.map((name) => (
+                <option key={name} value={name}>
+                  text-neutral-{name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </details>
+      <div className={styles.pair} style={typeStyle(study)}>
         {[false, true].map((dark) => (
           <Sample
             key={String(dark)}

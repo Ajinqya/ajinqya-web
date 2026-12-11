@@ -16,6 +16,19 @@ function loadSource(path, imports = {}) {
 const brand = loadSource("../src/lib/brand.ts");
 const foundations = loadSource("../src/lib/color-foundations.ts", { "@/lib/brand": brand });
 const neutral = loadSource("../src/lib/interfere-neutrals.ts");
+test("neutral tint follows each accent in both modes and can be removed", () => {
+  const { initialStudy, accents, studyFills } = loadSource("../src/lib/tokens/study.ts", { "../color-foundations": foundations });
+  const Color = require("colorjs.io").default;
+  for (const dark of [true, false]) for (const accent of Object.values(accents)) {
+    const hue = new Color(accent).to("oklch").coords[2];
+    for (const key of ["normal","subtle"]) {
+      const value = tint => new Color(studyFills(dark,{...initialStudy,accent,tint})[key]).to("oklch").coords;
+      assert.ok(value(0)[1] < .001);
+      assert.ok(value(80)[1] > .003);
+      assert.ok(Math.abs(value(80)[2]-hue) < 12);
+    }
+  }
+});
 test("study matches divider ratios across controls and reports text polarity", () => {
   const { initialStudy, accents, studyFills, studyRoles, studyLc } = loadSource("../src/lib/tokens/study.ts", { "../color-foundations": foundations });
   for (const dark of [false,true]) for (const separation of [1,12]) {

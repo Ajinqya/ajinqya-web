@@ -3,6 +3,12 @@ import { compositeColor, contrastRatio } from "../color-foundations";
 
 export const initialStudy = { accent: "#ff632e", separation: 7, divider: 18 };
 export type Study = typeof initialStudy & {
+  tint?: number;
+  titleFont?: string;
+  bodyFont?: string;
+  titleSize?: number;
+  bodySize?: number;
+  specimen?: string;
   lightness?: number;
   darkness?: number;
   matched?: boolean;
@@ -20,11 +26,25 @@ export function studyLc(text: string, fill: string) {
 }
 
 // Experimental local roles. Recompute each ink against the actual opaque fill.
+function neutral(level: number, hue: number, strength: number) {
+  // Taper the chroma near paper white and black to keep the brand hue in gamut.
+  const chroma =
+    (Math.min(0.04, level * 0.18, (1 - level) * 0.34) * strength) / 100;
+  return new Color("oklch", [level, chroma, hue])
+    .to("srgb")
+    .toGamut({ method: "oklch.c" });
+}
+
 export function studyRoles(fill: string, divider: number, target?: number) {
-  const ink =
-    contrastRatio("black", fill) > contrastRatio("white", fill)
-      ? "16 16 17"
-      : "255 252 241";
+  const background = new Color(fill).to("oklch");
+  const darkInk = contrastRatio("black", fill) > contrastRatio("white", fill);
+  const ink = neutral(
+    darkInk ? 0.17 : 0.99,
+    background.coords[2] || 0,
+    Math.min(35, (background.coords[1] ?? 0) * 1800),
+  )
+    .coords.map((c) => (c ?? 0) * 255)
+    .join(" ");
   const blend = (amount: number) =>
     compositeColor(`rgb(${ink} / ${amount}%)`, fill);
   // Search the composited result so each background can use a different opacity.
@@ -48,19 +68,11 @@ export function studyRoles(fill: string, divider: number, target?: number) {
 }
 
 export function studyFills(dark: boolean, study: Study) {
-  const level = dark ? study.darkness : study.lightness;
-  const normal =
-    level === undefined
-      ? dark
-        ? "#30302e"
-        : "#ffffff"
-      : new Color("oklch", [level / 100, dark ? 0.0035 : 0, 107])
-          .to("srgb")
-          .toGamut()
-          .toString({ format: "hex" });
-  const subtle = compositeColor(
-    `rgb(${dark ? "0 0 0" : "64 55 40"} / ${study.separation * (dark ? 4 : 1)}%)`,
-    normal,
-  );
+  const level = (dark ? (study.darkness ?? 31) : (study.lightness ?? 98)) / 100;
+  const hue = new Color(study.accent).to("oklch").coords[2];
+  const tone = (l: number) =>
+    neutral(l, hue ?? 0, hue == null ? 0 : (study.tint ?? 50)).toString({ format: "hex" });
+  const normal = tone(level);
+  const subtle = tone(level - study.separation * (dark ? 0.007 : 0.005));
   return { normal, subtle, brand: study.accent };
 }

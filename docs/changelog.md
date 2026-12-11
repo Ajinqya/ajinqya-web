@@ -2,6 +2,8 @@
 
 ## 2026-12-12
 
+- Added brand-tinted OKLCH neutrals and independent type specimens to the Lab. Added 18 Latin regular faces from Fontsource with adjacent OFL licenses. User-attached fonts stay in the active tab.
+
 - Linked interactions across Color Study samples. Added OKLCH neutral lightness, fixed versus matched divider contrast and selectable text measurements.
 
 - Added a sandbox color study with independent light and dark examples, contextual text and dividers, and browser-local study settings. Production tokens remain unchanged.

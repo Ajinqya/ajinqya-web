@@ -1,0 +1,108 @@
+@font-face {
+  font-family: "Arvo";
+  src: url("/fonts/study/arvo/regular.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Crimson Text";
+  src: url("/fonts/study/crimson-text/regular.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 400;
+}
+@font-face {
+  font-family: "DM Sans";
+  src: url("/fonts/study/dm-sans/regular.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Figtree";
+  src: url("/fonts/study/figtree/regular.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Funnel Display";
+  src: url("/fonts/study/funnel-display/regular.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Fustat";
+  src: url("/fonts/study/fustat/regular.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Geist";
+  src: url("/fonts/study/geist/regular.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 400;
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("/fonts/study/ibm-plex-sans/regular.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Lato";
+  src: url("/fonts/study/lato/regular.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Libre Baskerville";
+  src: url("/fonts/study/libre-baskerville/regular.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Manrope";
+  src: url("/fonts/study/manrope/regular.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Mona Sans";
+  src: url("/fonts/study/mona-sans/regular.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Noto Serif";
+  src: url("/fonts/study/noto-serif/regular.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Petrona";
+  src: url("/fonts/study/petrona/regular.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/fonts/study/plus-jakarta-sans/regular.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Rethink Sans";
+  src: url("/fonts/study/rethink-sans/regular.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("/fonts/study/space-grotesk/regular.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Tomorrow";
+  src: url("/fonts/study/tomorrow/regular.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 400;
+}
