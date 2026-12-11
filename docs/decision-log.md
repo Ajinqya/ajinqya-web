@@ -2,6 +2,9 @@
 
 | Date | Decision | Why | Status |
 | --- | --- | --- | --- |
+| 2026-12-12 | Compare fixed opacity and a shared contrast target in the sandbox | Equal numerical ratios may still look different. Review both modes before selecting a rule. | Log |
+| 2026-12-12 | Try subtle, normal and strong within each surface | Subtle conveys lower emphasis. Resolve ink and dividers against the actual fill before approving values. Leave base and elevated out. | Log |
+| 2026-12-12 | Explore original icons and illustrations | Study Central Icons, Nucleo, Hugeicons and OpenAI for craft, Robot Components for interactions and the supplied editorial reference for visual tone. Draw original geometry. | Log |
 | 2026-12-12 | Isolate the preview branch from production | Keep the Framer site, domain and email working during review | Rule |
 | 2026-12-12 | Preserve the working prototype and Lab before migration | Retain a comparison point and existing local directions | Log |
 | 2026-12-12 | Treat the [November plan](build-plan.md) as a proposal | The current project still uses Tailwind 3 and TypeScript-generated tokens | Log |

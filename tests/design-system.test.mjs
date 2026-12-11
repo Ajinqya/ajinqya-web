@@ -16,6 +16,30 @@ function loadSource(path, imports = {}) {
 const brand = loadSource("../src/lib/brand.ts");
 const foundations = loadSource("../src/lib/color-foundations.ts", { "@/lib/brand": brand });
 const neutral = loadSource("../src/lib/interfere-neutrals.ts");
+test("study matches divider ratios across controls and reports text polarity", () => {
+  const { initialStudy, accents, studyFills, studyRoles, studyLc } = loadSource("../src/lib/tokens/study.ts", { "../color-foundations": foundations });
+  for (const dark of [false,true]) for (const separation of [1,12]) {
+    const {normal,subtle} = studyFills(dark,{...initialStudy,separation,lightness:88,darkness:40});
+    assert.equal(studyLc(studyRoles(normal,18).strong, normal)<0,dark);
+    for (const fill of [normal,subtle,...Object.values(accents)]) {
+      const ink=studyRoles(fill,18,1.5);
+      assert.ok(Math.abs(foundations.contrastRatio(ink.line,fill)-1.5)<0.01);
+    }
+  }
+});
+test("study inks adapt to the fill and retain emphasis order", () => {
+  const { initialStudy, studyFills, studyRoles } = loadSource("../src/lib/tokens/study.ts", { "../color-foundations": foundations });
+  for (const dark of [true, false]) for (const separation of [1, 12]) {
+    const fills = studyFills(dark, { ...initialStudy, separation });
+    for (const fill of [...Object.values(fills), "#5a47d7", "#add18a"]) {
+      const ink = studyRoles(fill, 18);
+      const ratio = color => foundations.contrastRatio(color, fill);
+      assert.ok(ratio(ink.strong) >= 4.5);
+      assert.ok(ratio(ink.strong) > ratio(ink.normal) && ratio(ink.normal) > ratio(ink.subtle));
+      assert.ok(ratio(studyRoles(fill, 50).line) > ratio(ink.line));
+    }
+  }
+});
 const nomenclature = loadSource("../src/lib/color-nomenclature.ts");
 const patterns = loadSource("../src/lib/background-patterns.ts");
 const greyNaming = loadSource("../src/lib/grey-naming.ts");

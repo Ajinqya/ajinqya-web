@@ -378,7 +378,7 @@ function DesignLab() {
   const [copied, setCopied] = React.useState<"json" | "css" | null>(null);
   const [view, setView] = React.useState<"system" | "components" | "website">("system");
   const [componentSection, setComponentSection] = React.useState<ComponentSection>("Buttons");
-  const [foundation, setFoundation] = React.useState<FoundationSection>("surfaces");
+  const [foundation, setFoundation] = React.useState<FoundationSection>("color study");
   const system = React.useMemo(() => tokens.system ?? createDesignSystem(tokens), [tokens]);
 
   React.useEffect(() => {
@@ -526,6 +526,7 @@ function DesignLab() {
         <div className="lab-segmented">
           <button
             className={cn(themeMode === "light" && "is-active")}
+            aria-pressed={themeMode === "light"}
             onClick={() => setThemeMode("light")}
             type="button"
           >
@@ -534,6 +535,7 @@ function DesignLab() {
           </button>
           <button
             className={cn(themeMode === "dark" && "is-active")}
+            aria-pressed={themeMode === "dark"}
             onClick={() => setThemeMode("dark")}
             type="button"
           >
@@ -549,6 +551,7 @@ function DesignLab() {
           ].map(([size, Icon]) => (
             <button
               aria-label={`${size} preview`}
+              aria-pressed={previewSize === size}
               title={`${size} preview`}
               className={cn(previewSize === size && "is-active")}
               key={size as string}

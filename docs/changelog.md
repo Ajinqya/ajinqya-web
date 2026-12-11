@@ -2,6 +2,10 @@
 
 ## 2026-12-12
 
+- Linked interactions across Color Study samples. Added OKLCH neutral lightness, fixed versus matched divider contrast and selectable text measurements.
+
+- Added a sandbox color study with independent light and dark examples, contextual text and dividers, and browser-local study settings. Production tokens remain unchanged.
+
 - Recorded the Day 1 prototype, launch boundaries, proposed migration, Design Lab audit and UI skill inventory.
 
 Notable changes to Workbench will be documented here.
