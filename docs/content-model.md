@@ -6,11 +6,22 @@ The goal is to identify the kinds of things the ecosystem may contain before cho
 
 The guiding philosophy is simple: everything is content. Projects, notes, experiments, music, resources, videos, visuals, and software should all be represented by structured, reusable, indexable models.
 
+The content model should make the archive navigable by humans and legible to software. Every important artifact should have a stable identity, useful metadata, and enough context to stand on its own.
+
+## Modeling Principles
+
+- Every durable artifact should have a canonical record.
+- Every public record should have a stable URL when possible.
+- Content should be reusable across pages, feeds, indexes, collections, and future products.
+- Metadata should support discovery, not bureaucracy.
+- Relationships between artifacts should be first-class.
+- Drafts and private material should be modeled deliberately, not hidden through ad hoc file placement.
+
 ## Core Content Types
 
 ### Page
 
-Stable evergreen surfaces such as home, about, contact, or now.
+Stable evergreen surfaces such as home, about, contact, now, or colophon.
 
 Possible fields:
 
@@ -23,7 +34,7 @@ Possible fields:
 
 ### Post
 
-Longer-form writing such as essays, reflections, notes, or announcements.
+Longer-form writing such as essays, reflections, announcements, or field notes.
 
 Possible fields:
 
@@ -129,10 +140,23 @@ Possible fields:
 - `items`
 - `updatedAt`
 
+### Taxonomy
+
+A shared vocabulary for disciplines, formats, tags, topics, tools, and themes.
+
+Possible fields:
+
+- `name`
+- `slug`
+- `description`
+- `taxonomyType`
+- `related`
+
 ## Shared Metadata
 
 Potential shared fields:
 
+- `id`
 - `title`
 - `slug`
 - `description`
@@ -146,6 +170,10 @@ Potential shared fields:
 - `related`
 - `disciplines`
 - `format`
+- `topics`
+- `summaryImage`
+- `source`
+- `featured`
 
 ## Status Values
 
@@ -157,6 +185,20 @@ Potential status values:
 - `hidden`
 
 TODO: Decide whether status and visibility should be separate concepts.
+
+## Relationship Types
+
+Potential relationship types:
+
+- `partOf`
+- `relatedTo`
+- `references`
+- `uses`
+- `updates`
+- `inspiredBy`
+- `followUpTo`
+
+TODO: Decide which relationship types are worth modeling explicitly.
 
 ## Open Decisions
 

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Guidance for AI agents and human collaborators working in this repository.
+Guidance for Codex and other collaborators working in this repository.
 
 ## Project Identity
 
@@ -12,10 +12,11 @@ Treat this repository like a long-term software product, not a disposable websit
 
 ## Current Phase
 
-The repository is in a documentation-first foundation phase.
+The repository is in Sprint 1 platform foundation.
 
-- Do not add Next.js, React, frontend framework code, package managers, or build tooling unless explicitly requested.
-- Prefer creating and refining product documentation before implementation.
+- Next.js App Router, TypeScript, Tailwind, shadcn/ui conventions, and next-themes are now allowed foundation choices.
+- Keep the homepage minimal until product and design direction are ready.
+- Prefer infrastructure, tokens, providers, and reusable primitives over finished website sections.
 - Use placeholders where decisions are not ready yet.
 
 ## Collaboration Style
@@ -27,12 +28,23 @@ The repository is in a documentation-first foundation phase.
 - Challenge ideas when a simpler, clearer, or more maintainable approach is likely better.
 - Keep docs readable to a future version of the project, not just the present task.
 
+## Codex Operating Rules
+
+- Read existing docs before changing direction.
+- Keep the product vision, content model, architecture, and engineering principles aligned.
+- If a request implies a major decision, present the decision frame before implementing it.
+- Prefer practical defaults, but mark unresolved choices clearly.
+- Do not turn placeholders into fake certainty.
+- Update `docs/changelog.md` when making meaningful foundation changes.
+- For documentation-only changes, do not invent test commands.
+
 ## File Conventions
 
 - Use Markdown for product and architecture notes.
 - Keep headings concise and scannable.
 - Prefer plain language over process jargon.
 - Use `TODO:` placeholders for intentionally unresolved decisions.
+- Avoid em dashes in project documentation.
 - Record notable changes in `docs/changelog.md`.
 
 ## Product Priorities
@@ -53,15 +65,26 @@ The goal is not self-promotion. The goal is to build something genuinely useful 
 - Prefer composition over duplication.
 - Make content structured, reusable, and indexable.
 - Avoid over-engineering; tooling should earn its complexity.
+- Keep implementation decisions reversible until product needs justify commitment.
+- Favor boring infrastructure and thoughtful product behavior.
 
 ## Guardrails
 
 - Do not create application code until the user asks for it.
+- Do not build the full website until the user asks for product UI work.
 - Do not introduce external services or dependencies without a clear reason.
 - Do not default to trendy portfolio layouts or generic SaaS aesthetics.
 - Do not overwrite user-authored content casually.
 - Do not treat temporary placeholders as final decisions.
+- Do not add dependencies, services, or generated files just to make the repository look more complete.
 
 ## Verification
 
 For documentation-only changes, verify by checking file presence and reviewing Markdown structure. When application code is introduced later, add appropriate build, lint, test, and preview steps here.
+
+For application and design-system changes:
+
+- Run `npm run lint`, `npm test`, and `npm run build`.
+- Preview with `npm run dev` and verify the relevant flow at `/design-lab`.
+- Check desktop and mobile layouts, light/dark bindings, and browser console health.
+- For token changes, verify propagation, rename safety, saved directions, and exports.

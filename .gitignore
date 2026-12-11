@@ -1,4 +1,7 @@
 # Logs
+.DS_Store
+.vercel/
+next-env.d.ts
 logs
 *.log
 npm-debug.log*

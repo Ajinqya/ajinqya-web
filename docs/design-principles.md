@@ -2,6 +2,10 @@
 
 Workbench should feel like a thoughtful personal operating surface: editorial, product-like, timeless, minimal but warm, interactive where appropriate, carefully crafted, and built to last.
 
+The design should make a broad body of work feel coherent without flattening it into a template.
+
+Read [Design Manifesto](design-manifesto.md) first. The manifesto defines the enduring philosophy; this document turns that philosophy into working principles for product and interface decisions.
+
 ## Principles
 
 ### Clarity First
@@ -11,6 +15,10 @@ Visitors should quickly understand where they are, who Ajinkya is, and what they
 ### Personal, Not Performative
 
 The design should carry personality through choices, structure, rhythm, and content. It should not rely on loud decoration to prove that it is personal.
+
+### Product-Like, Not Promotional
+
+The site should behave like a useful product. It should help people browse, compare, save, revisit, and connect ideas rather than simply admire a presentation.
 
 ### Exploration Should Be Rewarding
 
@@ -43,12 +51,28 @@ The design system and content workflow should be realistic for a single long-ter
 - Minimal but warm visual language.
 - Motion used for meaning, continuity, and delight.
 - Interactive details where they improve exploration or comprehension.
+- Layouts that support scanning, reading, browsing, and deep dives.
+- Media presentation that respects the artifact being shown.
 
 TODO: Define specific typography, layout density, color, motion, imagery, and interaction preferences.
 
+## Interaction Direction
+
+- Navigation should reveal the shape of the archive.
+- Filters, tags, indexes, and collections should feel useful before they feel clever.
+- Motion should clarify state changes or add meaningful texture.
+- Interactive moments should create understanding, not friction.
+
 ## Accessibility
 
-TODO: Establish accessibility standards for contrast, keyboard navigation, semantic structure, reduced motion, and content readability.
+- Use semantic structure.
+- Maintain readable contrast.
+- Support keyboard navigation.
+- Respect reduced motion preferences.
+- Keep text legible across viewport sizes.
+- Avoid interactions that hide essential content from assistive technology.
+
+TODO: Define measurable accessibility checks once implementation begins.
 
 ## Anti-Principles
 
@@ -61,3 +85,5 @@ Workbench should avoid:
 - Content structures that are difficult to maintain.
 - Hidden context that makes old work confusing.
 - Unnecessary dependencies for simple presentation.
+- Motion that exists only to impress.
+- Visual systems that are hard to maintain.

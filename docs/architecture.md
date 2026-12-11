@@ -1,8 +1,10 @@
 # Architecture
 
-This document captures provisional technical direction for Workbench.
+This document captures technical direction for Workbench.
 
-No application framework has been chosen yet. Do not treat this file as an implementation plan until the product scope is clearer.
+Sprint 1 establishes the application foundation. Product UI, content routes, and full website design remain out of scope until later sprints.
+
+The architecture should make Workbench feel like a durable product system. `ajinqya.com` is the first expression, but the underlying model should leave room for future tools, experiments, plugins, AI projects, and other products.
 
 ## Goals
 
@@ -13,13 +15,14 @@ No application framework has been chosen yet. Do not treat this file as an imple
 - Make content structured, reusable, and indexable.
 - Build reusable systems instead of isolated pages.
 - Leave room for future tools, experiments, and integrations.
+- Keep major implementation choices explainable.
 
 ## Non-Goals
 
-- No application code yet.
-- No Next.js setup yet.
 - No database, CMS, or hosting commitment yet.
 - No premature microservices or complex infrastructure.
+- No admin surface until authoring needs justify one.
+- No full website implementation during platform foundation.
 
 ## Likely System Areas
 
@@ -34,18 +37,37 @@ Future architecture may include:
 - Analytics or observability.
 - Deployment and preview environments.
 
+## Architecture Direction
+
+Current architecture favors:
+
+- Next.js App Router.
+- TypeScript.
+- Tailwind with semantic CSS tokens.
+- shadcn/ui conventions.
+- next-themes for light and dark mode.
+- Absolute imports through `@/*`.
+- A mostly static public site.
+- Repository-backed or file-backed content at first.
+- Explicit content schemas.
+- A small design system.
+- Stable routing conventions.
+- A generated or queryable content index.
+
+This is still a foundation, not the full product architecture. Content storage, hosting, analytics, search, and authoring workflow remain open.
+
 ## Candidate Decisions
 
 These are not decided yet:
 
-- Application framework.
-- Styling strategy.
 - Content format.
 - Hosting platform.
 - Image and asset storage.
 - Analytics provider.
 - Search strategy.
 - Feed or syndication support.
+
+Each major decision should include at least two realistic options and one recommendation.
 
 ## Constraints
 
@@ -64,6 +86,18 @@ Before significant architectural decisions, document:
 - Tradeoffs.
 - Recommendation.
 - Rationale.
+
+Preferred format:
+
+```text
+Decision:
+Status:
+Options:
+Tradeoffs:
+Recommendation:
+Rationale:
+Consequences:
+```
 
 ## Decision Log
 
