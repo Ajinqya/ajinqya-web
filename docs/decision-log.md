@@ -2,6 +2,7 @@
 
 | Date | Decision | Why | Status |
 | --- | --- | --- | --- |
+| 2026-12-12 | Start reading specimens in Aspekta with a single family | Compare rhythm across long paragraphs in one theme. Explore hairlines, numbered margins and original isometric drawings before adopting a homepage direction. | Log |
 | 2026-12-12 | Test neutrals using the accent hue and adjustable chroma | Compare the same typography against warm, violet and green neutrals before choosing a brand treatment. | Log |
 | 2026-12-12 | Compare fixed opacity and a shared contrast target in the sandbox | Equal numerical ratios may still look different. Review both modes before selecting a rule. | Log |
 | 2026-12-12 | Try subtle, normal and strong within each surface | Subtle conveys lower emphasis. Resolve ink and dividers against the actual fill before approving values. Leave base and elevated out. | Log |

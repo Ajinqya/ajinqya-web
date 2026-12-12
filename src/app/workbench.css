@@ -191,3 +191,13 @@ p { letter-spacing: var(--text-md-letter-spacing, 0em); }
   .ds-type-toolbar .ds-tools { gap: 0; }
   .ds-type-toolbar .ds-tools button { padding-inline: 8px; }
 }
+
+.design-lab-floating .reading-controls .lab-preview-controls {
+  position: static;
+  transform: none;
+  translate: none;
+  margin: 0.5rem auto;
+  max-width: 100%;
+  width: fit-content;
+  box-shadow: none;
+}

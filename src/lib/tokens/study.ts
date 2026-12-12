@@ -4,6 +4,13 @@ import { compositeColor, contrastRatio } from "../color-foundations";
 export const initialStudy = { accent: "#ff632e", separation: 7, divider: 18 };
 export type Study = typeof initialStudy & {
   tint?: number;
+  font?: string;
+  leading?: number;
+  tracking?: number;
+  measure?: number;
+  weight?: number;
+  layout?: "Essay" | "Drafting" | "Index";
+  passage?: string;
   titleFont?: string;
   bodyFont?: string;
   titleSize?: number;

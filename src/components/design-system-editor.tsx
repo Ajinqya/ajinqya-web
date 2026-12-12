@@ -48,7 +48,7 @@ function ScaleGenerator({ system, onChange, spacing = false }: { system: DesignS
   }) })}>Apply scale</Button></div>;
 }
 
-export function DesignSystemEditor({ system, section, onChange }: { system: DesignSystem; section: FoundationSection; onChange: (system: DesignSystem) => void }) {
+export function DesignSystemEditor({ system, section, onChange, dark }: { dark: boolean; system: DesignSystem; section: FoundationSection; onChange: (system: DesignSystem) => void }) {
   const [query, setQuery] = React.useState("");
   const [iconSize, setIconSize] = React.useState<"sm" | "md" | "lg">("lg");
   const [component, setComponent] = React.useState<"default" | "secondary">("default");
@@ -59,7 +59,7 @@ export function DesignSystemEditor({ system, section, onChange }: { system: Desi
   const patchDefinition = (id: string, patch: Partial<Definition>) => onChange({ ...system, definitions: system.definitions.map((definition) => definition.id === id ? { ...definition, ...patch } : definition) });
   const changeRaw = (definition: Definition, value: string | number) => patchDefinition(definition.id, { value });
   const definitions = system.definitions.filter((definition) => section === "typography" ? ["family", "size", "weight", "lineHeight", "letterSpacing"].includes(definition.kind) : section === "spacing" ? definition.kind === "spacing" : ["radius", "layout"].includes(definition.kind));
-  if (section === "color study") return <ColorStudy study={system.study} change={(study) => onChange({ ...system, study })} />;
+  if (section === "color study") return <ColorStudy dark={dark} study={system.study} change={(study) => onChange({ ...system, study })} />;
   if (section === "surfaces") return <SurfaceWorkbench system={system} onChange={onChange} />;
   if (section === "patterns") return <PatternWorkbench system={system} onChange={onChange} />;
   if (section === "nomenclature") return <div className="ds-editor"><header className="ds-page-heading"><p>Design System / Foundations</p><h1>Color nomenclature</h1></header><div className="ds-color-contracts">{colorContracts.map(([name, usage]) => <div key={name}><code>{name}</code><p>{usage}</p></div>)}</div></div>;

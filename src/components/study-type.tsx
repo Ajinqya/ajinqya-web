@@ -1,9 +1,11 @@
+import { Select } from "@base-ui/react/select";
+import { ChevronLeft, ChevronRight, ChevronsUpDown, Plus } from "lucide-react";
 import { useState, type CSSProperties, type ChangeEvent } from "react";
 import type { Study } from "@/lib/tokens/study";
 import "./study-fonts.css";
 import styles from "./color-study.module.css";
 
-const bundled = [
+export const bundled = [
   "Aileron",
   "Aspekta",
   ...[
@@ -27,125 +29,171 @@ const bundled = [
     "Tomorrow",
   ],
 ].sort();
-const local = [
-  "Aeronaut",
-  "Athelas",
-  "Clamp",
-  "Clash Grotesk",
-  "FK Grotesk Neue",
-  "General Sans",
-  "Junction",
-  "Nohemi",
-  "Open Sauce One",
-  "Ronzino",
-  "Satoshi",
-  "Thiccboi",
-];
+
 const stack = (face: string) =>
   face === "Aileron" || face === "Aspekta"
     ? "var(--font-" + face.toLowerCase() + ")"
     : JSON.stringify(face);
-
-export function typeStyle(study: Study) {
+export function typeStyle(study: Study, face: string) {
   return {
-    "--study-heading": stack(study.titleFont ?? "Aileron"),
-    "--study-body": stack(study.bodyFont ?? "Aileron"),
-    "--study-title-size": (study.titleSize ?? 36) / 16 + "rem",
-    "--study-body-size": (study.bodySize ?? 16) / 16 + "rem",
+    "--study-heading": stack(face),
+    "--study-body": stack(face),
+    "--study-title-size": (study.titleSize ?? 42) / 16 + "rem",
+    "--study-body-size": (study.bodySize ?? 18) / 16 + "rem",
+    "--leading": study.leading ?? 1.65,
+    "--tracking": (study.tracking ?? 0) / 100 + "em",
+    "--measure": (study.measure ?? 62) + "ch",
+    "--weight": face === "Aspekta" ? (study.weight ?? 400) : 400,
   } as CSSProperties;
 }
+
+const controls = [
+  ["bodySize", "Size", 13, 26, 1, 18, "px"],
+  ["titleSize", "Title", 24, 68, 1, 42, "px"],
+  ["leading", "Line height", 1.15, 2.1, 0.05, 1.65, ""],
+  ["tracking", "Tracking", -2, 5, 0.25, 0, "%"],
+  ["measure", "Measure", 36, 85, 1, 62, "ch"],
+  ["weight", "Weight", 200, 800, 25, 400, ""],
+] as const;
 
 export function StudyType({
   study,
   change,
+  preview,
+  extra,
+  addFont,
 }: {
   study: Study;
-  change: (next: Study) => void;
+  change: (s: Study) => void;
+  preview: (name: string | null) => void;
+  extra: string[];
+  addFont: (name: string) => void;
 }) {
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [loaded, setLoaded] = useState<string[]>([]);
-  const title = study.titleFont ?? "Aileron",
-    body = study.bodyFont ?? "Aileron";
-  const missing = [...new Set([title, body])].filter(
-    (name) => !bundled.includes(name) && !loaded.includes(name),
-  );
-  async function attach(e: ChangeEvent<HTMLInputElement>, name: string) {
+  const names = [...bundled, ...extra];
+  const current = study.font ?? study.bodyFont ?? "Aspekta";
+  const face = names.includes(current) ? current : "Aspekta";
+  function pick(name: string) {
+    preview(null);
+    change({ ...study, font: name, titleFont: name, bodyFont: name });
+  }
+  async function attach(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
     e.target.value = "";
-    setBusy(true);
-    setError("");
+    const name =
+      file.name.replace(/\.[^.]+$/, "").replace(/[^\w -]/g, "") + " (local)";
     try {
-      const face = await new FontFace(name, await file.arrayBuffer()).load();
-      document.fonts.add(face);
-      setLoaded((prev) => [...prev, name]);
+      const font = await new FontFace(name, await file.arrayBuffer()).load();
+      document.fonts.add(font);
+      addFont(name);
+      setError("");
+      pick(name);
     } catch {
-      setError("Could not load " + name + ". Choose a valid font file.");
-    } finally {
-      setBusy(false);
+      setError("This font could not be opened. Try a different file.");
     }
   }
+  const step = (delta: number) =>
+    pick(names[(names.indexOf(face) + delta + names.length) % names.length]);
   return (
     <>
-      <div className={styles.typeControls}>
-        {(["title", "body"] as const).map((key) => {
-          const heading = key === "title";
-          const name = heading ? title : body;
-          const size = heading
-            ? (study.titleSize ?? 36)
-            : (study.bodySize ?? 16);
-          return (
-            <div key={key}>
-              <label>
-                {heading ? "Titles" : "Body"}
-                <select
-                  value={name}
-                  onChange={(e) =>
-                    change({ ...study, [key + "Font"]: e.target.value })
-                  }
-                >
-                  <optgroup label="Included">
-                    {bundled.map((f) => (
-                      <option key={f}>{f}</option>
-                    ))}
-                  </optgroup>
-                  <optgroup label="Requires local file">
-                    {local.map((f) => (
-                      <option key={f}>{f}</option>
-                    ))}
-                  </optgroup>
-                </select>
-              </label>
-              <label>
-                {size}px
+      <div className={styles.picker}>
+        <button
+          aria-label="Previous font"
+          title="Previous font"
+          onClick={() => step(-1)}
+        >
+          <ChevronLeft size={16} />
+        </button>
+        <Select.Root
+          value={face}
+          modal={false}
+          onOpenChange={() => preview(null)}
+          onValueChange={(name) => name && pick(name)}
+        >
+          <Select.Trigger aria-label="Typeface" className={styles.trigger}>
+            <Select.Value />
+            <ChevronsUpDown size={14} />
+          </Select.Trigger>
+          <Select.Portal>
+            <Select.Positioner
+              className={styles.position}
+              alignItemWithTrigger={false}
+              sideOffset={4}
+            >
+              <Select.Popup
+                className={styles.popup}
+                onPointerLeave={() => preview(null)}
+              >
+                <Select.List>
+                  {names.map((name) => (
+                    <Select.Item
+                      key={name}
+                      value={name}
+                      className={styles.option}
+                      style={{ fontFamily: stack(name) }}
+                      onPointerMove={(e) => {
+                        if (e.pointerType === "mouse") preview(name);
+                      }}
+                      onFocus={() => preview(name)}
+                    >
+                      <Select.ItemText>{name}</Select.ItemText>
+                    </Select.Item>
+                  ))}
+                </Select.List>
+              </Select.Popup>
+            </Select.Positioner>
+          </Select.Portal>
+        </Select.Root>
+        <button
+          aria-label="Next font"
+          title="Next font"
+          onClick={() => step(1)}
+        >
+          <ChevronRight size={16} />
+        </button>
+        <label title="Add local font">
+          <Plus size={16} />
+          <input
+            aria-label="Add local font"
+            className="sr-only"
+            type="file"
+            accept=".woff,.woff2,.ttf,.otf"
+            onChange={attach}
+          />
+        </label>
+      </div>
+      {current !== face && (
+        <small>Reattach {current} to replace Aspekta.</small>
+      )}
+      {error && <small role="alert">{error}</small>}
+      <details className={styles.advanced}>
+        <summary>Typesetting</summary>
+        <div className={styles.ranges}>
+          {controls.map(([key, label, min, max, step, base, unit]) =>
+            key === "weight" && face !== "Aspekta" ? null : (
+              <label key={key}>
+                {label}{" "}
+                <output>
+                  {study[key] ?? base}
+                  {unit}
+                </output>
                 <input
-                  aria-label={heading ? "Title size" : "Body size"}
                   type="range"
-                  min={heading ? 22 : 13}
-                  max={heading ? 60 : 22}
-                  value={size}
+                  aria-label={label}
+                  min={min}
+                  max={max}
+                  step={step}
+                  value={study[key] ?? base}
                   onChange={(e) =>
-                    change({ ...study, [key + "Size"]: e.target.valueAsNumber })
+                    change({ ...study, [key]: e.target.valueAsNumber })
                   }
                 />
               </label>
-            </div>
-          );
-        })}
-      </div>
-      {missing.map((name) => (
-        <label key={name} className={styles.note}>
-          {name} · fallback until attached · this tab only{" "}
-          <input
-            type="file"
-            accept=".woff,.woff2,.ttf,.otf"
-            disabled={busy}
-            onChange={(e) => attach(e, name)}
-          />
-        </label>
-      ))}
-      {error && <p role="alert">{error}</p>}
+            ),
+          )}
+        </div>
+      </details>
     </>
   );
 }

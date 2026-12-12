@@ -490,39 +490,8 @@ function DesignLab() {
     URL.revokeObjectURL(url);
   }
 
-  return (
-    <main className="design-lab design-lab-floating" style={labStyle}>
-      <Navbar label="Canvas view" actions={<>
-          <button
-            className="wb-nav-tool"
-            aria-label="Color foundations"
-            title="Color foundations"
-            onClick={() => { setView("system"); setFoundation("colors"); setActivePanel(null); }}
-            type="button"
-          >
-            <PaletteIcon aria-hidden="true" className="size-4" />
-          </button>
-          <button
-            className="wb-nav-tool"
-            aria-label="Decisions"
-            aria-pressed={activePanel === "decisions"}
-            title="Decisions"
-            onClick={() => setActivePanel(activePanel === "decisions" ? null : "decisions")}
-            type="button"
-          >
-            <Settings2Icon aria-hidden="true" className="size-4" />
-          </button>
-          <Button className="wb-nav-action" onClick={savePreset} size="sm" type="button">
-            <SaveIcon aria-hidden="true" className="size-4" />
-            Save
-          </Button>
-        </>}>
-        <button type="button" aria-pressed={view === "system"} onClick={() => setView("system")}>Design System</button>
-        <button type="button" aria-pressed={view === "components"} onClick={() => setView("components")}>Components</button>
-        <button type="button" aria-pressed={view === "website"} onClick={() => setView("website")}>Website</button>
-      </Navbar>
-
-      <div className="lab-preview-controls" aria-label="Preview controls">
+  const reading = view === "system" && foundation === "color study";
+  const previewControls = (<div className="lab-preview-controls" aria-label="Preview controls">
         <div className="lab-segmented">
           <button
             className={cn(themeMode === "light" && "is-active")}
@@ -562,12 +531,47 @@ function DesignLab() {
             </button>
           ))}
         </div>
-      </div>
+      </div>);
+
+  return (
+    <main className="design-lab design-lab-floating" style={labStyle}>
+      <Navbar label="Canvas view" actions={<>
+          <button
+            className="wb-nav-tool"
+            aria-label="Color foundations"
+            title="Color foundations"
+            onClick={() => { setView("system"); setFoundation("colors"); setActivePanel(null); }}
+            type="button"
+          >
+            <PaletteIcon aria-hidden="true" className="size-4" />
+          </button>
+          <button
+            className="wb-nav-tool"
+            aria-label="Decisions"
+            aria-pressed={activePanel === "decisions"}
+            title="Decisions"
+            onClick={() => setActivePanel(activePanel === "decisions" ? null : "decisions")}
+            type="button"
+          >
+            <Settings2Icon aria-hidden="true" className="size-4" />
+          </button>
+          <Button className="wb-nav-action" onClick={savePreset} size="sm" type="button">
+            <SaveIcon aria-hidden="true" className="size-4" />
+            Save
+          </Button>
+        </>}>
+        <button type="button" aria-pressed={view === "system"} onClick={() => setView("system")}>Design System</button>
+        <button type="button" aria-pressed={view === "components"} onClick={() => setView("components")}>Components</button>
+        <button type="button" aria-pressed={view === "website"} onClick={() => setView("website")}>Website</button>
+      </Navbar>
+
+      {!reading && previewControls}
 
       <section className={cn("lab-canvas-shell", view !== "website" && "ds-canvas")} aria-label="Live design canvas">
         {view !== "website" && <FoundationNav section={view === "system" ? foundation : undefined} component={view === "components" ? componentSection : undefined} onChange={(section) => { setFoundation(section); setView("system"); }} onComponentChange={(section) => { setComponentSection(section); setView("components"); }} />}
         <div className={cn("lab-preview-frame", `is-${previewSize}`)}>
-          {view === "system" ? <DesignSystemEditor system={system} section={foundation} onChange={updateSystem} /> : view === "components" ? <ComponentWorkbench tab={componentSection} system={system} onChange={updateSystem} /> : <DesignPreview />}
+          {reading && <div className="reading-controls">{previewControls}</div>}
+          {view === "system" ? <DesignSystemEditor dark={themeMode === "dark"} system={system} section={foundation} onChange={updateSystem} /> : view === "components" ? <ComponentWorkbench tab={componentSection} system={system} onChange={updateSystem} /> : <DesignPreview />}
         </div>
       </section>
 

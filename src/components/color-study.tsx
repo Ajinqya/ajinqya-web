@@ -1,3 +1,4 @@
+import { ReadingStudy } from "./reading-study";
 import { useState, type CSSProperties } from "react";
 import {
   initialStudy,
@@ -9,7 +10,7 @@ import {
 } from "@/lib/tokens/study";
 import { contrastRatio } from "@/lib/color-foundations";
 import styles from "./color-study.module.css";
-import { StudyType, typeStyle } from "./study-type";
+import { bundled, StudyType, typeStyle } from "./study-type";
 
 const screens = ["Journal", "Settings", "Workspace"];
 const roles = ["strong", "normal", "subtle"] as const;
@@ -25,6 +26,9 @@ function Sample({
   study,
   dark,
   screen,
+  face,
+  index,
+  next,
   enabled,
   selected,
   toggle,
@@ -34,6 +38,9 @@ function Sample({
   study: Study;
   dark: boolean;
   screen: number;
+  face: string;
+  index: number;
+  next: () => void;
 }) {
   const fills = studyFills(dark, study);
   const rows = ["Rising Design System", "Motion studies", "Field notes"];
@@ -46,6 +53,8 @@ function Sample({
   function paint(fill: string, colors = colorsFor(fill)) {
     return {
       backgroundColor: fill,
+      "--paper": fill,
+      "--accent": fills.brand,
       color: colors.strong,
       "--line": colors.line,
       "--copy": colors.normal,
@@ -58,79 +67,83 @@ function Sample({
       aria-label={dark ? "Dark study" : "Light study"}
       style={paint(fills.subtle)}
     >
-      <div className={styles.caption}>
-        {dark ? "02 / Dark" : "01 / Light"}
-        <span className={styles.chips}>
-          {[fills.subtle, fills.normal, fills.brand].map((color, index) => (
-            <i key={index} title={color} style={{ background: color }} />
-          ))}
-        </span>
-      </div>
-      <div className={styles.content} style={paint(fills.normal)}>
-        <h2>
-          {study.specimen ||
-            ["Ajinkya Gajbhiye", "Preferences", "Project files"][screen]}
-        </h2>
-        {screen === 0 ? (
-          <p>
-            I design products, build software, and keep notes along the way.
-          </p>
-        ) : screen === 1 ? (
-          <>
-            <p>Choose how often you hear about new projects and writing.</p>
-            <button
-              className={styles.row}
-              role="switch"
-              aria-checked={enabled}
-              onClick={toggle}
-            >
-              Weekly digest <span>{enabled ? "On" : "Off"}</span>
-            </button>
-          </>
-        ) : (
-          rows.map((row, index) => (
-            <button
-              className={styles.row}
-              key={row}
-              aria-pressed={selected === index}
-              onClick={() => choose(index)}
-            >
-              {row}
-              <span>{selected === index ? "Selected" : "Open"}</span>
-            </button>
-          ))
-        )}
-      </div>
-      <div className={styles.art} style={paint(fills.brand)}>
-        <svg
-          viewBox="0 0 440 100"
-          aria-hidden="true"
-          preserveAspectRatio="none"
-        >
-          {Array.from({ length: 12 }, (_, i) => (
-            <path
-              key={i}
-              d={`M${12 + i * 32} 100 Q${135 + i * 25} -98 ${290 + i * 13} 100`}
-              fill="none"
-              stroke="currentColor"
-            />
-          ))}
-        </svg>
-        <div className={styles.caption}>
-          {screen === 0
-            ? "Selected work"
-            : screen === 1
-              ? "Weekly digest"
-              : "Selected file"}
-          <span>
-            {screen === 1
-              ? enabled
-                ? "On"
-                : "Off"
-              : rows[screen === 2 ? selected : 0]}
-          </span>
+      {screen === 0 ? (
+        <div style={paint(fills.normal)}>
+          <ReadingStudy study={study} face={face} index={index} next={next} />
         </div>
-      </div>
+      ) : (
+        <>
+          <div className={styles.caption}>
+            {dark ? "02 / Dark" : "01 / Light"}
+            <span className={styles.chips}>
+              {[fills.subtle, fills.normal, fills.brand].map((color, index) => (
+                <i key={index} title={color} style={{ background: color }} />
+              ))}
+            </span>
+          </div>
+          <div className={styles.content} style={paint(fills.normal)}>
+            <h2>
+              {study.specimen ||
+                ["Ajinkya Gajbhiye", "Preferences", "Project files"][screen]}
+            </h2>
+            {screen === 1 ? (
+              <>
+                <p>Choose how often you hear about new projects and writing.</p>
+                <button
+                  className={styles.row}
+                  role="switch"
+                  aria-checked={enabled}
+                  onClick={toggle}
+                >
+                  Weekly digest <span>{enabled ? "On" : "Off"}</span>
+                </button>
+              </>
+            ) : (
+              rows.map((row, index) => (
+                <button
+                  className={styles.row}
+                  key={row}
+                  aria-pressed={selected === index}
+                  onClick={() => choose(index)}
+                >
+                  {row}
+                  <span>{selected === index ? "Selected" : "Open"}</span>
+                </button>
+              ))
+            )}
+          </div>
+          <div className={styles.art} style={paint(fills.brand)}>
+            <svg
+              viewBox="0 0 440 100"
+              aria-hidden="true"
+              preserveAspectRatio="none"
+            >
+              {Array.from({ length: 12 }, (_, i) => (
+                <path
+                  key={i}
+                  d={`M${12 + i * 32} 100 Q${135 + i * 25} -98 ${290 + i * 13} 100`}
+                  fill="none"
+                  stroke="currentColor"
+                />
+              ))}
+            </svg>
+            <div className={styles.caption}>
+              {screen === 0
+                ? "Selected work"
+                : screen === 1
+                  ? "Weekly digest"
+                  : "Selected file"}
+              <span>
+                {screen === 1
+                  ? enabled
+                    ? "On"
+                    : "Off"
+                  : rows[screen === 2 ? selected : 0]}
+              </span>
+            </div>
+          </div>
+        </>
+      )}
       <div className={styles.metrics}>
         <div>
           <span>Surface</span>
@@ -165,22 +178,25 @@ function Sample({
 }
 
 export function ColorStudy({
+  dark,
   study = initialStudy,
   change,
 }: {
+  dark: boolean;
   study?: Study;
   change: (study: Study) => void;
 }) {
+  const [hover, preview] = useState<string | null>(null);
+  const [index, setIndex] = useState(0);
+  const [extra, setExtra] = useState<string[]>([]);
+  const stored = study.font ?? study.bodyFont ?? "Aspekta";
+  const face = hover ?? (bundled.includes(stored) || extra.includes(stored) ? stored : "Aspekta");
   const [screen, setScreen] = useState(0);
   const [enabled, setEnabled] = useState(true);
   const [selected, choose] = useState(0);
   const [role, setRole] = useState<Interaction["role"]>("strong");
   return (
     <div className={`ds-editor ${styles.study}`}>
-      <header className="ds-page-heading">
-        <p>Foundations / Experiment</p>
-        <h1>Color & type study</h1>
-      </header>
       <div className={styles.tools}>
         <div>
           {screens.map((name, i) => (
@@ -218,9 +234,36 @@ export function ColorStudy({
         </label>
         <button onClick={() => change(initialStudy)}>Reset study</button>
       </div>
-      <StudyType study={study} change={change} />
+      <div className={styles.bar}>
+        <StudyType
+          study={study}
+          change={change}
+          preview={preview}
+          extra={extra}
+          addFont={(name) => setExtra((prev) => Array.from(new Set([...prev, name])))}
+        />
+        {screen === 0 && (
+          <div className={styles.layouts}>
+            {(["Essay", "Drafting", "Index"] as const).map((layout) => (
+              <button
+                key={layout}
+                aria-pressed={(study.layout ?? "Drafting") === layout}
+                onClick={() => change({ ...study, layout })}
+              >
+                {layout}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
       <details className={styles.advanced}>
-        <summary>Specimen & contrast</summary>
+        <summary>Custom text & contrast</summary>
+        <textarea
+          aria-label="Custom passage"
+          placeholder="Paste a reading sample"
+          value={study.passage ?? ""}
+          onChange={(e) => change({ ...study, passage: e.target.value })}
+        />
         <input
           aria-label="Custom headline"
           placeholder="Custom headline"
@@ -318,20 +361,20 @@ export function ColorStudy({
           </label>
         </div>
       </details>
-      <div className={styles.pair} style={typeStyle(study)}>
-        {[false, true].map((dark) => (
-          <Sample
-            key={String(dark)}
-            study={study}
-            dark={dark}
-            screen={screen}
-            enabled={enabled}
-            selected={selected}
-            choose={choose}
-            toggle={() => setEnabled(!enabled)}
-            role={role}
-          />
-        ))}
+      <div className={styles.pair} style={typeStyle(study, face)}>
+        <Sample
+          face={face}
+          index={index}
+          next={() => setIndex(1 - index)}
+          study={study}
+          dark={dark}
+          screen={screen}
+          enabled={enabled}
+          selected={selected}
+          choose={choose}
+          toggle={() => setEnabled(!enabled)}
+          role={role}
+        />
       </div>
       <p className={styles.note}>
         Study only · Saved with local directions and JSON. Live site and CSS

@@ -2,6 +2,8 @@
 
 ## 2026-12-12
 
+- Added single-theme reading studies with two essays, custom copy, three compositions and a shared typeface. The font picker previews on hover. Typesetting settings persist with the local direction.
+
 - Added brand-tinted OKLCH neutrals and independent type specimens to the Lab. Added 18 Latin regular faces from Fontsource with adjacent OFL licenses. User-attached fonts stay in the active tab.
 
 - Linked interactions across Color Study samples. Added OKLCH neutral lightness, fixed versus matched divider contrast and selectable text measurements.
