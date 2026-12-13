@@ -1,0 +1,36 @@
+.shell { background:#101010; min-height:100svh; color:#ededed; color-scheme:dark; font:350 15px/1.5 "Overused Grotesk",sans-serif; padding:clamp(32px,9svh,100px) 20px }
+.desk { max-width:740px; margin:auto }
+.desk header,.row,.filters,.editor fieldset,.item { display:flex; align-items:center; gap:16px; flex-wrap:wrap }
+.desk header,.row { justify-content:space-between }
+.desk h1 { font:350 36px/1.2 "Overused Grotesk",sans-serif; color:inherit }
+.desk a,.row,.desk small,.empty,.status,.filters button,.editor fieldset button:not(.primary) { color:#aaa }
+.desk a:hover,.desk button:not(:disabled):hover,.filters button[aria-pressed=true] { color:white }
+.desk button { cursor:pointer; min-height:40px }
+.desk button:disabled { opacity:.5; cursor:default }
+.row,.status,.desk a,.desk small { font-size:13px }
+.row { margin:8px 0 28px }
+.row button { color:#eee; text-decoration:underline; text-underline-offset:4px }
+.editor { background:#191919; border:1px solid #343434; padding:18px; border-radius:6px }
+.editor:focus-within { border-color:#777 }
+.editor textarea,.filters input { background:transparent; color:inherit; font:inherit; font-size:16px; border:none; padding:0 }
+.editor textarea { display:block; width:100%; resize:vertical; min-height:90px; outline:none }
+.editor fieldset { margin-top:16px; gap:12px; font-size:14px }
+.primary { margin-left:auto; padding:0 22px; color:#111; background:#eee; font-weight:500; clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px) }
+.desk .primary:not(:disabled):hover,.primary:focus-visible { color:black; background:white; text-decoration:underline }
+.status { min-height:42px; padding-top:6px }
+.filters { border-bottom:1px solid #383838; gap:22px }
+.filters button { padding-block:12px; border-bottom:1px solid transparent }
+.filters button[aria-pressed=true] { border-color:white }
+.filters small { margin-left:4px }
+.filters input { margin-left:auto; min-width:100px; width:38%; text-align:right; font-size:15px }
+.item { border-bottom:1px solid #292929 }
+.item button { flex:1; min-width:0; padding:18px 0; text-align:left }
+.item span { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; white-space:pre-wrap; overflow-wrap:anywhere; margin-bottom:6px; font-size:17px }
+.item button:hover span { text-decoration:underline; text-underline-offset:4px }
+.empty { padding-block:36px; text-align:center }
+@media(max-width:520px) {
+  .filters { gap:12px }
+  .filters input { width:100%; order:-1; text-align:left; font-size:16px; padding-block:8px }
+  .editor fieldset { gap:8px }
+  .editor { padding:12px }
+}

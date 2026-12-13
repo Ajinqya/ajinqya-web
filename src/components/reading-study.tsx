@@ -1,7 +1,8 @@
 import styles from "./color-study.module.css";
+import { ArrowRight } from "./ui/icon";
 import type { Study } from "@/lib/tokens/study";
 
-const essays = [
+export const essays = [
   {
     title: "The space between two lines",
     paragraphs: [
@@ -78,7 +79,7 @@ export function ReadingStudy({
         <span>
           {face} · {study.bodySize ?? 18}px
         </span>
-        <button onClick={next}>Next essay &rarr;</button>
+        <button onClick={next}>Next essay <ArrowRight size="sm" /></button>
       </header>
       <div className={styles.intro}>
         <h2>{study.specimen || essay.title}</h2>

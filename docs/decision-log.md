@@ -2,6 +2,9 @@
 
 | Date | Decision | Why | Status |
 | --- | --- | --- | --- |
+| 2026-12-12 | Use one Periwinkle ramp | Vary lightness for contrast, without separate depth or highlight brand colors. | Rule |
+| 2026-12-12 | Use Hugeicons Free temporarily | Keep stable names until original icons are drawn with Central as a reference. | Log |
+| 2026-12-12 | Use Overused Grotesk with ss02 | Keep the standard capital I and the curled lowercase l. | Rule |
 | 2026-12-12 | Start reading specimens in Aspekta with a single family | Compare rhythm across long paragraphs in one theme. Explore hairlines, numbered margins and original isometric drawings before adopting a homepage direction. | Log |
 | 2026-12-12 | Test neutrals using the accent hue and adjustable chroma | Compare the same typography against warm, violet and green neutrals before choosing a brand treatment. | Log |
 | 2026-12-12 | Compare fixed opacity and a shared contrast target in the sandbox | Equal numerical ratios may still look different. Review both modes before selecting a rule. | Log |

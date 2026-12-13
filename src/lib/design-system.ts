@@ -1,7 +1,7 @@
 import { baseFont, colorSteps, semanticColors, starterPalettes, typographyDefaults, type BrandPalettes, type ColorStep } from "@/lib/brand";
 import { physicalFamilies, physicalRamps, sentiments, defaultSentiments, sameColor, contrastRatio, type PhysicalFamily, type Sentiment } from "@/lib/color-foundations";
-import { interfereNeutralBindings, interfereNeutralDefinitions, staticColorDefinitions, type NeutralScale } from "@/lib/interfere-neutrals";
-import { semanticColorNames } from "@/lib/color-nomenclature";
+import { neutralBindings, interfereNeutralBindings, interfereNeutralDefinitions, staticColorDefinitions, type NeutralScale } from "@/lib/interfere-neutrals";
+import { neutralConsumers, previousColorNames, semanticColorNames } from "@/lib/color-nomenclature";
 import { patternCss, type BackgroundPattern } from "@/lib/background-patterns";
 import { nameGreyDefinitions } from "@/lib/grey-naming";
 import { defaultTabsRecipe, type TabsRecipe } from "@/lib/component-recipes";
@@ -12,7 +12,7 @@ export type ColorRole = { id: string; name: string; aliases?: string[]; light: s
 export type TypeRecipe = { id: string; name: string; role: "title" | "text"; size: string; family: string; weight: string; lineHeight: string; letterSpacing: string; color: string };
 export type SpaceRole = { id: string; name: string; definition: string; consumer?: string };
 export type TypeScale = { desktop: { base: number; ratio: number }; tablet: { base: number; ratio: number }; mobile: { base: number; ratio: number } };
-export type DesignSystem = { study?: import("./tokens/study").Study; version: 1 | 2; foundationVersion?: 1; appearanceVersion?: 1; typographyVersion?: 1; directionVersion?: 1; fontRevision?: 2; greyNamingVersion?: 1; tabsRecipe?: TabsRecipe; pattern?: BackgroundPattern; typeScale?: TypeScale; sentiments?: Record<Sentiment, PhysicalFamily>; definitions: Definition[]; colors: ColorRole[]; typography: TypeRecipe[]; spacing: SpaceRole[] };
+export type DesignSystem = { study?: import("./tokens/study").Study; version: 1 | 2; foundationVersion?: 1; appearanceVersion?: 1; typographyVersion?: 1; directionVersion?: 1; fontRevision?: 2; colorNamesVersion?: 2 | 3 | 4; greyNamingVersion?: 1 | 2; tabsRecipe?: TabsRecipe; pattern?: BackgroundPattern; typeScale?: TypeScale; sentiments?: Record<Sentiment, PhysicalFamily>; definitions: Definition[]; colors: ColorRole[]; typography: TypeRecipe[]; spacing: SpaceRole[] };
 export type LegacySource = { palettes: BrandPalettes; colors: Record<string, string>; darkColors?: Partial<Record<string, string>>; typography: { sans: string; serif: string; baseSize: number; bodyWeight: number; headingWeight: number; labelWeight: number; lineHeight: number; tracking: number }; layout: { gutter: number; pageWidth: number; sectionGap: number; radius: number; density: number } };
 
 export const typeSizes = ["xs", "sm", "md", "lg", "xl", "2xl"] as const;
@@ -105,11 +105,69 @@ export function adoptDesignDirection(previous: DesignSystem): DesignSystem {
 export function adoptConcreteFoundations(previous: DesignSystem): DesignSystem {
   const values: Record<string, string | number> = { "font-title": baseFont, "font-text": baseFont, "weight-title": 500, "weight-label": 500, "weight-text": 400 };
   const definitions = previous.fontRevision === 2 ? previous.definitions : previous.definitions.map((entry) => values[entry.id] === undefined ? entry : { ...entry, value: values[entry.id] });
-  return { ...previous, fontRevision: 2, greyNamingVersion: 1,
-    definitions: previous.greyNamingVersion === 1 ? definitions : nameGreyDefinitions(definitions),
-    colors: previous.colors.some((role) => role.id === "bg-neutral-selected") ? previous.colors : [...previous.colors, { id: "bg-neutral-selected", name: "bg-neutral-selected", purpose: "neutral", light: previous.colors.find((role) => role.id === "popover")!.light, dark: previous.colors.find((role) => role.id === "popover")!.dark }],
-    tabsRecipe: previous.tabsRecipe ?? { ...defaultTabsRecipe },
+  const colors = previous.colors.map((original) => {
+    const role = { ...original };
+    if (previous.colorNamesVersion === 4 || role.name !== previousColorNames[role.id]) return role;
+    const name = semanticColorNames[role.id];
+    if (!tokenNameAvailable(previous, role.id, role.name, name)) return role;
+    return { ...role, name, aliases: [...new Set([...(role.aliases ?? []), role.name])] };
+  });
+  if (!colors.some((role) => role.id === "bg-neutral-selected")) {
+    colors.push({ id: "bg-neutral-selected", name: "bg-neutral-selected", purpose: "neutral", ...interfereNeutralBindings["bg-neutral-selected"] });
+  }
+  const defaults = [...interfereNeutralDefinitions, ...staticColorDefinitions];
+  const migrate = (role: ColorRole) => {
+    const original = interfereNeutralBindings[role.id];
+    if (!original || role.mode === "static" || previous.sentiments?.neutral !== "grey") return role;
+    // Migrate each mode independently. Keep remaps and edits to the old source.
+    const next = { ...role };
+    for (const mode of ["light", "dark"] as const) {
+      const id = original[mode];
+      if (role[mode] === id && definitions.find((item) => item.id === id)?.value === defaults.find((item) => item.id === id)?.value) {
+        next[mode] = neutralBindings[role.id][mode];
+      }
+    }
+    return next;
   };
+  const next: DesignSystem = { ...previous, fontRevision: 2, colorNamesVersion: 4, greyNamingVersion: 2,
+    definitions: previous.greyNamingVersion === 2 ? definitions : nameGreyDefinitions(definitions),
+    colors: colors.map((role) => {
+      const updateEmphasis = (previous.colorNamesVersion ?? 0) < 3 && ["muted", "surfaceInverse", "textInverse"].includes(role.id);
+      return previous.greyNamingVersion !== 2 || updateEmphasis ? migrate(role) : role;
+    }),
+    tabsRecipe: { ...defaultTabsRecipe, ...previous.tabsRecipe },
+  };
+  if (previous.colorNamesVersion === 4) return next;
+
+  // Fold only shipped bindings. Keep separately authored choices editable.
+  const customNames: Record<string, string> = {
+    "bg-shell": "custom-navigation", "bg-sunken": "custom-note", "bg-neutral-weakest": "custom-message",
+    card: "custom-content", popover: "custom-menu", cardForeground: "custom-content-ink", popoverForeground: "custom-menu-ink",
+  };
+  const merged = new Map<string, string>();
+  next.colors = next.colors.filter((role) => {
+    const target = neutralConsumers[role.id];
+    const pair = neutralBindings[role.id];
+    if (!target || ![semanticColorNames[role.id], previousColorNames[role.id], canonicalColorNames[role.id], colorNames[role.id], role.id].includes(role.name)) return true;
+    if (role.mode === "static" || role.light !== pair.light || role.dark !== pair.dark) {
+      // A saved override isn't a new built-in emphasis. Preserve it as a custom choice.
+      const stem = customNames[role.id];
+      let name = stem;
+      for (let i = 2; !tokenNameAvailable(next, role.id, role.name, name); i++) name = `${stem}-${i}`;
+      role.aliases = [...new Set([...(role.aliases ?? []), role.name])];
+      role.name = name;
+      return true;
+    }
+    merged.set(role.id, target);
+    return false;
+  });
+  const remap = (id: string) => merged.get(id) ?? id;
+  next.typography = next.typography.map((recipe) => ({ ...recipe, color: remap(recipe.color) }));
+  if (next.pattern) next.pattern = { ...next.pattern, background: remap(next.pattern.background), ink: remap(next.pattern.ink) };
+  for (const key of Object.keys(next.tabsRecipe!) as (keyof TabsRecipe)[]) {
+    next.tabsRecipe![key] = remap(next.tabsRecipe![key]);
+  }
+  return next;
 }
 
 export function adoptTypographyDefaults(previous: DesignSystem): DesignSystem {
@@ -143,12 +201,14 @@ export function adoptInterfereNeutrals(previous: DesignSystem): DesignSystem {
 }
 
 export const surfaceContracts = [
-  { id: "background", title: "Page", usage: "The overall page canvas. Use this as the default page background.", example: "Page background" },
-  { id: "bg-shell", title: "Shell", usage: "App chrome: sidebars, toolbars and the frame around the workspace.", example: "Workspace navigation" },
-  { id: "card", title: "Surface", usage: "A normal content plane inside the shell. Sections do not need their own surface unless they need separation.", example: "Main reading area" },
-  { id: "popover", title: "Raised", usage: "Floating content above the current plane: menus, popovers and dialogs. Not a synonym for important.", example: "Workspace menu" },
-  { id: "bg-sunken", title: "Sunken", usage: "Recessed content within a surface: code wells, grouped values and quiet embedded regions.", example: "Code and data well" },
-  { id: "secondary", title: "Control", usage: "Interactive neutral fills: buttons, select triggers and segmented controls. Not a content container.", example: "Neutral action" },
+  { id: "muted", title: "Subtle", usage: "Lower emphasis for navigation, groups and tab tracks.", example: "Navigation" },
+  { id: "background", title: "Normal", usage: "Standard emphasis for pages, cards and menus.", example: "Reading area" },
+  { id: "surfaceInverse", title: "Strong", usage: "Higher emphasis for contrasting regions. Pair with the matching text.", example: "Callout" },
+  { id: "secondary", title: "Rest", usage: "Interactive neutral fills: buttons, select triggers and segmented controls. Not a content container.", example: "Neutral action" },
+  { id: "bg-control-hover", title: "Hover", usage: "Pointer over an unselected control.", example: "Tab under pointer" },
+  { id: "bg-control-pressed", title: "Pressed", usage: "Temporary feedback while holding a control down.", example: "Held button" },
+  { id: "bg-neutral-selected", title: "Selected", usage: "Persistent choice after release. Pair with a border or checkmark.", example: "Current tab" },
+  { id: "ring", title: "Focus", usage: "Keyboard outline, independent of selection.", example: "Focused tab" },
 ] as const;
 
 export function upgradeFoundations(previous: DesignSystem): DesignSystem {
@@ -185,6 +245,17 @@ export function colorPurpose(role: ColorRole): Sentiment {
   return sentiments.find((purpose) => role.name.includes(`-${purpose}-`)) ?? "neutral";
 }
 
+export function availableColors(system: DesignSystem) {
+  const bound = new Set(system.colors.flatMap(({ light, dark }) => [light, dark]));
+  return system.definitions.filter((entry) => {
+    if (entry.kind !== "color") return false;
+    const retired = entry.neutralScale && !entry.neutralScale.alpha ||
+      ["neutral-shell-light", "neutral-page-dark", "neutral-raised-dark"].includes(entry.id);
+    return !retired || bound.has(entry.id) || entry.name !== entry.id ||
+      entry.value !== (entry.neutralScale ? interfereNeutralDefinitions : staticColorDefinitions).find((item) => item.id === entry.id)?.value;
+  });
+}
+
 export function colorDefinition(system: DesignSystem, family: PhysicalFamily, step: ColorStep) {
   return system.definitions.find((definition) => definition.family === family && definition.step === step)!;
 }
@@ -194,7 +265,7 @@ export function recommendedColorPair(system: DesignSystem, role: ColorRole) {
   const family = system.sentiments?.[purpose] ?? defaultSentiments[purpose];
   const physical = (step: ColorStep) => colorDefinition(system, family, step).id;
   const grey = (step: ColorStep) => colorDefinition(system, system.sentiments?.neutral ?? "grey", step).id;
-  if (purpose === "neutral" && family === "grey" && system.appearanceVersion === 1 && interfereNeutralBindings[role.id]) return interfereNeutralBindings[role.id];
+  if (purpose === "neutral" && family === "grey" && system.appearanceVersion === 1 && interfereNeutralBindings[role.id]) return (system.greyNamingVersion === 2 ? neutralBindings : interfereNeutralBindings)[role.id];
   if (["primaryForeground", "destructiveForeground"].includes(role.id) && role.mode === "static") return { light: "white-static", dark: "white-static" };
   const actionStep = (dark: boolean): ColorStep => {
     const candidates: ColorStep[] = dark ? [400, 300, 200, 100, 50, 0] : [600, 700, 800, 900, 950, 1000];
@@ -291,11 +362,18 @@ export function definitionValue(definition: Definition, palettes: BrandPalettes)
   return definition.palette ? palettes[definition.palette.family][definition.palette.step] : definition.value;
 }
 
+export function colorSource(system: DesignSystem, id: string) {
+  return system.colors.find((role) => role.id === id) ??
+    system.colors.find((role) => role.id === neutralConsumers[id]);
+}
+
 export function resolveColors(system: DesignSystem, palettes: BrandPalettes, dark: boolean): Record<string, string> {
-  return Object.fromEntries(system.colors.map((role) => {
+  const result = Object.fromEntries(system.colors.map((role) => {
     const definition = system.definitions.find((entry) => entry.id === (dark && role.mode !== "static" ? role.dark : role.light));
     return [role.consumer ?? role.id, String(definition ? definitionValue(definition, palettes) : "transparent")];
   }));
+  for (const [id, target] of Object.entries(neutralConsumers)) result[id] ??= result[target];
+  return result;
 }
 
 export function systemVariables(system: DesignSystem, palettes: BrandPalettes, dark: boolean) {
@@ -317,6 +395,13 @@ export function systemVariables(system: DesignSystem, palettes: BrandPalettes, d
     const originalName = colorNames[role.id];
     if (originalName && originalName !== role.name) vars[`--${originalName}`] = `var(--${role.name})`;
     if (canonicalColorNames[role.id] && canonicalColorNames[role.id] !== role.name) vars[`--${canonicalColorNames[role.id]}`] = `var(--${role.name})`;
+  }
+  for (const id of Object.keys(neutralConsumers)) {
+    const source = colorSource(system, id);
+    if (!source || source.id === id) continue;
+    for (const name of [cssName(id), canonicalColorNames[id], colorNames[id]]) {
+      if (name && name !== source.name) vars[`--${name}`] = `var(--${source.name})`;
+    }
   }
   for (const role of system.spacing) {
     const definition = find(role.definition);

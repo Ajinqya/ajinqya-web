@@ -1,0 +1,62 @@
+.dock {
+  --edge: 20px;
+  --bottom: max(16px, env(safe-area-inset-bottom));
+  --panel-bottom: calc(var(--bottom) + 56px);
+}
+.trigger, .panel {
+  position: fixed;
+  inset: auto var(--edge) var(--bottom) auto;
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+@media (min-width: 541px) {
+  .dock[data-left=true] :is(.trigger, .panel) { right: auto; left: var(--edge); }
+  body:has(nextjs-portal) .dock[data-left=true] .trigger { left: 72px; }
+}
+.trigger {
+  z-index: 29;
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+.trigger:hover { background: var(--primary-hover, var(--primary)); }
+.trigger:active { background: var(--primary-pressed, var(--primary)); }
+.panel {
+  bottom: var(--panel-bottom);
+  width: min(354px, 100vw - 2 * var(--edge));
+  max-height: calc(100dvh - var(--panel-bottom) - 80px);
+  color: var(--foreground);
+  background: var(--background);
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  container-type: inline-size;
+}
+.panel header {
+  display: flex;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--background);
+  border-bottom: 1px solid var(--border);
+  padding: 8px 10px 8px 16px;
+}
+.panel header h2 { margin: 0 auto 0 0; font-size: 15px; color: inherit; }
+.panel header button { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 4px; }
+.panel header button:hover { background: var(--bg-control-hover); }
+.dock button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.body { padding: 16px; }
+@media (max-width: 540px) {
+  .dock { --edge: 12px; --bottom: calc(72px + env(safe-area-inset-bottom)); }
+  .panel { bottom: calc(var(--bottom) - 4px); max-height: min(54dvh, 100dvh - var(--bottom) - 100px); }
+  .panel header button:first-of-type { display: none; }
+  body:has(nextjs-portal) .dock { --bottom: max(112px, 72px + env(safe-area-inset-bottom)); }
+}
+@media (max-height: 480px) {
+  .panel { max-height: calc(100dvh - var(--panel-bottom) - 8px); }
+}

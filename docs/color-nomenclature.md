@@ -20,23 +20,15 @@ For content tabs, the editable recipe is:
 | Idle tab | transparent |
 | Hovered tab | bg-neutral-interactive-hover |
 | Selected tab | bg-neutral-selected |
-| Idle label | text-muted |
-| Selected label | text-default |
-| Boundary | border-default |
+| Idle label | text-subtle |
+| Selected label | text-normal |
+| Boundary | border-normal |
 | Keyboard focus | ring-focus |
 
-`bg-page` and `bg-app-frame` are layout-only roles, not control defaults. The
-first paints the document canvas; the second paints surrounding workspace
-chrome. A simple website may never need app-frame. Selection is a persistent
-interaction state, so it uses `bg-neutral-selected`, not a floating-surface token,
-even when both currently resolve to the same definition.
+Choose a neutral background by emphasis, not by component. Selection persists
+after release and is independent of the three background choices.
 
-The imported neutral solids now share an ordered `grey-0` to `grey-1000` scale.
-Intermediate indices preserve every imported color; indices are labels, not
-lightness percentages. Alpha overlays are separate: `black-a012` is black at
-1.2% opacity. Original IDs stay stable and old names remain compatibility aliases
-unless a canonical definition already owns that name. Legacy pre-import greys
-remain available as `legacy-grey-*` for older saved bindings.
+Solid neutrals use one editable grey-0 to grey-1000 ramp. Alpha overlays adapt to the surrounding fill. Previously bound sources remain available in saved directions.
 
 ## Grammar
 
@@ -49,17 +41,11 @@ new public names. Those remain internal compatibility aliases for shadcn.
 
 | Background | Foreground | Use |
 | --- | --- | --- |
-| bg-page | text-default | Overall page canvas |
-| bg-app-frame | text-default | Navigation chrome surrounding the workspace |
-| bg-surface | text-on-surface | Distinct content container |
-| bg-raised | text-on-raised | Floating menu, popover, dialog |
-| bg-sunken | text-default | Recessed code or data well |
-| bg-inverse | text-on-inverse | Deliberately inverted section |
-| bg-neutral-subtle | text-default | Quiet supporting region |
-| bg-neutral-tint | text-default | Neutral message background |
+| bg-neutral-subtle | text-normal | Lower emphasis: navigation, groups, tab tracks |
+| bg-neutral-normal | text-normal | Standard emphasis: reading areas, cards, menus |
+| bg-neutral-strong | text-on-neutral-strong | Higher emphasis: contrasting callouts |
 
-Default to transparent sections on bg-page. A separate surface should have a
-content or interaction reason. Raised refers to floating content, not importance.
+These examples are not restrictions. A card can use any of the three fills.
 
 ## Sentiment And Interaction
 
@@ -80,13 +66,13 @@ Strong means emphasis, never a numeric ramp stop or a button variant.
 
 | Token | Use |
 | --- | --- |
-| text-default | Titles, body copy, entered field values |
-| text-muted | Supporting descriptions, metadata and placeholders |
+| text-normal | Titles, body copy, entered field values |
+| text-subtle | Supporting descriptions, metadata and placeholders |
 | text-{sentiment} | Sentiment content on the matching subtle background |
 | text-on-{surface or sentiment} | Content on that exact paired background |
-| icon-default | Standalone neutral icons |
+| icon-normal | Standalone neutral icons |
 | icon-{sentiment} | Standalone sentiment icons |
-| border-default | Component boundaries |
+| border-normal | Component boundaries |
 | border-subtle | Quiet structural dividers |
 | border-input | Form control outlines |
 | border-{sentiment}-subtle | Sentiment container boundaries |

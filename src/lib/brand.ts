@@ -4,7 +4,8 @@ export const colorSteps = [0, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 9
 export type ColorStep = (typeof colorSteps)[number];
 export type Palette = Record<ColorStep, string>;
 export type BrandPalettes = { neutral: Palette; brand: Palette };
-export const baseFont = 'var(--font-aileron), Arial, ui-sans-serif, system-ui, sans-serif';
+export const baseFamily = "Overused Grotesk";
+export const baseFont = `"${baseFamily}", Arial, ui-sans-serif, system-ui, sans-serif`;
 
 export function colorValue(lightness: number, chroma: number, hue: number) {
   const color = new Color("oklch", [lightness, chroma, hue])
@@ -13,7 +14,8 @@ export function colorValue(lightness: number, chroma: number, hue: number) {
   return `oklch(${color.coords.map((value) => typeof value === "number" && Number.isFinite(value) ? Number(value.toFixed(6)) : 0).join(" ")})`;
 }
 
-const accent = new Color("#5A47D7").to("oklch");
+export const periwinkle = "oklch(66% 0.18 287)";
+const accent = new Color(periwinkle);
 export const typographyDefaults = { bodyWeight: 400, headingWeight: 500, labelWeight: 500 };
 export const accentCoordinates = accent.coords as [number, number, number];
 
@@ -21,21 +23,36 @@ export function createPalettes(darkestHex = "#18161E"): BrandPalettes {
   const darkest = new Color(darkestHex).to("oklch").coords.map((value) => value ?? 0);
   const neutral = {} as Palette;
   const brand = {} as Palette;
-  for (const step of colorSteps) {
+  const [baseL, baseC, hue] = accentCoordinates;
+  const greyLevels = [1, .985, .962, .925, .87, .707, .552, .446, .37, .28, .242, .22, darkest[0]];
+  const levels = [1, .978, .95, .9, .83, .75, baseL, baseL - .11, .48, .41, .34, .28, .22];
+  const chroma = [0, .08, .16, .32, .54, .8, 1, 1, .92, .78, .62, .48, .32];
+  colorSteps.forEach((step, i) => {
     const amount = step / 1000;
-    const l = 1 - (1 - darkest[0]) * amount;
+    const l = greyLevels[i];
     neutral[step] = colorValue(l, darkest[1] * amount, Number.isFinite(darkest[2]) ? darkest[2] : 0);
-    // Anchor the ramp at brand.600 without reversing adjacent lightness steps.
-    const brandL = step <= 600
-      ? 1 - (1 - accentCoordinates[0]) * step / 600
-      : accentCoordinates[0] - (accentCoordinates[0] - darkest[0]) * (step - 600) / 400;
-    const c = accentCoordinates[1] * Math.min(1, Math.sin(Math.PI * brandL) * 1.15);
-    brand[step] = step === 1000 ? neutral[1000] : step === 600 ? colorValue(...accentCoordinates) : colorValue(brandL, c, accentCoordinates[2]);
-  }
+    brand[step] = colorValue(levels[i], baseC * chroma[i], hue);
+  });
   return { neutral, brand };
 }
 
 export const starterPalettes = createPalettes();
+
+// Reconstruct the old palette for a one-time, stop-by-stop draft migration.
+export function adoptBrandRamp(previous: Palette) {
+  const [l, c, h] = new Color("#5a47d7").to("oklch").coords as number[];
+  const darkest = new Color("#18161e").to("oklch").coords[0]!;
+  const next = { ...previous };
+  for (const step of colorSteps) {
+    const level = step <= 600 ? 1 - (1 - l) * step / 600 : l - (l - darkest) * (step - 600) / 400;
+    const old = step === 1000 ? starterPalettes.neutral[1000] :
+      colorValue(level, c * Math.min(1, Math.sin(Math.PI * level) * 1.15), h);
+    if (previous[step] === old || (step === 600 && previous[step].toLowerCase() === "#5a47d7")) {
+      next[step] = starterPalettes.brand[step];
+    }
+  }
+  return next;
+}
 
 export function semanticColors(palettes: BrandPalettes, dark = false) {
   const n = palettes.neutral;

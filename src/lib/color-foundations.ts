@@ -8,17 +8,14 @@ export type Sentiment = typeof sentiments[number];
 export const defaultSentiments: Record<Sentiment, PhysicalFamily> = { neutral: "grey", brand: "purple", negative: "red", positive: "green", warning: "amber" };
 
 // Nonlinear lightness gives pale surfaces more separation from saturated actions.
-const greyLightness = [1, 0.985, 0.962, 0.925, 0.87, 0.707, 0.552, 0.446, 0.37, 0.28, 0.242, 0.22, 0.206225];
 const chromaProfile = [0, 0.08, 0.16, 0.32, 0.54, 0.8, 1.04, 1, 0.86, 0.68, 0.5, 0.35, 0.22];
-const anchors: Record<Exclude<PhysicalFamily, "grey">, string> = { purple: "#5A47D7", red: "#D92D20", green: "#078647", amber: "#CA8504" };
+const anchors: Record<Exclude<PhysicalFamily, "grey" | "purple">, string> = { red: "#D92D20", green: "#078647", amber: "#CA8504" };
 
-export function physicalRamp(family: PhysicalFamily): Palette {
+export function physicalRamp(family: PhysicalFamily, legacyPurple?: string): Palette {
+  if (family === "purple" && !legacyPurple) return starterPalettes.brand;
   const ramp = {} as Palette;
-  if (family === "grey") {
-    colorSteps.forEach((step, index) => { ramp[step] = step === 1000 ? starterPalettes.neutral[1000] : colorValue(greyLightness[index], 0.015956 * step / 1000, 296.430949); });
-    return ramp;
-  }
-  const [baseL, baseC, hue] = new Color(anchors[family]).to("oklch").coords as [number, number, number];
+  if (family === "grey") return starterPalettes.neutral;
+  const [baseL, baseC, hue] = new Color(family === "purple" ? legacyPurple! : anchors[family]).to("oklch").coords as [number, number, number];
   const lightness = [1, 0.978, 0.95, 0.9, 0.83, 0.73, (0.73 + baseL) / 2, baseL, baseL * 0.82, baseL * 0.67, baseL * 0.54, baseL * 0.44, baseL * 0.36];
   colorSteps.forEach((step, index) => { ramp[step] = colorValue(lightness[index], baseC * chromaProfile[index], hue); });
   return ramp;

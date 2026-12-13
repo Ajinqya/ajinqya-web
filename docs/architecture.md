@@ -19,7 +19,7 @@ The architecture should make Workbench feel like a durable product system. `ajin
 
 ## Non-Goals
 
-- No database, CMS, or hosting commitment yet.
+- No shared publishing database or final hosting commitment yet.
 - No premature microservices or complex infrastructure.
 - No admin surface until authoring needs justify one.
 - No full website implementation during platform foundation.
@@ -105,7 +105,7 @@ Record architecture decisions here as they become real.
 
 | Date | Decision | Context |
 | --- | --- | --- |
-| TODO | TODO | TODO |
+| 2026-12-14 | Private notes use Google via Supabase Auth and owner-only Postgres policies. | Browser-only storage works for local trials but cannot sync. Managed storage avoids running a separate identity service. See [setup](workbench.md). |
 
 ## Open Questions
 

@@ -1,0 +1,25 @@
+.home {
+  min-height:100svh;
+  background:#101010;
+  color:#bbb;
+  font:350 15px/1.55 "Overused Grotesk",sans-serif;
+  padding:clamp(52px,11svh,128px) 24px 48px;
+}
+.home article { max-width:610px; margin:auto }
+.home header { margin-bottom:56px; max-width:515px; font-size:19px; line-height:1.45 }
+.home h1 { font:350 40px/1.12 "Overused Grotesk",sans-serif; color:#f5f5f5; margin-bottom:24px }
+.home p + p { margin-top:12px }
+.home a { color:#eee; text-decoration:underline; text-decoration-color:#555; text-underline-offset:4px }
+.home a:hover { text-decoration-color:currentColor }
+.home section { border-top:1px solid #303030; padding:24px 0 32px; display:grid; grid-template-columns:128px 1fr; gap:10px }
+.home h2,.home dt,.home footer a:last-child { font:inherit; color:#999 }
+.home section > :not(h2) { grid-column:2 }
+.home dl:empty { display:none }
+.home dl div { margin-top:10px }
+.home footer { display:flex; flex-wrap:wrap; gap:18px; padding-top:24px; border-top:1px solid #303030 }
+.home footer a:last-child { margin-left:auto }
+@media(max-width:550px) {
+  .home section { display:flex; flex-direction:column }
+  .home header { font-size:17px; margin-bottom:36px }
+  .home footer { gap:12px; font-size:14px }
+}

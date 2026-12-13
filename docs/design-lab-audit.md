@@ -17,7 +17,7 @@ Follow a change from Surfaces through Colors, Website and Decisions on /design-l
 
 | Severity | Domain | Location | Before | After | Why |
 | --- | --- | --- | --- | --- | --- |
-| High | Workflow | src/app/design-lab/page.tsx, DesignPreview | Website shows invented projects and seven broken links across #work, #contact and #system | Render the same homepage content as / with the draft theme, or label the specimen explicitly | A design can look right here and fail on the actual site |
+| Resolved | Workflow | src/components/homepage.tsx | Website used invented projects and broken anchors | Shared the homepage with the Lab preview and linked the working experiments | The same content now exercises the draft tokens |
 | High | Writing | savePreset and localStorage effect | Save silently adds Direction N while edits already persist locally. The root layout reads starterSystem. A new preview origin has separate storage | Show draft status and origin, rename Save to Save local preset, surface export and add a validated import path | Users can mistake a browser snapshot for a published or portable change |
 | Medium | Accessibility | Decisions aside | Escape leaves it open | Close on Escape and restore focus to Decisions. Keep the canvas reachable for a nonmodal panel | Keyboard users can return to their previous task |
 | Medium | Accessibility | Preview controls | Five mode and size buttons indicate selection with CSS only | Expose aria-pressed on each | Assistive technology needs the same state as sighted users |

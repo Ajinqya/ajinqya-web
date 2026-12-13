@@ -8,6 +8,7 @@ import { Text } from "@/components/ui/text";
 import { StatusMessage } from "@/components/ui/status-message";
 import { TokenName } from "@/components/token-controls";
 import { ColorWorkbench } from "@/components/color-workbench";
+import { ContextStudy } from "@/components/context-study";
 import { ColorStudy } from "@/components/color-study";
 import { SurfaceWorkbench } from "@/components/surface-workbench";
 import { TypographyWorkbench } from "@/components/typography-workbench";
@@ -16,9 +17,9 @@ import { TabsWorkbench } from "@/components/tabs-workbench";
 import { colorContracts } from "@/lib/color-nomenclature";
 import { typeSizes, type DesignSystem, type Definition, type DefinitionKind } from "@/lib/design-system";
 
-export type FoundationSection = "color study" | "surfaces" | "colors" | "typography" | "spacing" | "icons" | "patterns" | "nomenclature" | "styles";
+export type FoundationSection = "color study" | "context" | "surfaces" | "colors" | "typography" | "spacing" | "icons" | "patterns" | "nomenclature" | "styles";
 export type ComponentSection = "Buttons" | "Tabs" | "Inputs" | "Typography" | "Icons" | "Feedback";
-const sections: FoundationSection[] = ["color study", "surfaces", "colors", "nomenclature", "typography", "spacing", "icons", "patterns", "styles"];
+const sections: FoundationSection[] = ["color study", "context", "surfaces", "colors", "nomenclature", "typography", "spacing", "icons", "patterns", "styles"];
 export function FoundationNav({ section, onChange, component, onComponentChange }: { section?: FoundationSection; onChange: (section: FoundationSection) => void; component?: ComponentSection; onComponentChange: (component: ComponentSection) => void }) {
   const [open, setOpen] = React.useState(false);
   const id = React.useId();
@@ -60,6 +61,7 @@ export function DesignSystemEditor({ system, section, onChange, dark }: { dark: 
   const changeRaw = (definition: Definition, value: string | number) => patchDefinition(definition.id, { value });
   const definitions = system.definitions.filter((definition) => section === "typography" ? ["family", "size", "weight", "lineHeight", "letterSpacing"].includes(definition.kind) : section === "spacing" ? definition.kind === "spacing" : ["radius", "layout"].includes(definition.kind));
   if (section === "color study") return <ColorStudy dark={dark} study={system.study} change={(study) => onChange({ ...system, study })} />;
+  if (section === "context") return <ContextStudy system={system} dark={dark} />;
   if (section === "surfaces") return <SurfaceWorkbench system={system} onChange={onChange} />;
   if (section === "patterns") return <PatternWorkbench system={system} onChange={onChange} />;
   if (section === "nomenclature") return <div className="ds-editor"><header className="ds-page-heading"><p>Design System / Foundations</p><h1>Color nomenclature</h1></header><div className="ds-color-contracts">{colorContracts.map(([name, usage]) => <div key={name}><code>{name}</code><p>{usage}</p></div>)}</div></div>;
@@ -89,6 +91,6 @@ export function ComponentWorkbench({ tab, system, onChange }: { tab: ComponentSe
   const [count, setCount] = React.useState(0);
   if (tab === "Tabs") return <TabsWorkbench system={system} onChange={onChange} />;
   return <div className="ds-editor"><header className="ds-page-heading"><p>Design System / Components</p><h1>{tab === "Feedback" ? "Alerts" : tab}</h1></header><section className="ds-section">
-    {tab === "Buttons" ? <><label><input type="checkbox" checked={disabled} onChange={(event) => setDisabled(event.target.checked)} /> Disabled</label><div className="ds-component-grid">{(["default", "secondary", "outline", "ghost", "destructive", "link"] as const).map((variant) => <div key={variant}><Text size="sm">{({ default: "Solid / brand", secondary: "Solid / neutral", outline: "Outlined / neutral", ghost: "Transparent / brand", destructive: "Solid / negative", link: "Text link / brand" })[variant]}</Text><Button variant={variant} disabled={disabled} onClick={() => setCount((value) => value + 1)}>Explore <Icon name="arrow-right" size="sm" /></Button></div>)}</div><p role="status">{count ? `${count} interaction${count === 1 ? "" : "s"}` : ""}</p></> : tab === "Inputs" ? <div className="ds-component-grid"><label>Default<Input placeholder="Search the archive" /></label><label>Disabled<Input disabled placeholder="Unavailable" /></label><label>Invalid<Input aria-invalid="true" placeholder="Required" /></label></div> : tab === "Typography" ? <><Text as="h2" role="title" size="xl">An ongoing practice.</Text><Text as="p" role="text">A living archive of work, thoughts and experiments.</Text></> : tab === "Feedback" ? <div className="ds-alert-specimens"><StatusMessage sentiment="positive">Your changes have been saved.</StatusMessage><StatusMessage sentiment="negative">We could not save your changes.</StatusMessage><StatusMessage sentiment="warning">You have unsaved changes.</StatusMessage><StatusMessage sentiment="brand">A new entry is ready to explore.</StatusMessage><StatusMessage sentiment="neutral">Last saved a moment ago.</StatusMessage></div> : <div className="ds-icons">{iconNames.map((name) => <div key={name}><Icon name={name} /><span>{name}</span></div>)}</div>}
+    {tab === "Buttons" ? <><label><input type="checkbox" checked={disabled} onChange={(event) => setDisabled(event.target.checked)} /> Disabled</label><div className="ds-component-grid">{(["default", "secondary", "outline", "ghost", "destructive", "link"] as const).map((variant) => <div key={variant}><Text size="sm">{({ default: "Solid / brand", secondary: "Solid / neutral", outline: "Outlined / neutral", ghost: "Transparent / neutral", destructive: "Solid / negative", link: "Text link / brand" })[variant]}</Text><Button variant={variant} disabled={disabled} onClick={() => setCount((value) => value + 1)}>Explore <Icon name="arrow-right" size="sm" /></Button></div>)}</div><p role="status">{count ? `${count} interaction${count === 1 ? "" : "s"}` : ""}</p></> : tab === "Inputs" ? <div className="ds-component-grid"><label>Normal<Input placeholder="Search the archive" /></label><label>Disabled<Input disabled placeholder="Unavailable" /></label><label>Invalid<Input aria-invalid="true" placeholder="Required" /></label></div> : tab === "Typography" ? <><Text as="h2" role="title" size="xl">An ongoing practice.</Text><Text as="p" role="text">A living archive of work, thoughts and experiments.</Text></> : tab === "Feedback" ? <div className="ds-alert-specimens"><StatusMessage sentiment="positive">Your changes have been saved.</StatusMessage><StatusMessage sentiment="negative">We could not save your changes.</StatusMessage><StatusMessage sentiment="warning">You have unsaved changes.</StatusMessage><StatusMessage sentiment="brand">A new entry is ready to explore.</StatusMessage><StatusMessage sentiment="neutral">Last saved a moment ago.</StatusMessage></div> : <div className="ds-icons">{iconNames.map((name) => <div key={name}><Icon name={name} /><span>{name}</span></div>)}</div>}
   </section></div>;
 }

@@ -30,6 +30,7 @@
   display: flex;
   align-items: center;
 }
+.tools > div { flex-wrap: wrap; }
 .tools {
   flex-wrap: wrap;
   gap: 1rem;
@@ -37,6 +38,9 @@
   padding-block: 0.75rem;
   border-top: thin solid var(--border);
   font-size: 0.8125rem;
+}
+.finishes {
+  margin-left: auto;
 }
 .tools button {
   padding: 0.625rem 0.5rem;
@@ -55,10 +59,43 @@
   height: 1.25rem;
   border-radius: 50%;
 }
-.tools input {
+.tools > .presets {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 0.25rem;
+}
+.presets button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.presets button i {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 2px;
+}
+.advanced .ranges {
+  padding-bottom: 1rem;
+}
+.reading header button::after {
+  content: "";
   display: block;
-  accent-color: var(--foreground);
-  width: 8rem;
+  height: 2px;
+  background: var(--accent);
+  margin-top: 3px;
+}
+.presets button[aria-pressed="true"] {
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+}
+@container (max-width: 36rem) {
+  .tools {
+    gap: 0.25rem;
+  }
+  .tools button {
+    padding-inline: 0.25rem;
+  }
+
 }
 .pair {
   margin-top: 0.25rem;
@@ -202,7 +239,6 @@
   }
 }
 .bar,
-.picker,
 .layouts,
 .reading header,
 .reading .intro {
@@ -216,12 +252,9 @@
   padding-block: 0.625rem;
   gap: 0.75rem;
 }
-.picker,
 .layouts {
   gap: 0;
 }
-.picker button,
-.picker label,
 .layouts button {
   display: inline-flex;
   align-items: center;
@@ -231,47 +264,12 @@
   font-size: 0.875rem;
   cursor: pointer;
 }
-.picker label:focus-within {
-  outline: solid thin var(--foreground);
-}
-.picker .trigger {
-  width: 11rem;
-  justify-content: space-between;
-  border-inline: thin solid var(--border);
-  overflow-wrap: anywhere;
-}
-.picker button:hover,
-.picker label:hover,
 .layouts button:hover,
 .layouts button[aria-pressed="true"] {
   background: var(--muted);
 }
 .layouts {
   margin-left: auto;
-}
-.position {
-  z-index: 150;
-}
-.popup {
-  width: 14rem;
-  max-height: min(19rem, var(--available-height));
-  overflow-y: auto;
-  background: var(--background);
-  color: var(--foreground);
-  border: thin solid var(--border);
-  padding: 0.25rem;
-}
-.option {
-  padding: 0.5rem 0.75rem;
-  font-size: 1rem;
-  cursor: pointer;
-  overflow-wrap: anywhere;
-}
-.option[data-highlighted] {
-  background: var(--muted);
-}
-.option[data-selected] {
-  border-left: medium solid currentColor;
 }
 .bar details[open] {
   order: 3;
@@ -345,6 +343,9 @@
   letter-spacing: var(--tracking);
   color: var(--copy);
 }
+.study .pair :is(h2, p) {
+  letter-spacing: var(--tracking);
+}
 .prose p + p {
   margin-top: 1em;
 }
@@ -403,9 +404,6 @@
   .layouts {
     margin-left: 0;
   }
-  .picker .trigger {
-    width: min(11rem, 50cqi);
-  }
 }
 .study {
   padding-top: 0;
@@ -418,10 +416,7 @@
 }
 @container (max-width:28rem) {
   .drawing {
-    display: none;
-  }
-  .picker .trigger {
-    width: 46cqi;
+    width: 5rem;
   }
   .reading .intro {
     padding-block: 1rem;

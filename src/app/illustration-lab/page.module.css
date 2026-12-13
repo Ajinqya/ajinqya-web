@@ -1,0 +1,60 @@
+.lab {
+  color-scheme:dark;
+  --background:#101010;
+  --foreground:#eee;
+  --border:#333;
+  --primary:#eee;
+  --primary-hover:#fff;
+  --primary-foreground:#111;
+  --ring:#aaa;
+  --bg-control-hover:#272727;
+  background:#0e0e0e;
+  color:var(--foreground);
+  font:350 15px/1.4 "Overused Grotesk",sans-serif;
+  height:100dvh;
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto;
+  padding:0 5%;
+}
+.header,.footer,.row,.controls label {display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.header {height:84px;border-bottom:1px solid var(--border);}
+.header h1 {font:350 30px/1 "Overused Grotesk",sans-serif;color:inherit;}
+.header span,.tag,.modes small {font:12px monospace;text-transform:uppercase;}
+.header span {color:#aaa;}
+.field {position:relative;min-height:0;}
+.field::before {
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(#ffffff0c 1px,transparent 1px),linear-gradient(90deg,#ffffff0c 1px,transparent 1px);
+  background-size:28px 28px;background-position:center;
+  mask-image:radial-gradient(ellipse,#000,transparent 72%);
+}
+.field canvas {
+  position:absolute;inset:0;margin:auto;width:min(100%,1050px);height:100%;
+  touch-action:none;cursor:grab;
+}
+.field canvas:active {cursor:grabbing;}
+.footer {border-top:1px solid var(--border);height:82px;justify-content:center;}
+.tag {background:#eee;color:#111;min-width:155px;padding:7px 12px;text-align:center;}
+.footer button {padding:10px;}
+.controls {display:grid;gap:14px;font-size:14px;}
+.controls input[type=range] {flex:1;min-width:0;}
+.controls input {accent-color:white;}
+.controls output {min-width:40px;text-align:right;font-variant-numeric:tabular-nums;}
+.controls select {background:#202020;padding:6px;}
+.row {gap:4px;}
+.row button {flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:#222;padding:8px;}
+.modes {display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#333;border:1px solid #333;}
+.modes button {padding:10px;text-align:left;background:#151515;}
+.modes small {margin-right:9px;opacity:.7;}
+.controls button:hover {background:#333;}
+.controls button[aria-pressed=true] {background:#eee;color:#111;}
+.lab:has(:popover-open) .field {margin-right:min(360px,35%);}
+.lab:has([data-left=true] :popover-open) .field {margin-right:0;margin-left:min(360px,35%);}
+@media(max-width:800px){
+  .header {height:60px;}
+  .header h1 {font-size:21px;}
+  .lab:has(:popover-open) .field {margin:0; height:34dvh;}
+  .lab section[popover] {max-height:48dvh;bottom:68px;}
+  .lab [data-left] > button {bottom:16px;}
+  .footer {padding-right:34px;}
+}

@@ -6,32 +6,32 @@ import { Input } from "@/components/ui/input";
 import { Icon } from "@/components/ui/icon";
 import { TokenName, ColorValueEditor } from "@/components/token-controls";
 import { physicalFamilies, sentiments, defaultSentiments, compositeColor, contrastRatio, type PhysicalFamily, type Sentiment } from "@/lib/color-foundations";
-import { neutralId } from "@/lib/interfere-neutrals";
 import { isActiveGrey } from "@/lib/grey-naming";
-import { assignSentiment, colorDefinition, colorPurpose, recommendedColorPair, type DesignSystem, type ColorRole, type Definition } from "@/lib/design-system";
+import { colorSource, availableColors, assignSentiment, colorDefinition, colorPurpose, recommendedColorPair, type DesignSystem, type ColorRole, type Definition } from "@/lib/design-system";
 
 const roleUsage: Record<string, { title: string; usage: string[] }> = {
   primaryHover: { title: "Brand action hover", usage: ["Brand filled button hover", "Navbar Save hover"] },
   primaryPressed: { title: "Brand action pressed", usage: ["Brand filled button pressed", "Navbar Save pressed"] },
   destructiveHover: { title: "Destructive action hover", usage: ["Destructive Button hover"] },
   destructivePressed: { title: "Destructive action pressed", usage: ["Destructive Button pressed"] },
-  "bg-shell": { title: "App frame", usage: ["Design Lab outer canvas", "Surface specimen navigation", "Workspace chrome"] },
-  "bg-sunken": { title: "Recessed content", usage: ["Surface specimen code well"] },
-  "bg-control-hover": { title: "Neutral control hover", usage: ["Neutral filled button hover", "Surface specimen navigation hover"] },
-  "bg-control-pressed": { title: "Neutral control pressed", usage: ["Neutral filled button pressed"] },
-  background: { title: "Page canvas", usage: ["Page background", "Reading surfaces"] },
-  foreground: { title: "Default text", usage: ["Default title and text recipes", "Body content", "Input text", "Navbar brand and tools"] },
-  surfaceInverse: { title: "Inverse surface", usage: ["Available for inverted sections", "Not used by the normal navbar"] },
-  textInverse: { title: "On inverse surface", usage: ["Paired content for inverse surfaces"] },
+  "bg-shell": { title: "Custom navigation", usage: ["Design Lab outer canvas", "Surface specimen navigation", "Workspace chrome"] },
+  "bg-sunken": { title: "Grouped content", usage: ["Surface specimen code well"] },
+  "bg-neutral-selected": { title: "Persistent choice", usage: ["Current tab", "Active sidebar item", "Selected navigation"] },
+  "bg-control-hover": { title: "Neutral control hover", usage: ["Neutral, outline and ghost buttons", "Unselected tabs and navigation"] },
+  "bg-control-pressed": { title: "Neutral control pressed", usage: ["Neutral buttons", "Unselected tabs", "Navigation while held"] },
+  background: { title: "Normal", usage: ["Pages", "Cards", "Menus"] },
+  foreground: { title: "Normal text", usage: ["Default title and text recipes", "Body content", "Input text", "Navbar brand and tools"] },
+  surfaceInverse: { title: "Strong", usage: ["Contrasting callouts", "High-emphasis regions"] },
+  textInverse: { title: "On strong", usage: ["Text on high-emphasis neutral fills"] },
   primary: { title: "Brand action", usage: ["Brand filled button", "Navbar Save action", "Selected controls"] },
   primaryForeground: { title: "On brand action", usage: ["Brand filled button label", "Save label and icon"] },
   secondary: { title: "Neutral control", usage: ["Neutral filled button", "Neutral control state specimens", "Workspace and Open notes buttons"] },
   secondaryForeground: { title: "On neutral action", usage: ["Neutral filled button label"] },
   card: { title: "Content surface", usage: ["Normal navbar background", "Design Lab content frame", "Surface specimen content"] }, cardForeground: { title: "Content surface text", usage: ["Text inside content panels"] },
-  popover: { title: "Floating surface", usage: ["Floating controls", "Menus and tool panels"] }, popoverForeground: { title: "Floating surface text", usage: ["Text inside floating surfaces"] },
-  muted: { title: "Quiet surface", usage: ["Inactive control fills", "Supporting bands"] }, mutedForeground: { title: "Supporting text", usage: ["Descriptions", "Metadata", "Input placeholders"] },
+  popover: { title: "Overlay", usage: ["Floating controls", "Menus and tool panels"] }, popoverForeground: { title: "Overlay text", usage: ["Text inside floating surfaces"] },
+  muted: { title: "Subtle", usage: ["Navigation", "Grouped data", "Tab tracks"] }, mutedForeground: { title: "Supporting text", usage: ["Descriptions", "Metadata", "Input placeholders"] },
   border: { title: "Component boundary", usage: ["Component outlines", "Framed tools"] }, rule: { title: "Structural divider", usage: ["Section rules", "Editorial dividers"] }, input: { title: "Input boundary", usage: ["Input border", "Outline Button border"] },
-  ring: { title: "Keyboard focus", usage: ["Button focus outline", "Input focus outline"] }, accent: { title: "Interactive accent", usage: ["Links", "Ghost Button hover", "Menu highlights"] }, accentForeground: { title: "On interactive accent", usage: ["Hovered ghost and outline labels"] },
+  ring: { title: "Keyboard focus", usage: ["Button focus outline", "Input focus outline"] }, accent: { title: "Interactive accent", usage: ["Brand highlights"] }, accentForeground: { title: "On interactive accent", usage: ["Text on brand highlights"] },
   destructive: { title: "Destructive action", usage: ["Destructive Button"] }, destructiveForeground: { title: "On destructive action", usage: ["Destructive Button label"] },
 };
 function hex(value: string | number) { return new Color(String(value)).to("srgb").toString({ format: "hex" }); }
@@ -39,7 +39,7 @@ function FlowArrow() { return <span className="ds-flow-arrow" aria-hidden="true"
 
 function UsageSample({ system, role, dark }: { system: DesignSystem; role: ColorRole; dark: boolean }) {
   const value = (id: string) => {
-    const entry = system.colors.find((color) => color.id === id)!;
+    const entry = colorSource(system, id)!;
     return String(system.definitions.find((definition) => definition.id === (dark && entry.mode !== "static" ? entry.dark : entry.light))!.value);
   };
   const selected = value(role.id);
@@ -63,7 +63,7 @@ function UsageSample({ system, role, dark }: { system: DesignSystem; role: Color
 function MappingEditor({ system, role, onChange }: { system: DesignSystem; role: ColorRole; onChange: (system: DesignSystem) => void }) {
   const [draft, setDraft] = React.useState(role);
   const dirty = draft.light !== role.light || draft.dark !== role.dark || draft.name !== role.name || draft.mode !== role.mode;
-  const colorDefinitions = system.definitions.filter((entry) => entry.kind === "color");
+  const colorDefinitions = availableColors(system);
   const usage = roleUsage[role.id] ?? { title: role.name, usage: role.id.startsWith("bg-") || role.id.startsWith("text-") || role.id.startsWith("border-") || role.id.startsWith("icon-") ? ["Sentiment specimen", "Available to component recipes"] : ["Custom token; no registered component consumer"] };
   const recipes = system.typography.filter((recipe) => recipe.color === role.id).map((recipe) => recipe.name);
   const preview = { ...system, colors: system.colors.map((entry) => entry.id === role.id ? draft : entry) };
@@ -79,7 +79,7 @@ function MappingEditor({ system, role, onChange }: { system: DesignSystem; role:
 }
 
 function PhysicalRamps({ system, onChange }: { system: DesignSystem; onChange: (system: DesignSystem) => void }) {
-  const [selected, setSelected] = React.useState(() => system.appearanceVersion === 1 ? neutralId("light", 9) : colorDefinition(system, "purple", 600).id);
+  const [selected, setSelected] = React.useState(() => system.appearanceVersion === 1 ? colorDefinition(system, "grey", 1000).id : colorDefinition(system, "purple", 600).id);
   const [alpha, setAlpha] = React.useState(false);
   const definition = system.definitions.find((entry) => entry.id === selected)!;
   const patch = (changes: Partial<Definition>) => onChange({ ...system, definitions: system.definitions.map((entry) => entry.id === selected ? { ...entry, ...changes } : entry) });
@@ -87,7 +87,7 @@ function PhysicalRamps({ system, onChange }: { system: DesignSystem; onChange: (
     const neutral = family === "grey" && system.appearanceVersion === 1;
     const entries = system.definitions.filter((entry) => neutral ? alpha ? entry.neutralScale?.alpha : isActiveGrey(entry) : entry.family === family).sort((left, right) => neutral ? alpha ? left.name.localeCompare(right.name) : new Color(String(right.value)).to("oklch").coords[0]! - new Color(String(left.value)).to("oklch").coords[0]! : (left.step ?? 0) - (right.step ?? 0));
     return <section className="ds-physical-ramp" key={family}><header><h2>{neutral && alpha ? "Neutral alpha" : family}</h2><span>{neutral ? "neutral" : Object.entries(system.sentiments ?? defaultSentiments).filter(([, value]) => value === family).map(([purpose]) => purpose).join(" · ") || "Unassigned"}</span>{neutral && <label><input type="checkbox" aria-label="Alpha neutral ramp" checked={alpha} onChange={(event) => setAlpha(event.target.checked)} /> Alpha</label>}</header><div className="ds-physical-stops">{entries.map((entry) => <button type="button" aria-label={`Edit ${entry.name}`} aria-pressed={selected === entry.id} key={entry.id} onClick={() => setSelected(entry.id)}><span style={{ background: String(entry.value) }} /><strong>{entry.name}</strong><small>{hex(entry.value)}</small></button>)}</div></section>;
-  })}</div><section className="ds-raw-inspector" aria-label="Selected raw color"><h2>{definition.name}</h2><label className="ds-field">Definition<select aria-label="Selected color definition" value={selected} onChange={(event) => setSelected(event.target.value)}>{system.definitions.filter((entry) => entry.kind === "color").map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select></label><Button variant="outline" size="sm" onClick={() => { const id = `custom-color-${crypto.randomUUID().slice(0, 8)}`; onChange({ ...system, definitions: [...system.definitions, { id, name: id, kind: "color", value: "#18161e" }] }); setSelected(id); }}>Add definition</Button><TokenName name={definition.name} id={definition.id} system={system} onChange={(name) => patch({ name })} /><ColorValueEditor label={definition.name} value={String(definition.value)} onChange={(value) => patch({ value })} /><p>{system.colors.filter((role) => role.light === definition.id || role.dark === definition.id).length} semantic bindings</p></section></>;
+  })}</div><section className="ds-raw-inspector" aria-label="Selected raw color"><h2>{definition.name}</h2><label className="ds-field">Definition<select aria-label="Selected color definition" value={selected} onChange={(event) => setSelected(event.target.value)}>{availableColors(system).map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select></label><Button variant="outline" size="sm" onClick={() => { const id = `custom-color-${crypto.randomUUID().slice(0, 8)}`; onChange({ ...system, definitions: [...system.definitions, { id, name: id, kind: "color", value: "#18161e" }] }); setSelected(id); }}>Add definition</Button><TokenName name={definition.name} id={definition.id} system={system} onChange={(name) => patch({ name })} /><ColorValueEditor label={definition.name} value={String(definition.value)} onChange={(value) => patch({ value })} /><p>{system.colors.filter((role) => role.light === definition.id || role.dark === definition.id).length} semantic bindings</p></section></>;
 }
 
 export function ColorWorkbench({ system, onChange }: { system: DesignSystem; onChange: (system: DesignSystem) => void }) {
@@ -98,6 +98,11 @@ export function ColorWorkbench({ system, onChange }: { system: DesignSystem; onC
   const [familyDraft, setFamilyDraft] = React.useState<PhysicalFamily | null>(null);
   const [notice, setNotice] = React.useState("");
   const roles = system.colors.filter((role) => colorPurpose(role) === purpose && `${role.name} ${roleUsage[role.id]?.title ?? ""}`.toLowerCase().includes(query.toLowerCase()));
+  if (purpose === "neutral") {
+    const order = ["muted", "background", "surfaceInverse"];
+    const rank = (role: ColorRole) => order.includes(role.id) ? order.indexOf(role.id) : order.length;
+    roles.sort((a, b) => rank(a) - rank(b));
+  }
   const role = roles.find((entry) => entry.id === selected) ?? roles[0];
   const family = system.sentiments?.[purpose] ?? defaultSentiments[purpose];
   return <div className="ds-color-workbench"><div className="ds-tools" role="tablist" aria-label="Color workspace">{["Ramps", "Mappings"].map((name) => <button type="button" role="tab" aria-selected={tab === name} key={name} onClick={() => setTab(name)}>{name}</button>)}</div>

@@ -1,14 +1,28 @@
-import * as React from "react";
+import { HugeiconsIcon, type HugeiconsProps } from "@hugeicons/react";
+import {
+  ArrowRight02Icon, AudioWave01Icon, Bookmark01Icon, Tick02Icon, ArrowLeft01Icon,
+  ArrowRight01Icon, UnfoldMoreIcon, Cancel01Icon, CodeIcon, Copy01Icon,
+  Download01Icon, ComputerIcon, Moon02Icon, PauseIcon, SmartPhone01Icon, PlayIcon,
+  Add01Icon, GameController01Icon, RefreshIcon, SlidersHorizontalIcon, Sun03Icon, SwatchBookIcon, Tablet01Icon,
+} from "@hugeicons/core-free-icons";
 import { cn } from "@/lib/utils";
 
-export const iconNames = ["arrow-right", "check", "code", "copy", "download", "monitor", "moon", "swatches", "close", "plus", "reset", "bookmark", "settings", "phone", "sun", "tablet"] as const;
-export type IconName = (typeof iconNames)[number];
-type IconProps = React.ComponentPropsWithoutRef<"span"> & { size?: "sm" | "md" | "lg"; label?: string };
+const icons = {
+  game: GameController01Icon,
+  "arrow-right": ArrowRight02Icon, "audio-lines": AudioWave01Icon, bookmark: Bookmark01Icon,
+  check: Tick02Icon, "chevron-left": ArrowLeft01Icon, "chevron-right": ArrowRight01Icon,
+  "chevrons-up-down": UnfoldMoreIcon, close: Cancel01Icon, code: CodeIcon, copy: Copy01Icon,
+  download: Download01Icon, monitor: ComputerIcon, moon: Moon02Icon, pause: PauseIcon,
+  phone: SmartPhone01Icon, play: PlayIcon, plus: Add01Icon, reset: RefreshIcon,
+  settings: SlidersHorizontalIcon, sun: Sun03Icon, swatches: SwatchBookIcon, tablet: Tablet01Icon,
+};
+export type IconName = keyof typeof icons;
+export const iconNames = Object.keys(icons) as IconName[];
+type IconProps = Omit<HugeiconsProps, "icon" | "size" | "name"> & { size?: "sm" | "md" | "lg"; label?: string };
 
-export function Icon({ name, size = "md", label, className, style, ...props }: IconProps & { name: IconName }) {
-  return <span {...props} className={cn("wb-icon", className)} data-size={size}
-    aria-hidden={label ? undefined : true} aria-label={label} role={label ? "img" : undefined}
-    style={{ ...style, maskImage: `url(/icons/tweak/${name}.svg)`, WebkitMaskImage: `url(/icons/tweak/${name}.svg)` }} />;
+export function Icon({ name, size = "md", label, className, ...props }: IconProps & { name: IconName }) {
+  return <HugeiconsIcon icon={icons[name]} strokeWidth={1.75} {...props} className={cn("wb-icon", className)} data-size={size}
+    aria-hidden={label ? undefined : true} aria-label={label} role={label ? "img" : undefined} />;
 }
 
 function namedIcon(name: IconName) {

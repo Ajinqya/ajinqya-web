@@ -50,18 +50,14 @@ system JSON. Copy CSS exports a `.wb-pattern` recipe; full CSS exports include i
 after a pattern has been edited. Pattern colors track themes and token renames.
 The page background is plain; creating a pattern does not apply it to the page.
 
-The lab opens on Surfaces & usage. Its working workspace specimen distinguishes
-shell chrome, normal content, a raised disclosure, a sunken well, and neutral
-controls. Each contract includes editable definition bindings for both modes.
-The new vocabulary is `bg-page`, `bg-shell`, `bg-surface`, `bg-raised`,
-`bg-sunken`, and `bg-control`, plus explicit control hover and pressed fills.
-Raised describes a floating plane, not importance. Shell is app chrome;
-surface is content. Sunken is recessed content; control is interactive fill.
+Surfaces & usage compares three neutral fills by emphasis:
+`bg-neutral-subtle`, `bg-neutral-normal` and `bg-neutral-strong`.
+Cards and menus consume these choices rather than defining new ones. Neutral controls
+have independent rest, hover, pressed and selected bindings.
 Ordinary sections should not acquire extra surfaces just for decoration.
 
-Existing background/card/popover/secondary roles retain stable IDs and theme
-references. Only their unchanged default public names adopt the new vocabulary;
-custom names remain. Old consumer and public aliases continue to resolve.
+Existing component variables resolve to the shared fills. Custom bindings and
+names remain independently editable in saved designs.
 An additive foundation migration leaves authored sizes and colors intact.
 The neutral layer now adopts Interfere's values and mode-specific surface/control
 bindings. Colored physical ramps and custom token names are retained. This is

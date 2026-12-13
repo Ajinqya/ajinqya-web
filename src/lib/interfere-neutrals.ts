@@ -41,3 +41,18 @@ export const interfereNeutralBindings: Record<string, { light: string; dark: str
   surfaceInverse: pair("black-static", "white-static"), textInverse: pair("white-static", "black-static"),
   "bg-neutral-weakest": greyPair(2), "icon-neutral-strong": greyPair(12, true),
 };
+
+// Solid planes use the same editable ramp. Alpha roles composite on the local plane.
+export const neutralBindings: typeof interfereNeutralBindings = {
+  ...interfereNeutralBindings,
+  surfaceInverse: pair("neutral-1000", "neutral-0"), textInverse: pair("neutral-0", "neutral-1000"),
+  muted: pair("neutral-100", "neutral-900"),
+  background: pair("neutral-0", "neutral-1000"),
+  "bg-shell": pair("neutral-100", "neutral-1000"),
+  card: pair("neutral-0", "neutral-950"),
+  popover: pair("neutral-0", "neutral-800"),
+  "bg-neutral-selected": pair("neutral-0", "neutral-800"),
+  "bg-neutral-weakest": pair("neutral-50", "neutral-900"),
+  "bg-sunken": greyPair(3, true),
+  border: greyPair(5, true), rule: greyPair(3, true), input: greyPair(8, true),
+};

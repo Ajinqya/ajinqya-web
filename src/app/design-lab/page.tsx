@@ -1,5 +1,9 @@
 "use client";
 
+import { physicalRamp, sameColor } from "@/lib/color-foundations";
+import { adoptPeriwinkle } from "@/lib/tokens/study";
+import { adoptBrandRamp } from "@/lib/brand";
+
 import {
   CheckIcon,
   Code2Icon,
@@ -16,7 +20,7 @@ import {
   SunIcon,
   TabletIcon,
 } from "@/components/ui/icon";
-import Link from "next/link";
+import { Homepage } from "@/components/homepage";
 import Color from "colorjs.io";
 import * as React from "react";
 
@@ -24,8 +28,6 @@ import { Button } from "@/components/ui/button";
 import { baseFont, starterPalettes, semanticColors, paletteCss, typographyDefaults, createPalettes, type BrandPalettes, type ColorStep } from "@/lib/brand";
 import { DesignSystemEditor, FoundationNav, ComponentWorkbench, type FoundationSection, type ComponentSection } from "@/components/design-system-editor";
 import { createDesignSystem, adoptConcreteFoundations, adoptDesignDirection, adoptTypographyDefaults, adoptInterfereNeutrals, upgradeColorSystem, upgradeFoundations, resolveColors, systemVariables, systemCss, type DesignSystem } from "@/lib/design-system";
-import { Text } from "@/components/ui/text";
-import { Input } from "@/components/ui/input";
 import { Navbar } from "@/components/ui/navbar";
 import { cn } from "@/lib/utils";
 
@@ -105,6 +107,8 @@ type Preset = {
 };
 
 type LabState = {
+  periwinkleApplied?: boolean;
+  fontDefault?: string;
   presets: Preset[];
   selectedPresetId: string;
   tokens: DesignTokens;
@@ -112,84 +116,30 @@ type LabState = {
   themeMode: ThemeMode;
 };
 
-const colorTokens: {
-  key: ColorTokenKey;
-  label: string;
-  role: string;
-  group: "Core" | "Surface" | "Action" | "Feedback";
-}[] = [
-  { key: "surfaceInverse", label: "Inverse Surface", role: "Contrasting surface that swaps with the active theme.", group: "Surface" },
-  { key: "textInverse", label: "Inverse Text", role: "Text and icons on inverse surfaces.", group: "Surface" },
-  {
-    key: "background",
-    label: "Background",
-    role: "Page field and main reading surface.",
-    group: "Core",
-  },
-  {
-    key: "foreground",
-    label: "Foreground",
-    role: "Primary text and high-emphasis UI.",
-    group: "Core",
-  },
-  { key: "rule", label: "Rule", role: "Editorial dividers and quiet structure.", group: "Core" },
-  { key: "border", label: "Border", role: "Component outlines and framed media.", group: "Core" },
-  { key: "card", label: "Card", role: "Raised content surfaces.", group: "Surface" },
-  {
-    key: "cardForeground",
-    label: "Card Foreground",
-    role: "Text on raised content surfaces.",
-    group: "Surface",
-  },
-  { key: "popover", label: "Popover", role: "Floating menus and tool panels.", group: "Surface" },
-  {
-    key: "popoverForeground",
-    label: "Popover Foreground",
-    role: "Text inside floating surfaces.",
-    group: "Surface",
-  },
-  { key: "muted", label: "Muted", role: "Quiet fills and secondary bands.", group: "Surface" },
-  {
-    key: "mutedForeground",
-    label: "Muted Foreground",
-    role: "Secondary text and metadata.",
-    group: "Surface",
-  },
-  { key: "input", label: "Input", role: "Form fields and editable control boundaries.", group: "Surface" },
-  { key: "primary", label: "Primary", role: "Main action and strong emphasis.", group: "Action" },
-  {
-    key: "primaryForeground",
-    label: "Primary Foreground",
-    role: "Text on primary actions.",
-    group: "Action",
-  },
-  { key: "secondary", label: "Secondary", role: "Lower-emphasis action surfaces.", group: "Action" },
-  {
-    key: "secondaryForeground",
-    label: "Secondary Foreground",
-    role: "Text on secondary surfaces.",
-    group: "Action",
-  },
-  { key: "accent", label: "Accent", role: "Links, focus, and moments of personality.", group: "Action" },
-  {
-    key: "accentForeground",
-    label: "Accent Foreground",
-    role: "Text on accent fills.",
-    group: "Action",
-  },
-  { key: "ring", label: "Ring", role: "Focus outlines and active states.", group: "Feedback" },
-  {
-    key: "destructive",
-    label: "Destructive",
-    role: "Dangerous actions and failure states.",
-    group: "Feedback",
-  },
-  {
-    key: "destructiveForeground",
-    label: "Destructive Foreground",
-    role: "Text on destructive fills.",
-    group: "Feedback",
-  },
+// Stable consumer keys for older directions and CSS exports, not display labels.
+const colorTokens: { key: ColorTokenKey }[] = [
+  { key: "surfaceInverse" },
+  { key: "textInverse" },
+  { key: "background" },
+  { key: "foreground" },
+  { key: "rule" },
+  { key: "border" },
+  { key: "card" },
+  { key: "cardForeground" },
+  { key: "popover" },
+  { key: "popoverForeground" },
+  { key: "muted" },
+  { key: "mutedForeground" },
+  { key: "input" },
+  { key: "primary" },
+  { key: "primaryForeground" },
+  { key: "secondary" },
+  { key: "secondaryForeground" },
+  { key: "accent" },
+  { key: "accentForeground" },
+  { key: "ring" },
+  { key: "destructive" },
+  { key: "destructiveForeground" },
 ];
 
 const defaultTokens: DesignTokens = {
@@ -313,7 +263,7 @@ function upgradeBrand(tokens: DesignTokens): DesignTokens {
 }
 
 function createInitialLabState(): LabState {
-  const starter = createPreset("Aileron / Neutral / Violet", defaultTokens, initialRationale);
+  const starter = createPreset("Overused Grotesk / Periwinkle", defaultTokens, initialRationale);
 
   if (typeof window === "undefined") {
     return {
@@ -338,6 +288,38 @@ function createInitialLabState(): LabState {
 
   try {
     const parsed = JSON.parse(stored) as Partial<LabState>;
+    if (parsed.tokens && !parsed.periwinkleApplied) {
+      const { system, palettes } = parsed.tokens;
+      const old = physicalRamp("purple", "#5a47d7");
+      for (const entry of system?.definitions ?? []) {
+        if (entry.family === "purple" && entry.step !== undefined && sameColor(entry.value, old[entry.step])) {
+          entry.value = starterPalettes.brand[entry.step];
+        }
+      }
+      const before = semanticColors(palettes);
+      palettes.brand = adoptBrandRamp(palettes.brand);
+      const after = semanticColors(palettes);
+      const colors = parsed.tokens.colors;
+      colorTokens.forEach(({ key }) => {
+        if (sameColor(colors[key], before[key])) colors[key] = after[key];
+      });
+      if (system?.study) system.study = adoptPeriwinkle(system.study);
+    }
+    // Update the active draft once, leaving named directions intact.
+    if (parsed.tokens && parsed.fontDefault !== baseFont) {
+      const { typography, system } = parsed.tokens;
+      const oldDefault = "var(--font-aileron), Arial, ui-sans-serif, system-ui, sans-serif";
+      if (typography?.sans === oldDefault) typography.sans = baseFont;
+      if (typography?.serif === oldDefault) typography.serif = baseFont;
+      for (const entry of system?.definitions ?? []) {
+        if ((entry.id === "font-title" || entry.id === "font-text") && entry.value === oldDefault) entry.value = baseFont;
+      }
+      if (system?.study) {
+        delete system.study.font;
+        delete system.study.bodyFont;
+        delete system.study.titleFont;
+      }
+    }
 
     return {
       presets: parsed.presets?.length ? parsed.presets.map((preset) => ({ ...preset, tokens: upgradeBrand(preset.tokens) })) : [starter],
@@ -378,13 +360,13 @@ function DesignLab() {
   const [copied, setCopied] = React.useState<"json" | "css" | null>(null);
   const [view, setView] = React.useState<"system" | "components" | "website">("system");
   const [componentSection, setComponentSection] = React.useState<ComponentSection>("Buttons");
-  const [foundation, setFoundation] = React.useState<FoundationSection>("color study");
+  const [foundation, setFoundation] = React.useState<FoundationSection>(() => new URLSearchParams(window.location.search).get("study") === "context" ? "context" : "color study");
   const system = React.useMemo(() => tokens.system ?? createDesignSystem(tokens), [tokens]);
 
   React.useEffect(() => {
     window.localStorage.setItem(
       storageKey,
-      JSON.stringify({ presets, selectedPresetId, tokens, rationale, themeMode }),
+      JSON.stringify({ presets, selectedPresetId, tokens, rationale, themeMode, fontDefault: baseFont, periwinkleApplied: true }),
     );
   }, [presets, rationale, selectedPresetId, themeMode, tokens]);
 
@@ -492,9 +474,8 @@ function DesignLab() {
 
   const reading = view === "system" && foundation === "color study";
   const previewControls = (<div className="lab-preview-controls" aria-label="Preview controls">
-        <div className="lab-segmented">
+        <div role="group" aria-label="Theme">
           <button
-            className={cn(themeMode === "light" && "is-active")}
             aria-pressed={themeMode === "light"}
             onClick={() => setThemeMode("light")}
             type="button"
@@ -503,7 +484,6 @@ function DesignLab() {
             Light
           </button>
           <button
-            className={cn(themeMode === "dark" && "is-active")}
             aria-pressed={themeMode === "dark"}
             onClick={() => setThemeMode("dark")}
             type="button"
@@ -512,7 +492,7 @@ function DesignLab() {
             Dark
           </button>
         </div>
-        <div className="lab-toolbar" aria-label="Preview size">
+        <div role="group" aria-label="Preview size">
           {[
             ["desktop", MonitorIcon],
             ["tablet", TabletIcon],
@@ -522,7 +502,6 @@ function DesignLab() {
               aria-label={`${size} preview`}
               aria-pressed={previewSize === size}
               title={`${size} preview`}
-              className={cn(previewSize === size && "is-active")}
               key={size as string}
               onClick={() => setPreviewSize(size as PreviewSize)}
               type="button"
@@ -571,7 +550,7 @@ function DesignLab() {
         {view !== "website" && <FoundationNav section={view === "system" ? foundation : undefined} component={view === "components" ? componentSection : undefined} onChange={(section) => { setFoundation(section); setView("system"); }} onComponentChange={(section) => { setComponentSection(section); setView("components"); }} />}
         <div className={cn("lab-preview-frame", `is-${previewSize}`)}>
           {reading && <div className="reading-controls">{previewControls}</div>}
-          {view === "system" ? <DesignSystemEditor dark={themeMode === "dark"} system={system} section={foundation} onChange={updateSystem} /> : view === "components" ? <ComponentWorkbench tab={componentSection} system={system} onChange={updateSystem} /> : <DesignPreview />}
+          {view === "system" ? <DesignSystemEditor dark={themeMode === "dark"} system={system} section={foundation} onChange={updateSystem} /> : view === "components" ? <ComponentWorkbench tab={componentSection} system={system} onChange={updateSystem} /> : <Homepage />}
         </div>
       </section>
 
@@ -667,101 +646,5 @@ function DesignLab() {
         </aside>
       ) : null}
     </main>
-  );
-}
-
-function DesignPreview() {
-  const projects = [
-    ["Workbench", "A living archive and product system", "2026"],
-    ["Motion Studies", "Small explorations in interface rhythm", "WIP"],
-    ["Field Notes", "Ideas, references, and things learned", "Notes"],
-    ["Design System", "Tokens, primitives, specimens, and rationale", "Lab"],
-  ];
-
-  return (
-    <article className="lab-site-preview">
-      <header className="lab-preview-nav">
-        <Link href="/">Ajinqya</Link>
-        <nav aria-label="Preview navigation">
-          <a href="#index">Index</a>
-          <a href="#work">Work</a>
-          <a href="#writing">Writing</a>
-          <a href="#contact">Contact</a>
-        </nav>
-      </header>
-
-      <section className="lab-preview-hero">
-        <div>
-          <Text as="h1" variant="display">I design products, build software, and keep notes along the way.</Text>
-          <Text as="p" tone="secondary">
-            A living archive for finished work, unfinished thoughts, experiments,
-            music, references, and the small systems that connect them.
-          </Text>
-          <div className="lab-preview-actions">
-            <a href="#index">Explore the index</a>
-            <a href="#system">View system</a>
-          </div>
-        </div>
-        <div className="lab-preview-console" aria-label="Design system specimen">
-          <div className="lab-console-header">
-            <span>Personal Design System</span>
-            <strong>v0.1</strong>
-          </div>
-          <div className="lab-console-grid">
-            <Button type="button">Submit</Button>
-            <Button type="button" variant="outline">Go to</Button>
-            <code>@ajinqya</code>
-            <Input type="email" aria-label="Email specimen" placeholder="Email" />
-            <Input type="password" aria-label="Password specimen" placeholder="Password" />
-          </div>
-          <div className="lab-console-scale">
-            {["1", "2", "3", "#", "!", "{}"].map((item) => (
-              <span key={item}>{item}</span>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="lab-preview-section" id="index">
-        <div className="lab-preview-section-title">
-          <p>Index</p>
-          <Text as="h2" variant="heading">A living index of the practice.</Text>
-        </div>
-        <div className="lab-preview-index">
-          {projects.map(([title, description, meta], index) => (
-            <a href="#work" key={title}>
-              <span className="tabular-nums">{String(index + 1).padStart(2, "0")}</span>
-              <strong>{title}</strong>
-              <small>{description}</small>
-              <em>{meta}</em>
-            </a>
-          ))}
-        </div>
-      </section>
-
-      <section className="lab-preview-writing" id="writing">
-        <article>
-          <p>Interactive Essay</p>
-          <h3>Building a home for work that compounds.</h3>
-          <p>
-            The site should support quick scanning, long reading, and playful
-            interactive studies without switching visual languages.
-          </p>
-          <div className="lab-mini-widget" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-          </div>
-        </article>
-        <article>
-          <p>Now</p>
-          <h3>Ship tonight, then keep growing the archive.</h3>
-          <p>
-            Start with a useful public surface. Let deeper tools, essays, and
-            experiments attach to the same system over time.
-          </p>
-        </article>
-      </section>
-    </article>
   );
 }

@@ -1,0 +1,71 @@
+.study { container-type: inline-size; padding-bottom: 180px; }
+@media (max-width: 540px) {
+  .study { padding-bottom: calc(54dvh + 112px); }
+}
+.options, .palette, .checkbox, .caption, .meta, .sample footer, .sample button, .palette button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.options, .palette, .caption, .sample footer { justify-content: space-between; flex-wrap: wrap; }
+.options, .palette { font-size: 14px; }
+.checkbox input { accent-color: var(--ring); }
+.palette { margin: 20px 0 24px; border-block: 1px solid var(--border); padding: 12px 0; justify-content: flex-start; }
+.palette button { padding: 8px 10px; text-transform: capitalize; border-radius: 4px; border: 1px solid transparent; }
+.palette > div { margin-left: auto; text-transform: capitalize; }
+.palette button:hover { background: var(--bg-control-hover); }
+.palette button:active { background: var(--bg-control-pressed); }
+.palette button[aria-pressed=true] { border-color: var(--border); background: var(--bg-neutral-selected); }
+.palette i, .metrics i { width: 12px; height: 12px; border-radius: 2px; border: 1px solid var(--border); }
+.comparison { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 24px; }
+.caption { min-height: 48px; padding-block: 8px; font-size: 14px; overflow-wrap: anywhere; }
+.study code { font-size: 11px; color: var(--muted-foreground); }
+.sample { border: 1px solid var(--line); padding: 28px; }
+.sample .meta, .sample footer { color: var(--meta); font-size: 14px; }
+.meta span { margin-left: auto; font-variant-numeric: tabular-nums; }
+.sample h2 { margin: 40px 0 12px; font-size: 28px; line-height: 1.15; font-weight: var(--font-weight-heading); }
+.sample p { color: var(--copy); font-size: 17px; line-height: 1.55; max-width: 46ch; }
+.sample footer { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--line); }
+.sample button { justify-content: center; color: var(--copy); border: 1px solid var(--meta); border-radius: 4px; width: 94px; height: 36px; font-weight: var(--font-weight-label); }
+.sample button:enabled:hover { background: color-mix(in srgb, currentColor 6%, transparent); }
+.sample button:enabled:active { background: color-mix(in srgb, currentColor 12%, transparent); }
+.sample button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.sample button:disabled { color: color-mix(in srgb, var(--copy) 48%, transparent); border-color: var(--line); cursor: not-allowed; }
+.metrics { font-size: 13px; font-variant-numeric: tabular-nums; }
+.metrics summary { padding: 16px 0; cursor: pointer; }
+.metrics summary span { float: right; color: var(--muted-foreground); }
+.metrics div { display: grid; grid-template-columns: auto 52px 1fr auto; gap: 8px; align-items: center; border-top: 1px solid var(--rule); padding: 10px 0; text-transform: capitalize; }
+.metrics code { text-transform: none; }
+.metrics strong { font-weight: var(--font-weight-label); }
+@container (max-width: 760px) {
+  .comparison { grid-template-columns: minmax(0,1fr); }
+  .sample { padding: 18px; }
+  .options { gap: 16px; }
+  .palette { gap: 4px; }
+  .palette > div { margin: 8px 0 0; }
+  .study .palette label span, .study .options label span { padding-inline: 10px; }
+  .metrics div { grid-template-columns: auto 1fr auto; }
+  .metrics code { grid-row: 2; grid-column: 2 / -1; }
+}
+.trials { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }
+.adjust { display: grid; gap: 16px; font-size: 13px; }
+.adjust > label, .adjust > div { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+.adjust > label > span { font-variant-numeric: tabular-nums; color: var(--muted-foreground); }
+.adjust input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--primary); }
+.trials .caption { display: grid; gap: 4px; padding-bottom: 14px; }
+.trials .sample { padding: 20px; }
+.trials .sample h2 { font-size: 24px; margin-top: 28px; }
+.trials .sample p { font-size: 16px; }
+.trials .metrics div { grid-template-columns: auto 1fr auto; }
+.trials .metrics code { grid-row: 2; grid-column: 2 / -1; }
+.source { font-size: 12px; color: var(--muted-foreground); margin-top: 12px; }
+@container (max-width: 1020px) {
+  .adjust > div { grid-template-columns: 1fr; justify-items: start; }
+}
+@container (max-width: 880px) {
+  .trials { grid-template-columns: minmax(0,1fr); }
+  .adjust { grid-template-columns: minmax(0,1fr); }
+  .adjust > div { grid-column: 1 / -1; }
+  .options > div { flex-wrap: wrap; }
+  .study .options label span { padding-inline: 7px; }
+}

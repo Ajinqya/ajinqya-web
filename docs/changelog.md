@@ -1,6 +1,106 @@
 # Changelog
 
+## 2026-12-14
+
+- Gave the homepage stories a shared introduction and interest labels. Inactive tags widen slightly on hover; the active tag controls playback.
+
+- Added a hand-drawn PR-4E with six playable strings, and a story selector with in-tag timing, manual pause and temporary pauses during interaction.
+
+- Added the interactive DualSense to the homepage gaming story, with a drawing fallback and a dedicated preview at `/?story=ps5`.
+
+- Defined continuous thumbstick contours in Hidden line and removed the whole-controller click response from that view.
+
+## 2026-12-13
+
+- Made controller seams follow visible part boundaries, with fractional stroke coverage for fine lines at different viewing angles.
+
+- Switched Hidden line in the illustration lab to the supplied DualSense mesh with depth-tested contours, full horizontal rotation and adjustable part separation.
+
+- Added a standalone DualSense illustration lab with six rendering styles, saved composition controls and replayable GSAP motion.
+
+- Redrew the Nikon, replaced the hero progress strip with an interactive story tag, and added full-width Corners and adjustable separator lines.
+
+- Added saved Corners composition controls, optional frames, uppercase sequence tags and rolling action labels. Refined the book, camera and guitar drawings.
+
+- Added Corners and Stack hero compositions, returned actions to neutral and moved Pixel motion behind the Type greeting.
+
+- Added an optional Pixel greeting, equal hero actions with orange or neutral accents, a fading illustration grid and separate book and PS5 stories without morphing.
+
+- Added a quieter Type intro, framed and diagonal layouts, fixed action slots and keyboard-aligned object projections. Updated the homepage headline defaults.
+
+- Made Matrix open cell by cell with a sentence-case shimmer. Added a ruled diagonal hero, story-specific copy and actions, index access, timed story steps and dimensional line studies.
+
+- Added Field, Matrix and Inventory intro studies with optional browser time. Added illustration tags, a shared guitar and camera transition, and an interactive lat pulldown.
+
+- Added a replayable square intro with local greeting, timing and easing controls for new and returning browsers. Paired full-screen hero titles with the illustrations, including a single-cutaway guitar.
+
+- Replaced the count with rotating greetings and a square reveal. Added personal hero drafts, negative tracking, illustrated stories and a browser-local first or repeat visit action.
+
+- Swapped the dial for a square opening wipe with plain numerals. Added interactive interface and cursor studies with local illustration placement, copy and action choices.
+
+- Added browser-local hero copy and type controls, left alignment, clipped outline actions and square index bullets.
+
+- Switched the homepage to grayscale, plain first-name identification and technical line drawings of instruments and keyboard switches.
+
+- Added a skippable opening animation, interactive line drawing, clipped action and numbered homepage index. Draft writing and a type collection sit alongside projects and latest updates.
+
 ## 2026-12-12
+
+- Restored the standard capital I, retaining the curled lowercase l. Tried a conversational homepage opening with a playable Signal Field before projects, writing and personal updates.
+
+- Refined the homepage into a compact personal index, with a halftone signature, paired activity rows, project illustrations and writing.
+
+- Added a local Discord listener (`npm run discord:watch`) for the configured user's PS5 games. The homepage reads the last observation from ignored local storage, not from a hosted service.
+
+- Replaced the embedded Spotify player with a compact track link showing album artwork, title and artist.
+
+- Updated the homepage bio and social links, featured Clueso Design and the brand article, and embedded the latest Spotify track.
+
+- Removed the top navigation from the homepage and its Lab preview. Contact remains in the footer.
+
+- Added a local Spotify authorization command and a cached last-track feed. PS5 activity is manually curated in home-update.ts. Both rows stay hidden without data.
+
+- Added a dated homepage update with an optional last track. The homepage and Lab preview share a dark neutral palette and 15px, weight 350 body type.
+
+- Removed the portrait from the homepage and its Design Lab preview.
+
+- Built one homepage for the public route and the Lab Website preview. Linked Signal Field and Color in context to the working experiments, added three draft notes and reused the signal renderer.
+
+- Moved Context settings to a reusable floating controls panel that stays accessible while scrolling. Desktop users can switch sides without changing the comparison.
+
+- Added a three-way Context comparison: original ink, harmonised ink and an optimised fill with tunable contrast and ink polarity. The experiment leaves shared tokens unchanged.
+
+- Added a Context experiment in Foundations. Compare fixed, alpha and locally adjusted ink on the same reading sample. Unmapped fills are marked Trial. Contrast bands, divider adjustments and disabled styling are local to the experiment.
+
+- Repaired retired neutral labels in previously migrated Lab drafts and saved directions. Preserved custom overrides independently. Replaced nested preview toggles with one divided bar using the shared selection, hover, press and focus colors.
+
+- Consolidated neutral background choices into subtle, normal and strong. Component names are usage examples, not additional default colors. Kept explicit interaction states independent.
+
+- Replaced elevation and page-specific color names with emphasis and purpose in the Lab. Migrated shipped names in saved directions without changing their colors or custom names.
+
+- Unified solid neutral surfaces on the editable grey ramp. Kept text and dividers relative to their background, separated pressed and selected tabs, and added surface and state comparisons to Surfaces & usage. Saved custom mappings stay intact.
+
+- Switched the shared UI icon component to Hugeicons Free pending original drawings. Consolidated the brand ramp around Periwinkle at purple-500, with darker steps for solid actions. Removed extra accent presets and the multicolor signal gradient.
+
+- Standardized UI icons on Lucide and retained the searchable icon gallery. Retired family comparison, upload and trial loading from the Lab. Overused Grotesk keeps its typesetting and OpenType controls.
+
+- Added 12 stylistic sets and five character variants to Color Study, plus a two-family Compare view. The optional local trial route reads Regular and Medium WOFF2 files from an extracted Displaay download configured via LAB_TRIAL_DIR in .env.local. Production does not serve these files.
+
+- Adopted Overused Grotesk for titles, body, controls and study previews. The site and Lab default to a curled lowercase l (ss02) and serif capital I (ss11) to distinguish I, l and 1.
+
+- Bundled Overused Grotesk Variable with its OFL license. System fonts now checks for original Matter, Helvetica Now Text and Neue Haas Grotesk Text separately from Matter SQ Trial.
+
+- Added Matter SQ Trial Regular to the local-only system font check. Bundled Latin variable Hanken Grotesk and Schibsted Grotesk with their OFL licenses for comparison.
+
+- Added editable Studio button layers, live and held interaction states, and a local Inter variable font with its OFL license. Button settings persist in the study; preview state is temporary.
+
+- Added Studio to Color Study: a halftone signal generator with PNG export, paired themes, and flat or dimensional buttons. The finish stays local to the study.
+
+- Added Electric, Periwinkle and Orchid to Color Study. Electric starts new studies without changing saved colors or the public site.
+
+- Added a monochrome baseline and four purple studies with separate light and dark OKLCH controls. These experiments stay in the Lab.
+
+- Fixed live tracking on study headlines and paragraphs. New studies start with violet. System fonts checks eight shortlisted families on request, without uploading fonts.
 
 - Added single-theme reading studies with two essays, custom copy, three compositions and a shared typeface. The font picker previews on hover. Typesetting settings persist with the local direction.
 
@@ -128,3 +228,5 @@ Until then, keep current work under `Unreleased`.
 - Allowed renamed tokens to reclaim their own public aliases without allowing self-referencing consumer aliases.
 - Made the navbar surface, text, shoulders, and primary action follow active theme tokens instead of always-dark inverse colors.
 - Prevented hydration mismatches when the Design Lab loads saved browser directions and themes.
+- Switched the public homepage to text with the greeting intact. Added `/workbench` capture, searchable notes, local development preview and Google sign-in with an owner-only database policy.
+

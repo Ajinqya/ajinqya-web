@@ -1,0 +1,148 @@
+.studio {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  font-weight: var(--weight);
+  --pad: clamp(16px, 4cqi, 48px);
+}
+.studio header, .intro, .actions, .studio button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.studio header {
+  border-bottom: 1px solid var(--line);
+  padding: 15px var(--pad);
+  font-size: 12px;
+  color: var(--copy);
+}
+.studio header svg { color: var(--brand); }
+.studio header span { margin-left: auto; }
+.intro {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 24px;
+  padding: var(--pad);
+}
+.studio .intro h2 {
+  font: inherit;
+  font-size: var(--study-title-size);
+  line-height: 1.12;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+.studio .intro p {
+  font-size: var(--study-body-size);
+  line-height: var(--leading);
+  max-width: var(--measure);
+  color: var(--copy);
+  margin-top: 6px;
+}
+.studio button {
+  cursor: pointer;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 16px;
+  font-size: 15px;
+  font-weight: 500;
+  background: var(--paper);
+  transition: transform 140ms, filter 140ms, box-shadow 140ms;
+}
+.studio button:hover { background: color-mix(in srgb, var(--brand) 9%, var(--paper)); }
+.studio button:focus-visible { outline: 2px solid var(--brand); outline-offset: 4px; }
+.studio button.play {
+  min-width: 108px;
+  color: white;
+  background: var(--action);
+  border-color: transparent;
+}
+.studio[data-depth="true"] button.play {
+  border-width: 0;
+  background:
+    linear-gradient(var(--btn-angle), var(--btn-start), var(--btn-end));
+  box-shadow:
+    inset 0 var(--btn-insetY) var(--btn-insetBlur) var(--btn-inset),
+    inset 0 -2px 3px color-mix(in srgb, var(--btn-inset) 42%, transparent),
+    0 0 0 var(--btn-width) var(--btn-stroke),
+    0 var(--btn-edge) 0 var(--btn-width) color-mix(in srgb, var(--btn-stroke) 85%, black),
+    var(--btn-x) var(--btn-y) var(--btn-blur) var(--btn-spread) var(--btn-shadow),
+    0 5px 24px -4px color-mix(in srgb, var(--brand) var(--btn-glow), transparent);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 30%);
+}
+.studio button.play:is([data-state="Live"]:hover:not(:active), [data-state="Hover"]) {
+  filter: saturate(var(--btn-saturation)) brightness(var(--btn-hover));
+}
+.studio[data-depth="true"] button.play:is([data-state="Live"]:active, [data-state="Pressed"]) {
+  transform: translateY(var(--btn-travel));
+  box-shadow: inset 0 2px 4px color-mix(in srgb, black var(--btn-press), transparent),
+    0 0 0 var(--btn-width) var(--btn-stroke);
+}
+.editor {
+  border-top: 1px solid var(--line);
+  padding-inline: var(--pad);
+  font-size: 14px;
+}
+.editor summary { cursor: pointer; padding-block: 14px; }
+.switches, .switches > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.switches { margin-bottom: 10px; }
+.switches > div { margin-right: auto; }
+.studio .switches button {
+  font-size: 13px;
+  border: none;
+  min-height: 32px;
+  border-radius: 4px;
+  padding-inline: 9px;
+}
+.switches button[aria-pressed=true] {
+  background: color-mix(in srgb, var(--brand) 18%, var(--paper));
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
+  gap: 20px;
+  padding-block: 10px 24px;
+}
+.fields > * { min-width: 0; }
+.fields output { float: right; font-variant-numeric: tabular-nums; }
+.fields > label > input { width: 100%; margin-top: 12px; accent-color: var(--brand); }
+.fields :global(.ds-color-value) { margin-top: 8px; }
+.studio:has(.editor[open]) .intro {
+  position: sticky;
+  top: 64px;
+  background: var(--paper);
+  z-index: 1;
+  padding-block: 20px;
+}
+@container (max-width: 40rem) {
+  .studio:has(.editor[open]) .intro > div:first-child { display: none; }
+  .studio:has(.editor[open]) .intro { top: 94px; }
+}
+.studio canvas {
+  display: block;
+  width: 100%;
+  border-block: 1px solid var(--line);
+}
+.controls {
+  padding: 24px var(--pad);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  align-items: center;
+  gap: var(--pad);
+  font-size: 14px;
+}
+.controls output { float: right; font-variant-numeric: tabular-nums; color: var(--copy); }
+.controls input { display: block; width: 100%; margin-top: 8px; accent-color: var(--brand); cursor: pointer; }
+.controls button { width: 42px; padding: 0; }
+@container (max-width: 40rem) {
+  .controls { grid-template-columns: 1fr; }
+  .actions { flex-wrap: wrap; }
+  .studio button { padding-inline: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio button { transition: none; }
+}

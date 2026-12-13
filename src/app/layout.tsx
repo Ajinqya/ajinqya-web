@@ -28,13 +28,14 @@ const aspekta = localFont({
   weight: "100 900",
   style: "normal",
   variable: "--font-aspekta",
+  preload: false,
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Ajinkya Gajbhiye — Designer and builder",
+  title: "Ajinkya — Designer and builder",
   description:
-    "A living archive of Ajinkya Gajbhiye’s work, software, writing, music, experiments, and references.",
+    "A living archive of Ajinkya’s work, software, writing, music, experiments, and references.",
 };
 
 export default function RootLayout({

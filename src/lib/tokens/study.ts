@@ -1,8 +1,73 @@
 import Color from "colorjs.io";
+import { periwinkle, starterPalettes } from "../brand";
 import { compositeColor, contrastRatio } from "../color-foundations";
 
-export const initialStudy = { accent: "#ff632e", separation: 7, divider: 18 };
+export const alternates = {
+  ss01: ["Single-storey a", "a"],
+  ss02: ["Curled l", "l"],
+  ss03: ["Rounded dots", "i!"],
+  ss04: ["Spurless G", "G"],
+  ss05: ["Straight leg", "R"],
+  ss06: ["Alternate J", "J"],
+  ss07: ["Alternate y", "y"],
+  ss08: ["Arcless t", "t"],
+  ss09: ["Asterisk", "*"],
+  ss10: ["No terminal", "u"],
+  ss11: ["Serif I", "I"],
+  ss12: ["Bulgarian", "Дд"],
+  cv01: ["Filled squares", "12"],
+  cv02: ["Open squares", "12"],
+  cv03: ["Filled circles", "12"],
+  cv04: ["Open circles", "12"],
+  cv05: ["Spurred a", "a"],
+};
+export type Feature = keyof typeof alternates;
+export const defaultFeatures: Feature[] = ["ss02"];
+export function toggleFeature(active: Feature[], tag: Feature) {
+  if (active.includes(tag)) return active.filter(item => item !== tag);
+  const numeral = (item: Feature) => /^cv0[1-4]$/.test(item);
+  return [...active.filter(item => !numeral(tag) || !numeral(item)), tag];
+}
+export function featureSettings(active = defaultFeatures) {
+  return Object.keys(alternates).map(tag =>
+    `"${tag}" ${active.includes(tag as Feature) ? 1 : 0}`).join(", ");
+}
+
+export const accents = { Periwinkle: periwinkle };
+export const neutralAccent = "oklch(29% 0 0)";
+export const studyPresets = { Neutral: neutralAccent, ...accents };
+export const initialStudy = { accent: periwinkle, separation: 7, divider: 18 };
+export const buttonDefaults = {
+  start: starterPalettes.brand[600], end: starterPalettes.brand[700], angle: 180,
+  stroke: starterPalettes.brand[800], width: 1, edge: 2,
+  inset: "#ffffff42", insetY: 2, insetBlur: 1,
+  shadow: new Color(periwinkle).set("alpha", 0.48).toString(), x: 0, y: 6, blur: 12, spread: -4, glow: 36,
+  hover: 96, saturation: 118, travel: 2, press: 34,
+};
+export type ButtonFinish = typeof buttonDefaults;
+
+// Only replace retired defaults in the working draft, not named directions.
+export function adoptPeriwinkle(study: Study): Study {
+  const retired = ["#6321f2", "#7f5eff", "#b344d6", "#5a47d7", "#ff632e", "#add18a",
+    "oklch(48% 0.155 293)", "oklch(47% 0.155 275)", "oklch(46% 0.125 315)"];
+  const next = { ...study };
+  if (retired.includes(next.accent)) next.accent = periwinkle;
+  if (next.darkAccent && ["#8c70ff", "#997fff", "#cf75ef"].includes(next.darkAccent)) delete next.darkAccent;
+  if (next.button) {
+    const button = { ...next.button };
+    if (button.start === "#7343fa") delete button.start;
+    if (button.end === "#672af4") delete button.end;
+    if (button.stroke === "#4921ad") delete button.stroke;
+    if (button.shadow === "#6321f27a") delete button.shadow;
+    next.button = button;
+  }
+  return next;
+}
 export type Study = typeof initialStudy & {
+  features?: Feature[];
+  button?: Partial<ButtonFinish>;
+  finish?: "Flat" | "Dimensional";
+  darkAccent?: string;
   tint?: number;
   font?: string;
   leading?: number;
@@ -22,11 +87,20 @@ export type Study = typeof initialStudy & {
   target?: number;
 };
 
-export const accents = {
-  Ember: initialStudy.accent,
-  Violet: "#5a47d7",
-  Moss: "#add18a",
+const darkPairs: Record<string, string> = {
+  [neutralAccent]: "oklch(89% 0 0)",
+  [periwinkle]: starterPalettes.brand[400],
 };
+
+export function studyAccent(dark: boolean, study: Study) {
+  const value = dark ? study.darkAccent ?? darkPairs[study.accent] ?? study.accent : study.accent;
+  const [l, c, h] = new Color(value).to("oklch").coords;
+  return {
+    value,
+    channels: [Math.round((l ?? 0) * 100), Number((c ?? 0).toFixed(3)), Math.round(h ?? 0)],
+    hex: new Color(value).to("srgb").toGamut({ method: "oklch.c" }).toString({ format: "hex" }),
+  };
+}
 
 export function studyLc(text: string, fill: string) {
   return new Color(fill).contrast(new Color(text), "APCA");
@@ -76,10 +150,10 @@ export function studyRoles(fill: string, divider: number, target?: number) {
 
 export function studyFills(dark: boolean, study: Study) {
   const level = (dark ? (study.darkness ?? 31) : (study.lightness ?? 98)) / 100;
-  const hue = new Color(study.accent).to("oklch").coords[2];
+  const { channels: [, chroma, hue], hex } = studyAccent(dark, study);
   const tone = (l: number) =>
-    neutral(l, hue ?? 0, hue == null ? 0 : (study.tint ?? 50)).toString({ format: "hex" });
+    neutral(l, hue, chroma === 0 ? 0 : (study.tint ?? 25)).toString({ format: "hex" });
   const normal = tone(level);
   const subtle = tone(level - study.separation * (dark ? 0.007 : 0.005));
-  return { normal, subtle, brand: study.accent };
+  return { normal, subtle, brand: hex };
 }

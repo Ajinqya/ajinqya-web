@@ -1,8 +1,11 @@
 import { ReadingStudy } from "./reading-study";
+import { baseFamily } from "@/lib/brand";
+import { SignalStudy } from "./signal-study";
 import { useState, type CSSProperties } from "react";
 import {
   initialStudy,
-  accents,
+  studyPresets,
+  studyAccent,
   studyLc,
   studyFills,
   studyRoles,
@@ -10,9 +13,10 @@ import {
 } from "@/lib/tokens/study";
 import { contrastRatio } from "@/lib/color-foundations";
 import styles from "./color-study.module.css";
-import { bundled, StudyType, typeStyle } from "./study-type";
+import { StudyType, typeStyle } from "./study-type";
+import { OpenType } from "./type-specimens";
 
-const screens = ["Journal", "Settings", "Workspace"];
+const screens = ["Studio", "Journal", "Settings", "Workspace"] as const;
 const roles = ["strong", "normal", "subtle"] as const;
 type Interaction = {
   enabled: boolean;
@@ -186,12 +190,17 @@ export function ColorStudy({
   study?: Study;
   change: (study: Study) => void;
 }) {
-  const [hover, preview] = useState<string | null>(null);
+  const { channels, hex } = studyAccent(dark, study);
+  function tune(index: number, value: number) {
+    const [l, c, h] = channels.map((v, i) => i === index ? value : v);
+    const css = `oklch(${l}% ${c} ${h})`;
+    change(dark ? { ...study, darkAccent: css } :
+      { ...study, accent: css, darkAccent: studyAccent(true, study).value });
+  }
   const [index, setIndex] = useState(0);
-  const [extra, setExtra] = useState<string[]>([]);
-  const stored = study.font ?? study.bodyFont ?? "Aspekta";
-  const face = hover ?? (bundled.includes(stored) || extra.includes(stored) ? stored : "Aspekta");
-  const [screen, setScreen] = useState(0);
+  const face = baseFamily;
+  const [screen, setScreen] = useState<(typeof screens)[number]>("Studio");
+  const studio = screen === "Studio";
   const [enabled, setEnabled] = useState(true);
   const [selected, choose] = useState(0);
   const [role, setRole] = useState<Interaction["role"]>("strong");
@@ -199,50 +208,73 @@ export function ColorStudy({
     <div className={`ds-editor ${styles.study}`}>
       <div className={styles.tools}>
         <div>
-          {screens.map((name, i) => (
+          {screens.map((name) => (
             <button
               key={name}
-              aria-pressed={screen === i}
-              onClick={() => setScreen(i)}
+              aria-pressed={screen === name}
+              onClick={() => setScreen(name)}
             >
               {name}
             </button>
           ))}
         </div>
-        <div>
-          {Object.entries(accents).map(([name, accent]) => (
+        {studio ? (
+          <div className={styles.finishes}>
+            {(["Flat", "Dimensional"] as const).map((name) => (
+              <button key={name} aria-pressed={(study.finish ?? "Dimensional") === name}
+                onClick={() => change({ ...study, finish: name })}>
+                {name}
+              </button>
+            ))}
+          </div>
+        ) : (
+        <div className={styles.presets}>
+          {Object.entries(studyPresets).map(([name, accent]) => (
             <button
               key={name}
               title={name}
               aria-label={name}
-              aria-pressed={study.accent === accent}
-              onClick={() => change({ ...study, accent })}
+              aria-pressed={study.accent === accent && !study.darkAccent}
+              onClick={() => change({ ...study, accent, darkAccent: undefined })}
             >
-              <i style={{ background: accent }} />
+              <i style={{ background: studyAccent(dark, { ...initialStudy, accent }).hex }} />
+              {name}
             </button>
           ))}
         </div>
+        )}
+        {!studio && <button onClick={() => change(initialStudy)}>Reset study</button>}
+      </div>
+      <details hidden={studio} className={styles.advanced}>
+        <summary>
+          {dark ? "Dark" : "Light"} accent · oklch({channels[0]}% {channels[1]} {channels[2]}) · {hex}
+        </summary>
+        <div className={styles.ranges}>
+          {["Lightness", "Chroma", "Hue"].map((label, i) => (
+            <label key={label}>
+              {label} <output>{channels[i]}</output>
+              <input type="range" min={0} max={[100, 0.3, 360][i]}
+                step={i === 1 ? 0.005 : 1} value={channels[i]}
+                aria-label={label} onChange={(e) => tune(i, e.target.valueAsNumber)} />
+            </label>
+          ))}
         <label>
-          Brand tint {study.tint ?? 50}%
+          Brand tint <output>{channels[1] ? study.tint ?? 25 : 0}%</output>
           <input
             type="range"
+            disabled={!channels[1]}
             min="0"
             max="100"
-            value={study.tint ?? 50}
+            value={channels[1] ? study.tint ?? 25 : 0}
             onChange={(e) => change({ ...study, tint: e.target.valueAsNumber })}
           />
         </label>
-        <button onClick={() => change(initialStudy)}>Reset study</button>
-      </div>
+        </div>
+      </details>
       <div className={styles.bar}>
-        <StudyType
-          study={study}
-          change={change}
-          preview={preview}
-          extra={extra}
-          addFont={(name) => setExtra((prev) => Array.from(new Set([...prev, name])))}
-        />
-        {screen === 0 && (
+        <StudyType study={study} change={change} />
+        <OpenType study={study} change={change} />
+        {screen === "Journal" && (
           <div className={styles.layouts}>
             {(["Essay", "Drafting", "Index"] as const).map((layout) => (
               <button
@@ -256,7 +288,7 @@ export function ColorStudy({
           </div>
         )}
       </div>
-      <details className={styles.advanced}>
+      <details hidden={studio} className={styles.advanced}>
         <summary>Custom text & contrast</summary>
         <textarea
           aria-label="Custom passage"
@@ -361,20 +393,22 @@ export function ColorStudy({
           </label>
         </div>
       </details>
-      <div className={styles.pair} style={typeStyle(study, face)}>
-        <Sample
+      <div className={styles.pair} style={typeStyle(study)}>
+        {studio ? (
+          <SignalStudy dark={dark} study={study} change={change} />
+        ) : <Sample
           face={face}
           index={index}
           next={() => setIndex(1 - index)}
           study={study}
           dark={dark}
-          screen={screen}
+          screen={screens.indexOf(screen) - 1}
           enabled={enabled}
           selected={selected}
           choose={choose}
           toggle={() => setEnabled(!enabled)}
           role={role}
-        />
+        />}
       </div>
       <p className={styles.note}>
         Study only · Saved with local directions and JSON. Live site and CSS

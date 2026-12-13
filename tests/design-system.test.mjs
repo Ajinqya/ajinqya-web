@@ -15,9 +15,74 @@ function loadSource(path, imports = {}) {
 }
 const brand = loadSource("../src/lib/brand.ts");
 const foundations = loadSource("../src/lib/color-foundations.ts", { "@/lib/brand": brand });
+const { resolveInk, harmonise, optimiseFill } = loadSource("../src/lib/context-ink.ts", { "./color-foundations": foundations });
+
+test("tinted ink and optimised fills preserve readable hierarchy across both modes", () => {
+  const ends = ["#fff", "#18161e"];
+  for (const page of ends) {
+    for (const family of ["amber", "green", "red", "purple"]) {
+      const fill = foundations.physicalRamps[family][page === "#fff" ? 600 : 400];
+      assert.deepEqual(harmonise(fill, page, ends, 0), resolveInk(fill, page, ends, "Context"));
+      assert.ok(harmonise(fill, page, ends, .8).subtle.contrast >= 4.5);
+      for (const polarity of ["Auto", "Light", "Dark"]) {
+        const next = optimiseFill(fill, ends, 8, polarity, .8);
+        const ink = harmonise(next, page, ends, .8, 8);
+        assert.ok(ink.strong.contrast >= 8, family + polarity);
+        assert.ok(ink.normal.contrast >= 7);
+        assert.ok(ink.subtle.contrast >= 4.5);
+        assert.ok(ink.strong.contrast > ink.normal.contrast);
+      }
+    }
+  }
+});
+
+test("context ink preserves useful contrast and flags fills with limited headroom", () => {
+  const ends = ["#fff", "#18161e"];
+  for (const page of ends) {
+    const opposite = ends.find(value => value !== page);
+    const fixed = resolveInk(opposite, page, ends, "Fixed");
+    const alpha = resolveInk(opposite, page, ends, "Alpha");
+    const adapted = resolveInk(opposite, page, ends, "Context");
+    assert.equal(fixed.normal.value, resolveInk(page, page, ends, "Fixed").normal.value);
+    assert.notEqual(alpha.normal.value, fixed.normal.value);
+    assert.ok(adapted.strong.contrast > adapted.normal.contrast);
+    assert.ok(adapted.normal.contrast > adapted.subtle.contrast);
+    assert.ok(adapted.subtle.contrast >= 4.5);
+    assert.ok(adapted.line.contrast < adapted.subtle.contrast);
+    const constrained = resolveInk("#777", page, ends, "Context");
+    assert.ok(constrained.strong.limited);
+    assert.ok(constrained.normal.limited);
+  }
+});
 const neutral = loadSource("../src/lib/interfere-neutrals.ts");
+test("Periwinkle replaces retired defaults without changing authored ramp stops or button settings", () => {
+  const { adoptPeriwinkle, initialStudy, buttonDefaults } = loadSource("../src/lib/tokens/study.ts", { "../color-foundations": foundations, "../brand": brand });
+  const old = { ...brand.starterPalettes.brand, 600: "#5a47d7", 700: "#434343" };
+  const next = brand.adoptBrandRamp(old);
+  assert.equal(next[600], brand.starterPalettes.brand[600]);
+  assert.equal(next[700], "#434343");
+  assert.equal(old[600], "#5a47d7");
+  const draft = adoptPeriwinkle({ ...initialStudy, accent: "#6321f2", button: { start: "#7343fa", end: "#221133", angle: 90 } });
+  assert.equal(draft.accent, brand.periwinkle);
+  assert.deepEqual(draft.button, { end: "#221133", angle: 90 });
+  for (const color of [buttonDefaults.start, buttonDefaults.end]) {
+    assert.ok(foundations.contrastRatio("#fff", color) >= 4.5);
+  }
+});
+test("Overused Grotesk preserves independent features and swaps competing digit sets", () => {
+  const { alternates, defaultFeatures, toggleFeature, featureSettings } = loadSource("../src/lib/tokens/study.ts", { "../color-foundations": foundations, "../brand": brand });
+  assert.equal(Object.keys(alternates).length, 17);
+  assert.deepEqual(defaultFeatures, ["ss02"]);
+  assert.match(featureSettings(), /"ss02" 1/);
+  assert.match(featureSettings(), /"ss11" 0/);
+  assert.match(featureSettings(toggleFeature(defaultFeatures, "ss11")), /"ss11" 1/);
+  assert.match(featureSettings([]), /"ss02" 0/);
+  const active = ["ss01", "cv05", "cv02", "cv04"].reduce(toggleFeature, defaultFeatures);
+  assert.deepEqual(active, ["ss02", "ss01", "cv05", "cv04"]);
+  assert.deepEqual(toggleFeature(active, "ss02"), ["ss01", "cv05", "cv04"]);
+});
 test("neutral tint follows each accent in both modes and can be removed", () => {
-  const { initialStudy, accents, studyFills } = loadSource("../src/lib/tokens/study.ts", { "../color-foundations": foundations });
+  const { initialStudy, accents, studyFills } = loadSource("../src/lib/tokens/study.ts", { "../color-foundations": foundations, "../brand": brand });
   const Color = require("colorjs.io").default;
   for (const dark of [true, false]) for (const accent of Object.values(accents)) {
     const hue = new Color(accent).to("oklch").coords[2];
@@ -29,8 +94,21 @@ test("neutral tint follows each accent in both modes and can be removed", () => 
     }
   }
 });
+test("monochrome removes tint and editing one accent preserves its counterpart", () => {
+  const { initialStudy, neutralAccent, studyFills } = loadSource("../src/lib/tokens/study.ts", { "../color-foundations": foundations, "../brand": brand });
+  const Color = require("colorjs.io").default;
+  for (const dark of [true, false]) {
+    const fills = studyFills(dark, { ...initialStudy, accent: neutralAccent, tint: 100 });
+    for (const fill of Object.values(fills)) {
+      assert.ok(new Color(fill).to("oklch").coords[1] < 0.001);
+    }
+  }
+  const edited = { ...initialStudy, darkAccent: "oklch(75% 0.1 310)" };
+  assert.deepEqual(studyFills(false, edited), studyFills(false, initialStudy));
+  assert.notEqual(studyFills(true, edited).brand, studyFills(true, initialStudy).brand);
+});
 test("study matches divider ratios across controls and reports text polarity", () => {
-  const { initialStudy, accents, studyFills, studyRoles, studyLc } = loadSource("../src/lib/tokens/study.ts", { "../color-foundations": foundations });
+  const { initialStudy, accents, studyFills, studyRoles, studyLc } = loadSource("../src/lib/tokens/study.ts", { "../color-foundations": foundations, "../brand": brand });
   for (const dark of [false,true]) for (const separation of [1,12]) {
     const {normal,subtle} = studyFills(dark,{...initialStudy,separation,lightness:88,darkness:40});
     assert.equal(studyLc(studyRoles(normal,18).strong, normal)<0,dark);
@@ -41,7 +119,7 @@ test("study matches divider ratios across controls and reports text polarity", (
   }
 });
 test("study inks adapt to the fill and retain emphasis order", () => {
-  const { initialStudy, studyFills, studyRoles } = loadSource("../src/lib/tokens/study.ts", { "../color-foundations": foundations });
+  const { initialStudy, studyFills, studyRoles } = loadSource("../src/lib/tokens/study.ts", { "../color-foundations": foundations, "../brand": brand });
   for (const dark of [true, false]) for (const separation of [1, 12]) {
     const fills = studyFills(dark, { ...initialStudy, separation });
     for (const fill of [...Object.values(fills), "#5a47d7", "#add18a"]) {
@@ -97,7 +175,9 @@ test("brand direction preserves colors and references through semantic renames",
     const target = /^var\((--[^)]+)\)$/.exec(value)?.[1];
     if (target) { assert.notEqual(key, target); assert.ok(target in vars); }
   }
-  assert.match(current.definitions.find((entry) => entry.id === "font-text").value, /font-aileron/);
+  for (const id of ["font-text", "font-title"]) {
+    assert.match(current.definitions.find((entry) => entry.id === id).value, /Overused Grotesk/);
+  }
   assert.equal(adoptDesignDirection(current), current);
 });
 
@@ -177,7 +257,7 @@ test("all five physical ramps are complete, ordered and anchored", () => {
     }
   }
   assert.ok(foundations.sameColor(colorDefinition(system, "grey", 1000).value, "#18161e"));
-  assert.ok(foundations.sameColor(colorDefinition(system, "purple", 600).value, "#5a47d7"));
+  assert.ok(foundations.sameColor(colorDefinition(system, "purple", 500).value, brand.periwinkle));
 });
 
 test("sentiment reassignment keeps physical colors and unrelated bindings intact", () => {
@@ -362,6 +442,97 @@ test("concrete foundations preserve raw colors and use mode-independent grey nam
   assert.equal(new Set(next.definitions.map((entry) => entry.name)).size, next.definitions.length);
   next.definitions.find((entry) => entry.id === "font-title").value = "My custom font";
   assert.equal(adoptConcreteFoundations(next).definitions.find((entry) => entry.id === "font-title").value, "My custom font");
+});
+
+test("solid surfaces follow the physical grey ramp and adaptive ink stays readable", () => {
+  const system = adoptConcreteFoundations(adoptDesignDirection(adoptInterfereNeutrals(createDesignSystem(source))));
+  assert.deepEqual(system.definitions.filter(greyNaming.isActiveGrey).map(d => d.name), brand.colorSteps.map(step => "grey-" + step));
+  for (const dark of [false, true]) {
+    const colors = resolveColors(system, source.palettes, dark);
+    for (const key of ["background", "card", "popover", "bg-shell"]) {
+      for (const ink of ["foreground", "mutedForeground"]) {
+        assert.ok(foundations.contrastRatio(colors[ink], colors[key]) >= 4.5, key + ink);
+      }
+    }
+    assert.equal(colors.background, brand.starterPalettes.neutral[dark ? 1000 : 0]);
+    assert.equal(systemVariables(system, source.palettes, dark)["--tabs-pressed"], "var(--bg-neutral-interactive-pressed)");
+  }
+  const stop = colorDefinition(system, "grey", 1000);
+  stop.name = "ink-panel";
+  stop.value = "#222131";
+  assert.equal(resolveColors(system, source.palettes, true).card, stop.value);
+  assert.match(systemCss(system, source.palettes), /--bg-neutral-normal:\s*var\(--ink-panel\)/);
+  assert.match(systemCss(system, source.palettes), /--bg-surface:\s*var\(--bg-neutral-normal\)/);
+});
+
+test("a saved Lab direction shares three neutral fills across component consumers", () => {
+  const saved = adoptDesignDirection(adoptInterfereNeutrals(createDesignSystem(source)));
+  saved.colorNamesVersion = 2;
+  saved.colors.find(role => role.id === "surfaceInverse").name = "bg-inverse";
+  saved.pattern = { ...patterns.defaultPattern, background: "popover" };
+  const system = adoptConcreteFoundations(saved);
+  const names = system.colors.map(role => role.name);
+  for (const level of ["subtle", "normal", "strong"]) assert.ok(names.includes("bg-neutral-" + level));
+  assert.ok(!names.some(name => /surface|overlay|group|tint|inverse/.test(name)));
+  assert.equal(system.pattern.background, "background");
+  for (const dark of [true, false]) {
+    const colors = resolveColors(system, source.palettes, dark);
+    assert.equal(colors.card, colors.background);
+    assert.equal(colors.popover, colors.background);
+    assert.equal(colors["bg-shell"], colors.muted);
+    assert.ok(foundations.contrastRatio(colors.textInverse, colors.surfaceInverse) > 4.5);
+  }
+});
+
+test("v3 drafts with retired neutral labels consolidate without losing a custom binding", () => {
+  const saved = adoptDesignDirection(adoptInterfereNeutrals(createDesignSystem(source)));
+  saved.colorNamesVersion = 3;
+  saved.greyNamingVersion = 2;
+  for (const role of saved.colors) Object.assign(role, neutral.neutralBindings[role.id]);
+  saved.colors.find(role => role.id === "popover").dark = "neutral-700";
+  const next = adoptConcreteFoundations(saved);
+  const restored = adoptConcreteFoundations(JSON.parse(JSON.stringify(next)));
+  assert.equal(saved.colors.find(role => role.id === "popover").name, "bg-overlay");
+  assert.ok(restored.colors.every(role => !/^(bg-surface|bg-neutral-group|bg-overlay|text-on-surface|text-on-overlay)/.test(role.name)));
+  assert.equal(restored.colors.find(role => role.id === "popover").dark, "neutral-700");
+  for (const dark of [false, true]) {
+    const colors = resolveColors(restored, source.palettes, dark);
+    assert.equal(colors["bg-shell"], colors.muted);
+    assert.equal(colors["bg-sunken"], colors.muted);
+    assert.equal(colors.card, colors.background);
+  }
+});
+
+test("saved color names migrate once, retaining custom names, bindings and CSS references", () => {
+  const saved = adoptDesignDirection(adoptInterfereNeutrals(createDesignSystem(source)));
+  for (const role of saved.colors) role.name = nomenclature.previousColorNames[role.id] ?? role.name;
+  saved.colors.find(role => role.id === "card").name = "reading-panel";
+  saved.colors.find(role => role.id === "popover").dark = "neutral-700";
+  const next = adoptConcreteFoundations(saved);
+  const menu = next.colors.find(role => role.id === "popover");
+  assert.equal(menu.name, "custom-menu");
+  assert.equal(menu.dark, "neutral-700");
+  assert.equal(next.colors.find(role => role.id === "card").name, "reading-panel");
+  assert.ok(next.colors.every(role => !Object.values(nomenclature.previousColorNames).includes(role.name)));
+  assert.match(systemCss(next, source.palettes), /--custom-menu: var\(--grey-700\)/);
+  menu.name = "menu-paper";
+  assert.equal(systemVariables(next, source.palettes, true)["--bg-raised"], "var(--menu-paper)");
+  assert.equal(adoptConcreteFoundations(next).colors.find(role => role.id === "popover").name, "menu-paper");
+});
+
+test("neutral migration respects custom sources and independent mode overrides", () => {
+  const saved = adoptDesignDirection(adoptInterfereNeutrals(createDesignSystem(source)));
+  saved.greyNamingVersion = 1;
+  colorDefinition(saved, "grey", 1000).name = "legacy-grey-1000";
+  saved.definitions.find(d => d.id === "black-static").name = "grey-1000";
+  saved.definitions.find(d => d.id === "neutral-page-dark").value = "#211133";
+  saved.colors.find(c => c.id === "card").light = "brand-100";
+  const next = adoptConcreteFoundations(saved);
+  assert.equal(colorDefinition(next, "grey", 1000).name, "grey-1000");
+  assert.equal(resolveColors(next, source.palettes, true).background, "#211133");
+  assert.equal(next.colors.find(c => c.id === "card").light, "brand-100");
+  assert.equal(next.colors.find(c => c.id === "card").dark, "neutral-950");
+  assert.deepEqual(adoptConcreteFoundations(JSON.parse(JSON.stringify(next))), JSON.parse(JSON.stringify(next)));
 });
 
 test("tab recipes follow semantic renames and persist through JSON", () => {
