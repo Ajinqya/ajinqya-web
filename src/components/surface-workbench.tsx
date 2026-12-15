@@ -40,7 +40,7 @@ export function SurfaceWorkbench({ system, onChange }: { system: DesignSystem; o
       <div className="ds-control-states">
         {[
           ["Rest", "secondary"], ["Hover", "bg-control-hover"], ["Pressed", "bg-control-pressed"],
-          ["Selected", "bg-neutral-selected"], ["Focus", "ring"], ["Disabled", "secondary"],
+          ["Selected", "surfaceInverse"], ["Focus", "ring"], ["Disabled", "secondary"],
         ].map(([label, id]) => (
           <div key={label}>
             <span>{label}</span>

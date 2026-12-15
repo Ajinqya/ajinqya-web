@@ -20,7 +20,6 @@ export default function Home() {
       <section>
         <h2>Projects</h2>
         <a href="https://clueso.design/">Clueso Design</a>
-        <a href="/design-lab">Design Lab</a>
       </section>
       <section>
         <h2>Writing</h2>

@@ -112,9 +112,6 @@ export function adoptConcreteFoundations(previous: DesignSystem): DesignSystem {
     if (!tokenNameAvailable(previous, role.id, role.name, name)) return role;
     return { ...role, name, aliases: [...new Set([...(role.aliases ?? []), role.name])] };
   });
-  if (!colors.some((role) => role.id === "bg-neutral-selected")) {
-    colors.push({ id: "bg-neutral-selected", name: "bg-neutral-selected", purpose: "neutral", ...interfereNeutralBindings["bg-neutral-selected"] });
-  }
   const defaults = [...interfereNeutralDefinitions, ...staticColorDefinitions];
   const migrate = (role: ColorRole) => {
     const original = interfereNeutralBindings[role.id];
@@ -137,15 +134,23 @@ export function adoptConcreteFoundations(previous: DesignSystem): DesignSystem {
     }),
     tabsRecipe: { ...defaultTabsRecipe, ...previous.tabsRecipe },
   };
-  if (previous.colorNamesVersion === 4) return next;
+  const retired = "bg-neutral-selected";
+  const merged = new Map<string, string>();
+  if (!colors.some(role => role.id === retired && role.name !== retired)) {
+    merged.set(retired, "surfaceInverse");
+    if (next.tabsRecipe?.selected === retired && next.tabsRecipe.selectedLabel === "foreground") {
+      next.tabsRecipe.selectedLabel = "textInverse";
+    }
+  }
 
   // Fold only shipped bindings. Keep separately authored choices editable.
   const customNames: Record<string, string> = {
     "bg-shell": "custom-navigation", "bg-sunken": "custom-note", "bg-neutral-weakest": "custom-message",
     card: "custom-content", popover: "custom-menu", cardForeground: "custom-content-ink", popoverForeground: "custom-menu-ink",
   };
-  const merged = new Map<string, string>();
   next.colors = next.colors.filter((role) => {
+    if (merged.has(role.id)) return false;
+    if (previous.colorNamesVersion === 4) return true;
     const target = neutralConsumers[role.id];
     const pair = neutralBindings[role.id];
     if (!target || ![semanticColorNames[role.id], previousColorNames[role.id], canonicalColorNames[role.id], colorNames[role.id], role.id].includes(role.name)) return true;
@@ -207,7 +212,6 @@ export const surfaceContracts = [
   { id: "secondary", title: "Rest", usage: "Interactive neutral fills: buttons, select triggers and segmented controls. Not a content container.", example: "Neutral action" },
   { id: "bg-control-hover", title: "Hover", usage: "Pointer over an unselected control.", example: "Tab under pointer" },
   { id: "bg-control-pressed", title: "Pressed", usage: "Temporary feedback while holding a control down.", example: "Held button" },
-  { id: "bg-neutral-selected", title: "Selected", usage: "Persistent choice after release. Pair with a border or checkmark.", example: "Current tab" },
   { id: "ring", title: "Focus", usage: "Keyboard outline, independent of selection.", example: "Focused tab" },
 ] as const;
 

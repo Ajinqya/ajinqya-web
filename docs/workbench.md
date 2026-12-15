@@ -11,6 +11,28 @@ Development without credentials stores entries in this browser on this origin on
 5. Save and retrieve a test note in a second browser. Verify a signed-out browser and a different account cannot read or write rows. Check sign-out. Notes refresh on reload; concurrent edits require manual reconciliation.
 6. Set the same two public variables on Vercel before building. Register the exact preview callback in Supabase and test before changing Framer DNS. Review dependency advisories and existing lab routes before launch. The public activity integrations have separate configuration.
 
+## Home and captures
+
+Run [workbench-media.sql](workbench-media.sql) once after the owner function and entries table exist. This adds a metadata column and an owner-only private file bucket (20 MB per file). Check that no broader storage policies apply. Existing entries default to Personal. Clueso and Personal are organizing filters in one account, not separate security boundaries. Do not upload employer data without authorization.
+
+The original inbox kind is displayed as Captures. Queue and attention are independent flags. Drafts are explicitly saved notes. Unsaved text recovery uses session storage in the current tab, not cloud storage, and excludes pending attachments. Reload to fetch changes from other devices.
+
+The development-only /workbench/demo route uses fictional activity and temporary files. It has no live mail, Discord, Linear or AI integration.
+
+## Design System
+
+Design System (/workbench#design-system) owns theme creation, editing, duplication of presets, rationale and JSON or resolved CSS export. Only implemented appearance controls are shown. The former /design-lab redirects here. Older foundation experiments are no longer navigable.
+
+Settings (/workbench#appearance) only selects a theme. A new theme starts from the active one. Editing previews changes in Design System; saving an active theme updates its consumers.
+
+Typography, Semantics and Components share one staged change set. Apply saves the overrides on this browser origin under workbench:foundations:v1. Discard restores the last applied values. Changes affect the signed-in workspace and demo, not public pages. Icons remains a reference. Drag the development inspector by its header, resize from edges or corners, or double-click the header to reset it.
+
+Start in Components to compare sidebar states in both modes and change which shared roles it uses. In Semantics, Roles shows consumers and mode bindings. Primitives groups colors by family. Select a swatch to edit a solid stop or inspect an opacity step. Reset stop returns an edited color to the generated ramp.
+
+Typography edits the shared sizes, weights and line heights. Select a size to set its default line height. In Components, choose Sidebar or Composer to change only that component. Auto follows the size's line height. Use shared scale replaces previous overrides when applied. Composer previews use sample text, never a draft.
+
+Themes and the active ID live in workbench:themes on this browser origin. Until the first save or selection, Workbench reads previous preferences and directions with appearance data from workbench:appearance and workbench-design-lab-v3. Those records remain intact. Brand resolves from the stored foundation if available. Themes do not sync through Supabase.
+
 ## Scope
 
 Inbox and Notes share entries. Moving an entry changes its kind, not its ID. Search filters the loaded entries on this device. Saving is explicit. No public publishing path reads this data.

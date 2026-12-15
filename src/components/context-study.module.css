@@ -15,7 +15,7 @@
 .palette > div { margin-left: auto; text-transform: capitalize; }
 .palette button:hover { background: var(--bg-control-hover); }
 .palette button:active { background: var(--bg-control-pressed); }
-.palette button[aria-pressed=true] { border-color: var(--border); background: var(--bg-neutral-selected); }
+.palette button[aria-pressed=true] { border-color: var(--border); color: var(--text-on-neutral-strong); background: var(--bg-neutral-strong); }
 .palette i, .metrics i { width: 12px; height: 12px; border-radius: 2px; border: 1px solid var(--border); }
 .comparison { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 24px; }
 .caption { min-height: 48px; padding-block: 8px; font-size: 14px; overflow-wrap: anywhere; }

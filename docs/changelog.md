@@ -1,6 +1,54 @@
 # Changelog
 
+## 2026-12-15
+
+- Made icon-only buttons and individual tab segments square, including their loading and selected states.
+
+- Unified button and tab track heights at 24, 28 and 32px. Both editors tune the same height per size. Existing component settings keep their spacing, icons and type.
+
+- Adopted the tuned tab sizes and small workspace filter with leading icons. Selection now uses bg-neutral-strong with hover and press overlays. Saved references migrate without changing the strong color binding.
+
+- Recorded the eight-batch icon library plan and started the ten essential symbols with two drawings per symbol for review.
+
+- Added independent small and large tab settings alongside existing medium edits. The workspace filter supports per-option icons and label, leading, trailing and icon-only layouts. Added text-strong as a neutral color independent of font weight.
+
+- Added a manual Loading switch to the Button preview. Added editable segmented Tabs with shared selection motion, contrast checks, keyboard support and live light and dark examples using the workspace filter.
+
+- Refined the 18px icon studies with a centered capture plus, a larger search lens, wider swatches and more space between the settings tracks.
+
+- Removed simulated loading from the Button prototype and added independent leading and trailing icon pickers. Shared Workbench buttons now transition between sizes and content changes with reduced-motion support.
+
+- Documented the Crisp with arcs icon study, sidebar sizing preferences and pixel alignment checks. Added editable 18px reference drawings, including a doorless house. The application icons are unchanged.
+
+- Adopted the tuned 28, 32 and 44px Button presets with square corners, a subtle outline and 99% press scale. Applied the shared component to sign-in, composer commands, View all and Design System resets.
+
+- Added Button to Workbench Design System with editable sizes, typography, semantic assignments and motion. Solid actions use neutral inverted colors. The playground compares both modes and checks contrast, including interaction states.
+
+- Set Workbench `text-xs` to 11px and lowered its editor minimum to match. Explicit size overrides remain in place.
+
+- Adopted the locally tuned type scale, sidebar styles and neutral curve as Workbench defaults. New theme libraries include editable Brown. Shared neutral fills now start at bg-neutral, followed by subtle, normal and strong. Hover and press use composited opacity layers. Older browser assignments migrate on read.
+
+- Added Composer to Design System with independent input and control typography, shared role assignments, Capture and Note state previews, and contrast checks across themes.
+
+- Replaced Workbench's named typography recipes with an editable text scale, weight and line-height modifiers. Sidebar title and rows use these choices directly. Existing browser overrides stay active until replaced.
+
 ## 2026-12-14
+
+- Replaced the generic surface editor with sidebar decisions that use shared roles directly. Added light and dark state previews, composited contrast checks, role usage, and a grouped color wall with neutral ramp control. Removed the redundant side toggle from the draggable inspector.
+
+- Made Workbench typography, primitive colors, mode bindings and compatible surface assignments editable. Apply checks all saved themes in both modes; Appearance remains a picker.
+
+- Restored live typography, semantic color and sidebar icon references beside Themes. The development popover can be dragged and resized.
+
+- Simplified Design System to named themes. Appearance only selects a theme, the development inspector is read-only, and previous browser settings are retained.
+
+- Moved Design Lab into Workbench. Design System and Settings share a color engine, saved directions include appearance, and the development inspector previews changes without saving. The former public lab now redirects to Workbench.
+
+- Workbench entries now open in a read-only preview. Editing is explicit, so reading a saved entry leaves the composer untouched.
+
+- Adopted Compact for Workbench, fixed the full-height sidebar and introduced eleven original navigation icons.
+
+- Added the Workbench home, workspace filters, bottom composer, rich notes, drafts and private attachment support. Existing installations need the Workbench media migration.
 
 - Gave the homepage stories a shared introduction and interest labels. Inactive tags widen slightly on hover; the active tag controls playback.
 

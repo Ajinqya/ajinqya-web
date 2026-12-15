@@ -35,7 +35,6 @@ export const neutralConsumers: Record<string, string> = {
 export const colorContracts = [
   ["raw -> definition -> semantic -> component part/state", "Raw names identify colors. Semantic names identify jobs. Component recipes select the right job for each part and state."],
   ["Same value does not mean same role", "Keep roles separate when their behavior can diverge. A neutral button and a content surface can share a grey without sharing a contract."],
-  ["bg-neutral-selected", "A persistently selected neutral control, including a segmented content tab. Separate from temporary hover."],
   ["tabs-track / tabs-selected", "Component aliases: the tabs recipe chooses the background. Page builders use the Tabs component rather than deciding its colors."],
   ["bg-neutral-subtle", "Lower emphasis. Supporting navigation, grouped values and tab tracks."],
   ["bg-neutral-normal", "Standard emphasis. Reading areas, cards and menus."],

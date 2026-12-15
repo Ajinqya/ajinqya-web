@@ -3,7 +3,8 @@
   --bottom: max(16px, env(safe-area-inset-bottom));
   --panel-bottom: calc(var(--bottom) + 56px);
 }
-.trigger, .panel {
+.trigger,
+.panel {
   position: fixed;
   inset: auto var(--edge) var(--bottom) auto;
   margin: 0;
@@ -11,8 +12,13 @@
   border-radius: 6px;
 }
 @media (min-width: 541px) {
-  .dock[data-left=true] :is(.trigger, .panel) { right: auto; left: var(--edge); }
-  body:has(nextjs-portal) .dock[data-left=true] .trigger { left: 72px; }
+  .dock[data-left="true"] :is(.trigger, .panel) {
+    right: auto;
+    left: var(--edge);
+  }
+  body:has(nextjs-portal) .dock[data-left="true"] .trigger {
+    left: 72px;
+  }
 }
 .trigger {
   z-index: 29;
@@ -23,8 +29,12 @@
   color: var(--primary-foreground);
   background: var(--primary);
 }
-.trigger:hover { background: var(--primary-hover, var(--primary)); }
-.trigger:active { background: var(--primary-pressed, var(--primary)); }
+.trigger:hover {
+  background: var(--primary-hover, var(--primary));
+}
+.trigger:active {
+  background: var(--primary-pressed, var(--primary));
+}
 .panel {
   bottom: var(--panel-bottom);
   width: min(354px, 100vw - 2 * var(--edge));
@@ -32,7 +42,7 @@
   color: var(--foreground);
   background: var(--background);
   padding: 0;
-  overflow: auto;
+  overflow: hidden;
   overscroll-behavior: contain;
   container-type: inline-size;
 }
@@ -46,17 +56,103 @@
   border-bottom: 1px solid var(--border);
   padding: 8px 10px 8px 16px;
 }
-.panel header h2 { margin: 0 auto 0 0; font-size: 15px; color: inherit; }
-.panel header button { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 4px; }
-.panel header button:hover { background: var(--bg-control-hover); }
-.dock button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-.body { padding: 16px; }
+.panel header h2 {
+  margin: 0 auto 0 0;
+  font-size: 15px;
+  color: inherit;
+}
+.panel header button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 4px;
+}
+.panel header button:hover {
+  background: var(--bg-control-hover);
+}
+.dock button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.panel:popover-open {
+  display: flex;
+  flex-direction: column;
+}
+.panel > header {
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  flex: none;
+}
+.panel > header:active {
+  cursor: grabbing;
+}
+.body {
+  padding: 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.handle {
+  position: absolute;
+  z-index: 2;
+  touch-action: none;
+  user-select: none;
+}
+.handle[data-edge^="n"] {
+  top: 0;
+  height: 8px;
+}
+.handle[data-edge^="s"] {
+  bottom: 0;
+  height: 8px;
+}
+.handle[data-edge$="e"] {
+  right: 0;
+  width: 8px;
+}
+.handle[data-edge$="w"] {
+  left: 0;
+  width: 8px;
+}
+.handle:is([data-edge="n"], [data-edge="s"]) {
+  left: 12px;
+  right: 12px;
+}
+.handle:is([data-edge="e"], [data-edge="w"]) {
+  top: 12px;
+  bottom: 12px;
+}
+.handle:is([data-edge^="n"], [data-edge^="s"]):is(
+    [data-edge$="e"],
+    [data-edge$="w"]
+  ) {
+  width: 14px;
+  height: 14px;
+}
+.handle[data-edge="se"]::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  opacity: 0.65;
+}
 @media (max-width: 540px) {
-  .dock { --edge: 12px; --bottom: calc(72px + env(safe-area-inset-bottom)); }
-  .panel { bottom: calc(var(--bottom) - 4px); max-height: min(54dvh, 100dvh - var(--bottom) - 100px); }
-  .panel header button:first-of-type { display: none; }
-  body:has(nextjs-portal) .dock { --bottom: max(112px, 72px + env(safe-area-inset-bottom)); }
+  .dock {
+    --edge: 12px;
+    --bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+  .panel {
+    bottom: calc(var(--bottom) - 4px);
+    max-height: min(54dvh, 100dvh - var(--bottom) - 100px);
+  }
+  body:has(nextjs-portal) .dock {
+    --bottom: max(112px, 72px + env(safe-area-inset-bottom));
+  }
 }
 @media (max-height: 480px) {
-  .panel { max-height: calc(100dvh - var(--panel-bottom) - 8px); }
+  .panel {
+    max-height: calc(100dvh - var(--panel-bottom) - 8px);
+  }
 }

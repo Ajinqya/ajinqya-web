@@ -1,6 +1,6 @@
 export const defaultTabsRecipe = {
-  track: "muted", idle: "transparent", hover: "bg-control-hover", pressed: "bg-control-pressed", selected: "bg-neutral-selected",
-  label: "mutedForeground", selectedLabel: "foreground", border: "border", focus: "ring",
+  track: "muted", idle: "transparent", hover: "bg-control-hover", pressed: "bg-control-pressed", selected: "surfaceInverse",
+  label: "mutedForeground", selectedLabel: "textInverse", border: "border", focus: "ring",
 };
 export type TabsRecipe = typeof defaultTabsRecipe;
 export const tabsRecipeLabels: Record<keyof TabsRecipe, string> = {

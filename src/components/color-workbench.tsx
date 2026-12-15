@@ -16,7 +16,6 @@ const roleUsage: Record<string, { title: string; usage: string[] }> = {
   destructivePressed: { title: "Destructive action pressed", usage: ["Destructive Button pressed"] },
   "bg-shell": { title: "Custom navigation", usage: ["Design Lab outer canvas", "Surface specimen navigation", "Workspace chrome"] },
   "bg-sunken": { title: "Grouped content", usage: ["Surface specimen code well"] },
-  "bg-neutral-selected": { title: "Persistent choice", usage: ["Current tab", "Active sidebar item", "Selected navigation"] },
   "bg-control-hover": { title: "Neutral control hover", usage: ["Neutral, outline and ghost buttons", "Unselected tabs and navigation"] },
   "bg-control-pressed": { title: "Neutral control pressed", usage: ["Neutral buttons", "Unselected tabs", "Navigation while held"] },
   background: { title: "Normal", usage: ["Pages", "Cards", "Menus"] },

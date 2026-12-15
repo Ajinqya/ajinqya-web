@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="654" height="142" viewBox="0 0 654 142" role="img" aria-labelledby="label">
+  <title id="label">Essential symbols at 20 pixels. First row proposed, second row alternatives.</title>
+  <style>svg { color: #212121 } @media (prefers-color-scheme: dark) { svg { color: #eee } }</style>
+  <g fill="currentColor" font-family="system-ui, sans-serif" font-size="11">
+    <text x="8" y="54">Proposed</text>
+    <text x="8" y="99">Alternative</text>
+    <g text-anchor="middle">
+      <text x="189" y="18">Stroke length</text>
+      <text x="403" y="18">Diagonal angles</text>
+      <text x="571" y="18">Dots</text>
+    </g>
+  </g>
+  <g stroke="currentColor" fill="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(104 40)">
+      <path id="plus" d="M3.5 10L16.5 10M10 3.5L10 16.5"/>
+    </g>
+    <g transform="translate(154 40)">
+      <path id="minus" d="M3.5 9.5L16.5 9.5"/>
+    </g>
+    <g transform="translate(204 40)">
+      <path id="x" d="M5.4038 5.4038L14.5962 14.5962M14.5962 5.4038L5.4038 14.5962"/>
+    </g>
+    <g transform="translate(254 40)">
+      <path id="equal" d="M3.5 7.5L16.5 7.5M3.5 12.5L16.5 12.5"/>
+    </g>
+    <g transform="translate(318 40)">
+      <path id="check" d="M3.5 10.5L7.035 14.035A0.7 0.7 0 0 0 8.025 14.035L16.5 5.56"/>
+    </g>
+    <g transform="translate(368 40)">
+      <path id="chevron-down" d="M4.5 7.25L9.4697 12.2197A0.75 0.75 0 0 0 10.5303 12.2197L15.5 7.25"/>
+    </g>
+    <g transform="translate(418 40)">
+      <path id="arrow-right" d="M3.5 9.5L16.4 9.5M11.25 4L16.2197 8.9697A0.75 0.75 0 0 1 16.2197 10.0303L11.25 15"/>
+    </g>
+    <g transform="translate(468 40)">
+      <path id="slash" d="M7.4 16.5L12.6 3.5"/>
+    </g>
+    <g transform="translate(536 40)">
+      <path id="ellipsis" d="M6 10a0.5 0.5 0 1 0 -1 0a0.5 0.5 0 1 0 1 0ZM10.5 10a0.5 0.5 0 1 0 -1 0a0.5 0.5 0 1 0 1 0ZM15 10a0.5 0.5 0 1 0 -1 0a0.5 0.5 0 1 0 1 0Z"/>
+    </g>
+    <g transform="translate(586 40)">
+      <path id="ellipsis-vertical" d="M10.5 5.5a0.5 0.5 0 1 0 -1 0a0.5 0.5 0 1 0 1 0ZM10.5 10a0.5 0.5 0 1 0 -1 0a0.5 0.5 0 1 0 1 0ZM10.5 14.5a0.5 0.5 0 1 0 -1 0a0.5 0.5 0 1 0 1 0Z"/>
+    </g>
+    <g transform="translate(104 85)">
+      <path id="plus-alt" d="M4.5 10L15.5 10M10 4.5L10 15.5"/>
+    </g>
+    <g transform="translate(154 85)">
+      <path id="minus-alt" d="M4.5 9.5L15.5 9.5"/>
+    </g>
+    <g transform="translate(204 85)">
+      <path id="x-alt" d="M6.1109 6.1109L13.8891 13.8891M13.8891 6.1109L6.1109 13.8891"/>
+    </g>
+    <g transform="translate(254 85)">
+      <path id="equal-alt" d="M4.5 7.5L15.5 7.5M4.5 12.5L15.5 12.5"/>
+    </g>
+    <g transform="translate(318 85)">
+      <path id="check-alt" d="M3.5 10.5L7.121 13.1071A0.7 0.7 0 0 0 7.939 13.1071L16.5 6.9432"/>
+    </g>
+    <g transform="translate(368 85)">
+      <path id="chevron-down-alt" d="M4.5 8.02L9.5618 11.6645A0.75 0.75 0 0 0 10.4382 11.6645L15.5 8.02"/>
+    </g>
+    <g transform="translate(418 85)">
+      <path id="arrow-right-alt" d="M3.5 9.5L16.4 9.5M11.25 5.54L15.9047 8.8913A0.75 0.75 0 0 1 15.9047 10.1087L11.25 13.46"/>
+    </g>
+    <g transform="translate(468 85)">
+      <path id="slash-alt" d="M5.775 16.5L14.225 3.5"/>
+    </g>
+    <g transform="translate(536 85)">
+      <path id="ellipsis-alt" d="M5.75 10a0.25 0.25 0 1 0 -0.5 0a0.25 0.25 0 1 0 0.5 0ZM10.25 10a0.25 0.25 0 1 0 -0.5 0a0.25 0.25 0 1 0 0.5 0ZM14.75 10a0.25 0.25 0 1 0 -0.5 0a0.25 0.25 0 1 0 0.5 0Z"/>
+    </g>
+    <g transform="translate(586 85)">
+      <path id="ellipsis-vertical-alt" d="M10.25 5.5a0.25 0.25 0 1 0 -0.5 0a0.25 0.25 0 1 0 0.5 0ZM10.25 10a0.25 0.25 0 1 0 -0.5 0a0.25 0.25 0 1 0 0.5 0ZM10.25 14.5a0.25 0.25 0 1 0 -0.5 0a0.25 0.25 0 1 0 0.5 0Z"/>
+    </g>
+  </g>
+</svg>

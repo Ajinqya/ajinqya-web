@@ -40,7 +40,7 @@
 .ds-role-list button { text-align: left; padding: 12px; border-radius: 4px; }
 .ds-role-list button:hover { background: var(--bg-control-hover); }
 .ds-role-list button:active { background: var(--bg-control-pressed); }
-.ds-role-list button[aria-pressed="true"] { background: var(--bg-neutral-selected); outline: 1px solid var(--border); outline-offset: -1px; }
+.ds-role-list button[aria-pressed="true"] { color: var(--text-on-neutral-strong); background: var(--bg-neutral-strong); outline: 1px solid var(--border); outline-offset: -1px; }
 .ds-role-list button:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
 .ds-role-list span { display: block; font-size: 13px; }
 .ds-role-list code { display: block; margin-top: 6px; font-size: 10px; color: var(--muted-foreground); overflow-wrap: anywhere; }
@@ -109,7 +109,7 @@
 .ds-sidebar button { text-align: left; padding: 9px 12px; font-size: 14px; color: var(--foreground); text-transform: capitalize; border-radius: 4px; }
 .ds-sidebar button:hover { background: var(--bg-control-hover); }
 .ds-sidebar button:active { background: var(--bg-control-pressed); }
-.ds-sidebar button[aria-current="page"] { background: var(--bg-neutral-selected); outline: 1px solid var(--border); outline-offset: -1px; font-weight: var(--font-weight-label); }
+.ds-sidebar button[aria-current="page"] { color: var(--text-on-neutral-strong); background: var(--bg-neutral-strong); outline: 1px solid var(--border); outline-offset: -1px; font-weight: var(--font-weight-label); }
 .ds-sidebar button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .ds-editor { padding: 32px; color: var(--foreground); font-family: var(--font-sans); }
 .ds-page-heading { margin-bottom: 32px; }
@@ -205,7 +205,7 @@
 .wb-navbar .wb-nav-tool { display: inline-flex; position: relative; align-items: center; justify-content: center; width: 36px; height: 36px; min-height: 36px; border-radius: 4px; background: transparent; color: var(--foreground); }
 .wb-navbar .wb-nav-tool:hover { background: var(--bg-control-hover); }
 .wb-nav-links > :active, .wb-navbar .wb-nav-tool:active { background: var(--bg-control-pressed); }
-.wb-nav-links > [aria-pressed="true"], .wb-navbar .wb-nav-tool[aria-pressed="true"] { background: var(--bg-neutral-selected); color: var(--foreground); outline: 1px solid var(--border); outline-offset: -1px; }
+.wb-nav-links > [aria-pressed="true"], .wb-navbar .wb-nav-tool[aria-pressed="true"] { background: var(--bg-neutral-strong); color: var(--text-on-neutral-strong); outline: 1px solid var(--border); outline-offset: -1px; }
 .wb-nav-links > :focus-visible, .wb-navbar .wb-nav-tool:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .wb-navbar .wb-nav-action { min-height: 34px; margin-left: 4px; border-radius: 6px; background: var(--primary); color: var(--primary-foreground); font-size: 13px; }
 .wb-navbar .wb-nav-action:hover { background: var(--primary-hover, var(--primary)); }
@@ -1559,8 +1559,8 @@ input, textarea, select { font-weight: var(--font-weight-body); }
 .lab-preview-controls button:hover { background: var(--bg-control-hover); color: var(--foreground); }
 .lab-preview-controls button:active { background: var(--bg-control-pressed); }
 .lab-preview-controls button[aria-pressed="true"] {
-  background: var(--bg-neutral-selected);
-  color: var(--foreground);
+  background: var(--bg-neutral-strong);
+  color: var(--text-on-neutral-strong);
   border-color: var(--border);
 }
 .lab-preview-controls button:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }

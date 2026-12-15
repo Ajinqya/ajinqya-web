@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="464" height="112" viewBox="0 0 464 112" role="img" aria-labelledby="label">
+  <title id="label">Crisp with arcs. Twelve sidebar drawings and four new studies at 18 pixels.</title>
+  <style>svg { color: #212121 } @media (prefers-color-scheme: dark) { svg { color: #eee } }</style>
+  <g stroke="currentColor" fill="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+    <path id="split-panel" transform="translate(14 15)"
+      d="M2.5 5A1.5 1.5 0 0 1 4 3.5L14 3.5A1.5 1.5 0 0 1 15.5 5L15.5 13A1.5 1.5 0 0 1 14 14.5L4 14.5A1.5 1.5 0 0 1 2.5 13ZM6.5 3.5V14.5"/>
+    <path id="house" transform="translate(52 15)"
+      d="M2.5 8.25A1.5 1.5 0 0 1 3.08 7.065L8.08 3.18A1.5 1.5 0 0 1 9.92 3.18L14.92 7.065A1.5 1.5 0 0 1 15.5 8.25V14A1.5 1.5 0 0 1 14 15.5H4A1.5 1.5 0 0 1 2.5 14Z"/>
+    <path id="magnifying-glass" transform="translate(90 15)"
+      d="M13.5 8a5.5 5.5 0 1 0 -11 0a5.5 5.5 0 1 0 11 0ZM13.35 13.35L15.75 15.75"/>
+    <path id="frame-plus" transform="translate(128 15)"
+      d="M5.15 2.5H4A1.5 1.5 0 0 0 2.5 4V5.15M12.85 2.5H14A1.5 1.5 0 0 1 15.5 4V5.15M15.5 12.85V14A1.5 1.5 0 0 1 14 15.5H12.85M5.15 15.5H4A1.5 1.5 0 0 1 2.5 14V12.85M6.5 9H11.5M9 6.5V11.5"/>
+    <path id="bookmark" transform="translate(166 15)"
+      d="M5 2.5H13A1.5 1.5 0 0 1 14.5 4V14.62Q14.5 15.42 13.84 14.96L9.3 11.84Q9 11.63 8.7 11.84L4.16 14.96Q3.5 15.42 3.5 14.62V4A1.5 1.5 0 0 1 5 2.5Z"/>
+    <path id="folded-note" transform="translate(204 15)"
+      d="M3.5 5A1.5 1.5 0 0 1 5 3.5L13 3.5A1.5 1.5 0 0 1 14.5 5L14.5 10.355A0.35 0.35 0 0 1 14.3975 10.6025L10.6025 14.3975A0.35 0.35 0 0 1 10.355 14.5L5 14.5A1.5 1.5 0 0 1 3.5 13ZM10.5 14.5L10.5 12A1.5 1.5 0 0 1 12 10.5L14.5 10.5M6.5 6.5H11.5"/>
+    <path id="pencil" transform="translate(242 15)"
+      d="M2.8 15.1L3.58 11.5L11.81 3.27A1.2 1.2 0 0 1 13.51 3.27L14.73 4.49A1.2 1.2 0 0 1 14.73 6.19L6.5 14.42Z M10.25 4.83L13.17 7.75M9.75 15.5H15.25"/>
+    <path id="flag" transform="translate(280 15)"
+      d="M3.5 15.5V4C7 0.5 11 6.5 14.5 3V10C11 13.5 7 7.5 3.5 11"/>
+    <path id="swatches" transform="translate(318 15)"
+      d="M2.5 13V4A1.5 1.5 0 0 1 4 2.5H6A1.5 1.5 0 0 1 7.5 4V13A2.5 2.5 0 0 1 2.5 13ZM7.5 6.9645L9.5962 4.8683A1.5 1.5 0 0 1 11.7175 4.8683L13.1317 6.2825A1.5 1.5 0 0 1 13.1317 8.4038L6.7678 14.7678M5 15.5H14A1.5 1.5 0 0 0 15.5 14V12A1.5 1.5 0 0 0 14 10.5H11.0355"/>
+    <path id="sliders" transform="translate(356 15)"
+      d="M2.5 4.5H4.5M8.5 4.5H15.5M8.5 4.5a2 2 0 1 0 -4 0a2 2 0 1 0 4 0ZM2.5 13.5H9.5M13.5 13.5H15.5M13.5 13.5a2 2 0 1 0 -4 0a2 2 0 1 0 4 0Z"/>
+    <path id="arrow-up-right" transform="translate(394 15)"
+      d="M3.5 14.5L13.35 4.65M5.5 4.5H12.85A0.65 0.65 0 0 1 13.5 5.15V12.5"/>
+    <path id="arrow-out-of-door" transform="translate(432 15)"
+      d="M9 2.5H4A1.5 1.5 0 0 0 2.5 4V14A1.5 1.5 0 0 0 4 15.5H9M7.5 8.5H15.25M12 5L15.18 8.18A0.45 0.45 0 0 1 15.18 8.82L12 12"/>
+    <path id="minus" transform="translate(14 63)"
+      d="M3.5 8.5H14.5"/>
+    <path id="clock" transform="translate(128 63)"
+      d="M15.5 9A6.5 6.5 0 1 1 2.5 9A6.5 6.5 0 1 1 15.5 9ZM8.5 5.5V8.95Q8.5 9.45 8.95 9.7L11.75 11.25"/>
+    <path id="folder" transform="translate(242 63)"
+      d="M2.5 5A1.5 1.5 0 0 1 4 3.5H6.25Q6.9 3.5 7.35 3.95L8.45 5.05Q8.9 5.5 9.55 5.5H14A1.5 1.5 0 0 1 15.5 7V13A1.5 1.5 0 0 1 14 14.5H4A1.5 1.5 0 0 1 2.5 13Z"/>
+    <path id="calendar" transform="translate(356 63)"
+      d="M5 3.5H13A1.5 1.5 0 0 1 14.5 5V13A1.5 1.5 0 0 1 13 14.5H5A1.5 1.5 0 0 1 3.5 13V5A1.5 1.5 0 0 1 5 3.5ZM3.5 7.5H14.5M6.5 2.5V4.5M11.5 2.5V4.5"/>
+  </g>
+  <g font-family="system-ui, sans-serif" font-size="12" fill="currentColor">
+    <text x="40" y="76">minus</text>
+    <text x="154" y="76">clock</text>
+    <text x="268" y="76">folder</text>
+    <text x="382" y="76">calendar</text>
+  </g>
+</svg>

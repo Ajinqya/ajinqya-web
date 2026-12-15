@@ -1,6 +1,74 @@
 # Design System
 
-## Direction
+## Workbench runtime
+
+Design System is the editor. Settings only selects a theme. The private workspace uses the following working subset of [the color vocabulary](color-nomenclature.md). The earlier lab below is historical, not a list of approved Workbench decisions.
+
+- The theme generator supplies raw colors. The neutral ramp control starts at 25 and adjusts OKLCH lightness before fixed overrides. Each solid primitive can follow the theme or use a fixed sRGB value. OKLCH edits are gamut mapped and stored as hex. Black and white opacity steps stay translucent.
+- The workspace and entry preview share `bg-neutral` (grey-0 / grey-1000). Subtle, normal and strong increase separation from that base. The current component fill stays in place under hover and press, including on selected and brand actions.
+- Each shared role binds to one primitive per mode. Components store the role directly. For example, the sidebar background uses `bg-neutral-subtle`, bound to `grey-25` and `grey-975`. Changing that assignment affects just the sidebar; changing the role affects all listed consumers. There is no sidebar color token.
+- The sidebar is the first component reviewed this way. Hover and press are alternative opacity layers over the resting or selected fill. Press must be stronger than hover. Counts and icons follow the active label during interaction or selection. Keyboard focus adds an outline independently.
+- The composer shares input and control styles across capture, search and rich note editing. By default the input uses lg and controls use xs. Its toolbar uses the same hover and press layers over transparent or selected controls. Send shares the inverted pair with solid buttons. Drafts and saved entries do not store these styles.
+- Typography uses one selected typeface and a shared scale. Saved changes span all themes on this browser; unapplied edits stay in memory.
+- Apply checks both modes of every saved theme. Text pairs require 4.5:1, including hovered actions. Focus and active icons require 3:1, or 4.5:1 on backgrounds that also carry link text. Role ratios show the weakest tested pairing for the current theme. Heading contrast must not fall below metadata on the workspace. A 1.01:1 near-equality check catches disappearing fills and lines, not sufficient perceptual separation. These are product checks, not a complete accessibility audit.
+
+The source of the bindings and checks is src/lib/workbench-foundations.ts. Keep new roles provisional until a real component needs them.
+
+### Icon studies
+
+Use the [icon drawing guidelines](iconography.md) and editable examples when exploring new icons. Crisp with arcs is provisional.
+
+### Workbench type
+
+Choose HTML for meaning and text size for visual hierarchy. Start with `text-md` (16px). Step down for density or up for prominence. The initial sizes from `text-xs` through `text-4xl` are 11, 14, 16, 17, 22, 28, 36 and 48px. The workspace page uses 4xl on desktop and 3xl on phones.
+
+Each step has a default line height. Keep Auto unless a particular layout needs tighter or more relaxed spacing. Change weight before changing size when adding emphasis at the same level. For example, section headings and entry text share md but use medium and regular respectively. The editable weights are regular, medium and strong. The editable line heights are tight, normal and relaxed.
+
+Regular, medium and strong start at 300, 400 and 470. Tight, normal and relaxed start at 1.15, 1.4 and 1.55. The sidebar title uses md medium with automatic leading and rows use xs regular with tight leading. Size, weight and line-height scales must each increase in order. Previous custom recipes remain in effect until explicitly replaced or reset.
+
+### Shared control heights
+
+Use the same size for buttons and segmented tabs that share a row. Shared height in either editor changes the same outer dimension: sm 24px, md 28px, lg 32px by default. Heights must increase in order. Padding, icons and label styles remain local to each component. Previous per-component heights no longer apply.
+
+Icon-only controls are square. A button uses the full control height for both dimensions. A tab and its selection highlight use the inner height after subtracting both track insets. Center the icon and ignore label padding. If both button icons are configured, the leading icon takes precedence while the label is empty.
+
+### Workbench buttons
+
+Use Solid for the main command, Soft for a secondary action, Outline for a visible alternative and Ghost for quiet actions. Change these settings in Components / Button. The sample label, icon placement and simulated state are preview choices, not saved defaults.
+
+Size describes the whole control. Choose the label independently for legibility and visual balance. All variants share these defaults, in pixels:
+
+| Control | Height | Horizontal padding | Gap | Icon | Label |
+| --- | ---: | ---: | ---: | ---: | --- |
+| sm | 24 | 8 | 4 | 14 | text-xs |
+| md | 28 | 8 | 6 | 16 | text-sm |
+| lg | 32 | 12 | 8 | 20 | text-md |
+
+Labels use medium weight and tight leading. Buttons have square corners, a 150ms transition and a 99% pressed scale. Outline uses `border-subtle`. Use sm for compact toolbar commands, md for standard actions and lg for prominent standalone actions such as sign-in.
+
+The prototype responds to repeated presses without triggering loading. Toggle Loading to hold both previews in the busy state. Turning it off restores the prior state; choosing another state exits loading. Pick leading and trailing icons independently, or choose None. With an icon selected, clearing the sample label previews an icon-only button. These choices do not change icons on real actions.
+
+Size, spacing, icons and labels transition together using the button duration. Changes start from the current width without stretching glyphs. Press scales the content and control together without changing layout. Disabled actions use subtle text. Loading is opt-in for real actions and preserves the accessible name and dimensions. Reduced motion turns off transitions, scaling and spinner rotation. A keyboard focus ring stays independent of press and hover.
+
+### Workbench tabs
+
+Components / Tabs edits the segmented control shared by the workspace filter, theme mode and Design System. Panel tabs activate on arrow keys, Home and End. Filters use pressed buttons: arrows move focus, and Enter or Space selects. The unboxed navigation is separate.
+
+The workspace filter starts small with leading icons. Compare the entire track with neighboring controls: a single row includes the inner tab and two insets. All sizes start with square corners.
+
+| Size | Tab height | Inset | Track height | Icon | Label |
+| --- | ---: | ---: | ---: | ---: | --- |
+| sm | 20 | 2 | 24 | 14 | text-xs medium |
+| md | 22 | 3 | 28 | 15 | text-xs medium |
+| lg | 24 | 4 | 32 | 16 | text-sm regular |
+
+The selected tab uses `bg-neutral-strong` over a `bg-neutral-normal` track. Hover and press each overlay the current fill. The selection moves and resizes over 150ms unless motion is reduced. Narrow layouts can reduce padding or wrap.
+
+Apply saves the chosen size and icon arrangement for the workspace filter. Other segmented controls use medium with labels. Each workspace option can have a leading or trailing icon using the shared placement setting. Icon-only controls retain accessible names and show their label when no icon is assigned. Color assignments and motion are shared across sizes. The selected example and simulated state remain temporary.
+
+The track and selection inherit the existing raised and selected surfaces until explicitly changed. Hover and press composite the shared overlays over the actual surface. Check both label states and focus against both fills in every theme.
+
+## Historical Design Lab
 
 The current brand uses Aspekta Variable, Interfere's observed neutral palettes, and
 accent #5A47D7. The earlier #18161E floor remains in legacy definitions but no
