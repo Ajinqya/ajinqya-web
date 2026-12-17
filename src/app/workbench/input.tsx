@@ -1,0 +1,66 @@
+import type { CSSProperties, ComponentPropsWithoutRef } from "react";
+import {
+  inputPartIds,
+  inputRecipe,
+  inputRole,
+  textFont,
+  type Changes,
+} from "@/lib/workbench-foundations";
+import { glyph, type Glyph } from "./icon-picker";
+import s from "./workspace.module.css";
+
+export const inputStates = [
+  "Rest",
+  "Hover",
+  "Pressed",
+  "Focus",
+  "Read only",
+  "Disabled",
+] as const;
+
+type Props = Omit<ComponentPropsWithoutRef<"input">, "size" | "type"> & {
+  changes: Changes;
+  leading?: Glyph | null;
+  trailing?: Glyph | null;
+  preview?: (typeof inputStates)[number];
+};
+
+export function Input({
+  changes,
+  leading,
+  trailing,
+  preview,
+  className,
+  ...props
+}: Props) {
+  const recipe = inputRecipe(changes);
+  const style = {
+    ...Object.fromEntries(
+      inputPartIds.map((part) => [
+        "--field-" + part,
+        "var(--" + inputRole(part, changes) + ")",
+      ]),
+    ),
+    "--field-height": recipe.height + "px",
+    "--field-pad": recipe.padding + "px",
+    "--field-gap": recipe.gap + "px",
+    "--field-radius": recipe.radius + "px",
+    "--field-size": recipe.icon + "px",
+    "--field-font": textFont(recipe.text),
+    "--field-time": recipe.duration + "ms",
+  } as CSSProperties;
+  return (
+    <span
+      className={[s.inputField, className].filter(Boolean).join(" ")}
+      style={style}
+      data-preview={preview}
+      data-variant={recipe.variant}
+      data-disabled={props.disabled || undefined}
+      data-readonly={props.readOnly || undefined}
+    >
+      {leading && <span aria-hidden="true">{glyph(leading)}</span>}
+      <input type="text" {...props} />
+      {trailing && <span aria-hidden="true">{glyph(trailing)}</span>}
+    </span>
+  );
+}

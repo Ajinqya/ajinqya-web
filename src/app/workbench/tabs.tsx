@@ -1,14 +1,26 @@
-import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
+import {
+  useCallback,
+  useId,
+  useLayoutEffect,
+  useRef,
+  type ReactNode,
+} from "react";
 import {
   spaces,
+  componentTabs,
+  lineTabDefaults,
+  lineTabRecipe,
+  lineTabRole,
   tabRecipe,
   workspaceTabDefaults,
   tabRole,
   textFont,
   type Changes,
+  type LineTabEdits,
   type TabEdits,
 } from "@/lib/workbench-foundations";
 import { glyph, isGlyph, type Glyph } from "./icon-picker";
+import { Tooltip } from "./controls";
 import s from "./workspace.module.css";
 
 export { spaces };
@@ -18,13 +30,37 @@ const defaults = {
   Personal: "Home",
   Clueso: "monitor",
 } as const;
-export function spaceIcons(edits?: TabEdits) {
-  const icons: Record<Space, Glyph | null> = { ...defaults };
-  for (const space of spaces) {
-    const name = edits?.icons?.[space];
-    if (name === null || isGlyph(name)) icons[space] = name;
+function resolveIcons<T extends string>(
+  options: readonly T[],
+  initial: Record<T, Glyph>,
+  overrides?: Partial<Record<T, string | null>>,
+) {
+  const icons: Record<T, Glyph | null> = { ...initial };
+  for (const option of options) {
+    const name: string | null | undefined = overrides?.[option];
+    if (name === null || isGlyph(name)) icons[option] = name;
   }
   return icons;
+}
+export function spaceIcons(edits?: TabEdits) {
+  return resolveIcons(spaces, defaults, edits?.icons);
+}
+export function lineIcons(edits?: LineTabEdits) {
+  return resolveIcons(
+    componentTabs,
+    {
+      Button: "plus",
+      Tabs: "Lab",
+      Select: "chevrons-up-down",
+      Input: "Notes",
+      Tooltip: "Attention",
+      Slider: "Settings",
+      Menu: "chevrons-up-down",
+      Sidebar: "Sidebar",
+      Composer: "Drafts",
+    },
+    edits?.icons,
+  );
 }
 
 export function TabRules({
@@ -36,6 +72,8 @@ export function TabRules({
 }) {
   const root =
     "." + s.shell + (sample ? " ." + s.tabSamples : "") + " ." + s.tabs;
+  const line = lineTabRecipe(changes);
+  const rule = root + "[data-line]";
   const geometry = (selector: string, v: ReturnType<typeof tabRecipe>) => `
     ${selector} {
       gap:${v.gap}px; padding:${v.inset}px; border-radius:${v.radius + (v.radius ? 1 : 0)}px;
@@ -57,6 +95,17 @@ export function TabRules({
       ${root} button:is([aria-pressed=true],[aria-selected=true],:hover,:active,[data-state=Hover],[data-state=Pressed]) {
         color:var(--${tabRole("active", changes)}); background:transparent;
       }
+      ${rule} {
+        gap:${line.gap}px; padding:0; background:transparent; border-radius:0;
+        --slide:${line.duration}ms; --pad:${line.padding}px; --tab-height:${line.height}px;
+        --tab-icon:${line.icon}px; --tab-icon-gap:${line.iconGap}px; --line-gap:${line.lineGap}px;
+        --underline:${line.thickness}px solid var(--${lineTabRole("indicator", changes)});
+      }
+      ${rule} > span {background:transparent;border-radius:0;border-bottom:var(--underline);z-index:1}
+      ${rule} button {font:${textFont(line.text)};color:var(--${lineTabRole("label", changes)});border-radius:0;height:var(--tab-height)}
+      ${rule} button:is([aria-pressed=true],[aria-selected=true],:hover,:active,[data-state=Hover],[data-state=Pressed]){
+        color:var(--${lineTabRole("active", changes)});
+      }
     `}</style>
   );
 }
@@ -74,38 +123,36 @@ export function SpaceTabs({
   const icons = spaceIcons(edits);
   const layout = edits?.layout ?? workspaceTabDefaults.layout;
   return (
+    <Tabs {...props} options={spaces} workspace icons={icons} layout={layout} />
+  );
+}
+
+type ComponentTab = (typeof componentTabs)[number];
+export function ComponentTabs({
+  edits,
+  ...props
+}: {
+  edits?: LineTabEdits;
+  label: string;
+  value: ComponentTab;
+  change: (value: ComponentTab) => void;
+  children?: ReactNode;
+  state?: string;
+}) {
+  return (
     <Tabs
       {...props}
-      options={spaces}
-      workspace
-      isIconOnly={(space) => layout === "Icon only" && !!icons[space]}
-      renderOption={(space) => {
-        const name = icons[space];
-        if (!name || layout === "Label") return space;
-        const icon = (
-          <span className={s.tabGlyph} key={name}>
-            {glyph(name)}
-          </span>
-        );
-        if (layout === "Icon only") return icon;
-        return layout === "Leading" ? (
-          <>
-            {icon}
-            {space}
-          </>
-        ) : (
-          <>
-            {space}
-            {icon}
-          </>
-        );
-      }}
+      variant="line"
+      options={componentTabs}
+      icons={lineIcons(edits)}
+      layout={edits?.layout ?? lineTabDefaults.layout}
     />
   );
 }
 
 // Panels use tab semantics. Single-choice filters remain labelled button groups.
 export function Tabs<T extends string>({
+  variant = "segmented",
   label,
   options,
   value,
@@ -113,9 +160,10 @@ export function Tabs<T extends string>({
   children,
   state,
   workspace,
-  isIconOnly,
-  renderOption,
+  icons,
+  layout = "Label",
 }: {
+  variant?: "segmented" | "line";
   label: string;
   options: readonly T[];
   value: T | null;
@@ -123,37 +171,53 @@ export function Tabs<T extends string>({
   children?: ReactNode;
   state?: string;
   workspace?: boolean;
-  isIconOnly?: (option: T) => boolean;
-  renderOption?: (option: T) => ReactNode;
+  icons?: Record<T, Glyph | null>;
+  layout?: TabEdits["layout"];
 }) {
   const id = useId();
   const track = useRef<HTMLDivElement>(null);
   const panels = children != null;
   const index = value === null ? -1 : options.indexOf(value);
-  useLayoutEffect(() => {
+  const position = useCallback(() => {
     const group = track.current!;
     const indicator = group.firstElementChild as HTMLElement;
-    const buttons = group.querySelectorAll("button");
-    const current = buttons[index];
+    const current = group.querySelector<HTMLButtonElement>(
+      "[aria-pressed=true], [aria-selected=true]",
+    );
     if (!current) return;
-    function position() {
-      indicator.style.transform =
-        "translate(" + current.offsetLeft + "px," + current.offsetTop + "px)";
-      indicator.style.width = current.offsetWidth + "px";
-      indicator.style.height = current.offsetHeight + "px";
+    indicator.style.transform =
+      "translate(" + current.offsetLeft + "px," + current.offsetTop + "px)";
+    indicator.style.width = current.offsetWidth + "px";
+    indicator.style.height = current.offsetHeight + "px";
+    if (
+      group.hasAttribute("data-line") &&
+      group.scrollWidth > group.clientWidth
+    ) {
+      const left = current.offsetLeft;
+      const right = left + current.offsetWidth;
+      if (left < group.scrollLeft) group.scrollLeft = left;
+      else if (right > group.scrollLeft + group.clientWidth)
+        group.scrollLeft = right - group.clientWidth;
     }
-    position();
+  }, []);
+  // Gap and inset edits can move the selection without resizing any element.
+  useLayoutEffect(position);
+  useLayoutEffect(() => {
+    const group = track.current!;
     const resize = new ResizeObserver(position);
     resize.observe(group);
-    buttons.forEach((button) => resize.observe(button));
+    group
+      .querySelectorAll("button")
+      .forEach((button) => resize.observe(button));
     return () => resize.disconnect();
-  }, [index, options.length]);
+  }, [position, options.length]);
 
   return (
     <>
       <div
         ref={track}
         className={s.tabs}
+        data-line={variant === "line" || undefined}
         data-workspace={workspace || undefined}
         role={panels ? "tablist" : "group"}
         aria-label={label}
@@ -186,25 +250,45 @@ export function Tabs<T extends string>({
         }}
       >
         <span aria-hidden="true" hidden={index < 0} />
-        {options.map((option, i) => (
-          <button
-            key={option}
-            type="button"
-            role={panels ? "tab" : undefined}
-            aria-label={renderOption ? option : undefined}
-            data-icon-only={isIconOnly?.(option) || undefined}
-            title={renderOption ? option : undefined}
-            id={panels ? id + "-tab-" + i : undefined}
-            aria-controls={panels ? id + "-panel-" + i : undefined}
-            aria-selected={panels ? index === i : undefined}
-            aria-pressed={panels ? undefined : index === i}
-            tabIndex={panels && index !== i ? -1 : 0}
-            data-state={i === index ? state : undefined}
-            onClick={() => change(option)}
-          >
-            {renderOption ? renderOption(option) : option}
-          </button>
-        ))}
+        {options.map((option, i) => {
+          const name = layout === "Label" ? null : icons?.[option];
+          const iconOnly = !!name && layout === "Icon only";
+          const icon = name && (
+            <span className={s.tabGlyph} key={name}>
+              {glyph(name)}
+            </span>
+          );
+          const content = (
+            <>
+              {layout !== "Trailing" && icon}
+              {!iconOnly && option}
+              {layout === "Trailing" && icon}
+            </>
+          );
+          return (
+            <Tooltip key={option} label={iconOnly ? option : undefined}>
+              <button
+                type="button"
+                role={panels ? "tab" : undefined}
+                aria-label={iconOnly ? option : undefined}
+                data-icon-only={iconOnly || undefined}
+                id={panels ? id + "-tab-" + i : undefined}
+                aria-controls={panels ? id + "-panel-" + i : undefined}
+                aria-selected={panels ? index === i : undefined}
+                aria-pressed={panels ? undefined : index === i}
+                tabIndex={panels && index !== i ? -1 : 0}
+                data-state={i === index ? state : undefined}
+                onClick={() => change(option)}
+              >
+                {variant === "line" ? (
+                  <span className={s.lineContent}>{content}</span>
+                ) : (
+                  content
+                )}
+              </button>
+            </Tooltip>
+          );
+        })}
       </div>
       {panels &&
         options.map((option, i) => (

@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Button } from "./button";
+import { Input } from "./input";
+import { Menu } from "./menu";
 import { Icon } from "@/components/ui/icon";
 import { Decisions, Problems } from "./foundation-editor";
 import { WorkbenchIcon, workbenchIcons } from "@/components/ui/workbench-icon";
@@ -104,7 +106,40 @@ function Themes({ theme }: { theme: Theme }) {
             </Button>
           </div>
         ) : (
-          <ThemeList theme={theme} edit={inspect} />
+          <ThemeList
+            theme={theme}
+            edit={inspect}
+            actions={(item) => (
+              <Menu
+                label={item.name + " actions"}
+                changes={theme.components}
+                style={theme.style}
+                actions={[
+                  {
+                    label: "Make a copy",
+                    icon: "copy",
+                    run: () =>
+                      inspect({
+                        ...item,
+                        id: "",
+                        name: item.name.slice(0, 43) + " copy",
+                      }),
+                  },
+                  {
+                    label: "Export JSON",
+                    icon: "code",
+                    separate: true,
+                    run: () => download(theme, item, "json"),
+                  },
+                  {
+                    label: "Export CSS",
+                    icon: "download",
+                    run: () => download(theme, item, "css"),
+                  },
+                ]}
+              />
+            )}
+          />
         )}
       </>
     );
@@ -158,8 +193,8 @@ function Themes({ theme }: { theme: Theme }) {
       {theme.error && <p role="alert">{theme.error}</p>}
       <label className={s.setting}>
         Name
-        <input
-          className={s.name}
+        <Input
+          changes={theme.components}
           readOnly={fixed}
           maxLength={48}
           placeholder="Theme name"

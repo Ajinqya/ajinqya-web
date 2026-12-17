@@ -218,6 +218,12 @@ export type Changes = {
   heights?: Partial<Record<ControlSize, number>>;
   button?: ButtonEdits;
   tabs?: TabEdits;
+  lineTabs?: LineTabEdits;
+  select?: SelectEdits;
+  input?: InputEdits;
+  tooltip?: TooltipEdits;
+  slider?: SliderEdits;
+  menu?: MenuEdits;
   family?: keyof typeof families;
   type?: LegacyType;
   typography?: TypeEdits;
@@ -307,12 +313,37 @@ export function controlSizeIssues(c: Changes) {
     const height = controlHeight(c, id);
     const button = c.button?.sizes?.[id] ?? buttonDefaults[id];
     const tab = tabRecipe(c, id);
+    const select = selectRecipe(c, id);
+    const menu = menuRecipe(c, id);
+    const input = inputRecipe(c, id);
+    const line = lineTabRecipe(c, id);
     if (height <= previous)
       issues.push("Control heights must increase from sm to lg");
     if (Math.max(lineHeight(button.text), button.icon) > height - 2)
       issues.push("Button " + id + " is too short for its label or icon");
     if (Math.max(lineHeight(tab.text), tab.icon) > tab.height)
       issues.push("Tabs " + id + ": reduce the inset, label or icon size");
+    if (Math.max(lineHeight(select.text), select.icon) > height - 2)
+      issues.push("Select " + id + " is too short for its label or icon");
+    if (
+      Math.max(lineHeight(menu.text), menu.icons ? menu.icon : 0) >
+      height - 2
+    )
+      issues.push("Menu " + id + " is too short for its label or icon");
+    if (Math.max(lineHeight(input.text), input.icon) > height - 2)
+      issues.push("Input " + id + " is too short for its text or icon");
+    const content = Math.max(
+      lineHeight(line.text),
+      line.layout === "Label" ? 0 : line.icon,
+    );
+    // Moving content up buys space above the line but consumes the top inset.
+    if (
+      (height - content) / 2 <
+      Math.max(line.lineGap, line.thickness - line.lineGap)
+    )
+      issues.push(
+        "Line tabs " + id + ": check the label, icon, line gap and thickness",
+      );
     previous = height;
   }
   return issues;
@@ -397,6 +428,89 @@ export const tabDefaults = {
 };
 export const workspaceTabDefaults = { size: "sm", layout: "Leading" } as const;
 export const spaces = ["All", "Personal", "Clueso"] as const;
+export const destinations = [spaces[1], spaces[2]] as const;
+export const selectVariants = ["ghost", "outline", "soft"] as const;
+export const defaultSelectSize = "lg";
+export const triggerGapRange = [0, 32, 1] as const;
+export const selectParts = {
+  fill: ["Soft fill", sidebar.selection[1]],
+  border: ["Border", buttonParts.border[1]],
+  label: ["Trigger label", text],
+  menu: ["Menu fill", sidebar.background[1]],
+  item: ["Option label", text],
+  selection: sidebar.selection,
+  active: ["Selected label", text],
+} as const satisfies Record<string, readonly [string, readonly Role[]]>;
+export type SelectPart = keyof typeof selectParts;
+export const selectPartIds = Object.keys(selectParts) as SelectPart[];
+export const menuDefaults = { inset: 4, radius: 0, offset: 4, duration: 150 };
+export const menuRanges = {
+  inset: [0, 10, 1],
+  radius: [0, 24, 1],
+  offset: [0, 16, 1],
+  duration: tabRanges.duration,
+} as const;
+export type SelectEdits = {
+  size?: ControlSize;
+  variant?: (typeof selectVariants)[number];
+  sizes?: Partial<
+    Record<ControlSize, ButtonGeometry & { triggerGap?: number }>
+  >;
+  menu?: Partial<typeof menuDefaults>;
+  roles?: Partial<Record<SelectPart, Role>>;
+  icons?: Partial<Record<(typeof destinations)[number], string | null>>;
+};
+export function selectRecipe(
+  c: Changes,
+  size = c.select?.size ?? defaultSelectSize,
+) {
+  const custom = c.select?.sizes?.[size];
+  return {
+    ...(custom ?? buttonDefaults[size]),
+    triggerGap: custom?.triggerGap ?? custom?.gap ?? buttonDefaults[size].gap,
+    height: controlHeight(c, size),
+    variant: c.select?.variant ?? "outline",
+    menu: { ...menuDefaults, ...c.select?.menu },
+  };
+}
+export function selectRole(part: SelectPart, c: Changes): Role {
+  return c.select?.roles?.[part] ?? selectParts[part][1][0];
+}
+
+export const menuParts = {
+  fill: selectParts.menu,
+  border: selectParts.border,
+  item: ["Label", text],
+  icon: ["Icons", quietText],
+  divider: ["Divider", buttonParts.border[1]],
+} as const;
+type MenuPart = keyof typeof menuParts;
+export const menuPartIds = Object.keys(menuParts) as MenuPart[];
+export type MenuEdits = {
+  size?: ControlSize;
+  sizes?: ButtonEdits["sizes"];
+  surface?: Partial<typeof menuDefaults>;
+  roles?: Partial<Record<MenuPart, Role>>;
+  icons?: boolean;
+};
+export const defaultMenuSize = "md";
+export function menuRecipe(c: Changes, size = c.menu?.size ?? defaultMenuSize) {
+  return {
+    ...(c.menu?.sizes?.[size] ?? inputGeometry(size)),
+    height: controlHeight(c, size),
+    icons: c.menu?.icons ?? true,
+    surface: { ...menuDefaults, ...c.select?.menu, ...c.menu?.surface },
+  };
+}
+export function menuRole(part: MenuPart, c: Changes): Role {
+  const custom = c.menu?.roles?.[part];
+  if (custom) return custom;
+  if (part === "icon") return menuParts.icon[1][0];
+  return selectRole(
+    part === "divider" ? "border" : part === "fill" ? "menu" : part,
+    c,
+  );
+}
 export const tabLayouts = [
   "Label",
   "Leading",
@@ -411,6 +525,188 @@ export type TabEdits = Partial<typeof tabDefaults> & {
   layout?: (typeof tabLayouts)[number];
   icons?: Partial<Record<(typeof spaces)[number], string | null>>;
 };
+
+export const inputVariants = ["outline", "soft"] as const;
+export const inputParts = {
+  fill: ["Soft fill", composer.background[1]],
+  border: selectParts.border,
+  value: ["Value", ["text-strong", "text-normal", "text-subtle"]],
+  placeholder: composer.placeholder,
+  icon: ["Icons", quietText],
+} as const;
+type InputPart = keyof typeof inputParts;
+export const inputPartIds = Object.keys(inputParts) as InputPart[];
+export type InputEdits = {
+  size?: ControlSize;
+  sizes?: ButtonEdits["sizes"];
+  variant?: (typeof inputVariants)[number];
+  roles?: Partial<Record<InputPart, Role>>;
+  duration?: number;
+};
+export const defaultInputSize = "lg";
+export function inputGeometry(size: ControlSize): ButtonGeometry {
+  const control = buttonDefaults[size];
+  return {
+    ...control,
+    padding: size === "sm" ? 6 : 8,
+    gap: size === "sm" ? 6 : 8,
+    icon: { sm: 12, md: 14, lg: 16 }[size],
+    text: { ...control.text, weight: "regular" },
+  };
+}
+export function inputRecipe(
+  c: Changes,
+  size = c.input?.size ?? defaultInputSize,
+) {
+  return {
+    ...(c.input?.sizes?.[size] ?? inputGeometry(size)),
+    height: controlHeight(c, size),
+    variant: c.input?.variant ?? "outline",
+    duration: c.input?.duration ?? 150,
+  };
+}
+export function inputRole(part: InputPart, c: Changes): Role {
+  return c.input?.roles?.[part] ?? inputParts[part][1][0];
+}
+
+export const tooltipRanges = {
+  padding: [4, 16, 1],
+  vertical: [2, 10, 1],
+  radius: [0, 16, 1],
+  offset: [2, 16, 1],
+  delay: [0, 1000, 50],
+  duration: tabRanges.duration,
+} as const;
+export const tooltipDefaults = {
+  padding: 8,
+  vertical: 5,
+  radius: 0,
+  offset: 8,
+  delay: 300,
+  duration: 120,
+  text: { size: "xs", weight: "medium", line: "normal" } as ComponentText,
+  variant: "Inverted" as "Inverted" | "Neutral",
+};
+export type TooltipEdits = Partial<typeof tooltipDefaults>;
+export function tooltipRecipe(c: Changes) {
+  const recipe = { ...tooltipDefaults, ...c.tooltip };
+  const inverted = recipe.variant === "Inverted";
+  return {
+    ...recipe,
+    fill: inverted ? "bg-inverted" : "bg-neutral-strong",
+    ink: inverted ? "text-inverted" : "text-strong",
+  } as const;
+}
+export const sliderRanges = {
+  track: [2, 8, 1],
+  thumb: [10, 22, 1],
+  radius: [0, 12, 1],
+  growth: [0, 4, 1],
+  duration: tabRanges.duration,
+} as const;
+export const sliderParts = {
+  rail: ["Track", ["border-normal", "border-subtle", "bg-neutral-strong"]],
+  fill: [
+    "Fill",
+    ["text-strong", "text-normal", "text-subtle", "bg-brand-strong"],
+  ],
+  handle: [
+    "Thumb",
+    ["text-strong", "text-normal", "text-subtle", "bg-brand-strong"],
+  ],
+} as const;
+export type SliderPart = keyof typeof sliderParts;
+export const sliderPartIds = Object.keys(sliderParts) as SliderPart[];
+export const sliderDefaults = {
+  track: 2,
+  thumb: 14,
+  radius: 0,
+  growth: 0,
+  duration: 150,
+};
+export type SliderEdits = Partial<typeof sliderDefaults> & {
+  roles?: Partial<Record<SliderPart, Role>>;
+};
+export function sliderRole(part: SliderPart, c: Changes): Role {
+  return c.slider?.roles?.[part] ?? sliderParts[part][1][0];
+}
+
+export const componentTabs = [
+  "Button",
+  "Tabs",
+  "Select",
+  "Input",
+  "Tooltip",
+  "Slider",
+  "Menu",
+  "Sidebar",
+  "Composer",
+] as const;
+export const lineTabDefaults = {
+  size: "sm",
+  layout: "Label",
+  thickness: 1,
+} as const;
+export const lineTabRanges = {
+  padding: [0, 18, 1],
+  gap: [0, 32, 1],
+  lineGap: [0, 6, 1],
+  thickness: [1, 3, 1],
+  duration: tabRanges.duration,
+} as const;
+export const lineTabParts = {
+  label: tabParts.label,
+  active: ["Active label", text],
+  indicator: ["Indicator", text],
+} as const;
+export type LineTabPart = keyof typeof lineTabParts;
+export type LineTabEdits = {
+  size?: ControlSize;
+  layout?: TabEdits["layout"];
+  icons?: Partial<Record<(typeof componentTabs)[number], string | null>>;
+  sizes?: Partial<
+    Record<
+      ControlSize,
+      {
+        padding: number;
+        gap: number;
+        text: ComponentText;
+        icon?: number;
+        iconGap?: number;
+        lineGap?: number;
+      }
+    >
+  >;
+  thickness?: number;
+  duration?: number;
+  roles?: Partial<Record<LineTabPart, Role>>;
+};
+export const lineTabPartIds = Object.keys(lineTabParts) as LineTabPart[];
+export function lineTabRecipe(
+  c: Changes,
+  size = c.lineTabs?.size ?? lineTabDefaults.size,
+) {
+  const edits = c.lineTabs;
+  const geometry = edits?.sizes?.[size];
+  return {
+    padding: geometry?.padding ?? (size === "md" ? 8 : 6),
+    gap: geometry?.gap ?? { sm: 12, md: 8, lg: 10 }[size],
+    text: geometry?.text ?? {
+      ...tabDefaults.text,
+      size: size === "sm" ? ("xs" as const) : ("sm" as const),
+    },
+    icon: geometry?.icon ?? { sm: 14, md: 15, lg: 16 }[size],
+    iconGap: geometry?.iconGap ?? (size === "lg" ? 8 : 6),
+    lineGap: geometry?.lineGap ?? 2,
+    layout: edits?.layout ?? lineTabDefaults.layout,
+    height: controlHeight(c, size),
+    thickness: edits?.thickness ?? lineTabDefaults.thickness,
+    duration: edits?.duration ?? tabDefaults.duration,
+  };
+}
+export function lineTabRole(part: LineTabPart, c: Changes): Role {
+  return c.lineTabs?.roles?.[part] ?? lineTabParts[part][1][0];
+}
 
 const tabPresets = {
   sm: { padding: 7, icon: 14, inset: 2, gap: 2 },
@@ -457,7 +753,25 @@ export function assignment(part: Part, c: Changes): Role {
   return c.sidebar?.[part] ?? sidebar[part][1][0];
 }
 export function usages(role: Role, c: Changes) {
+  const tip = tooltipRecipe(c);
   return [
+    ...(tip.fill === role ? ["Tooltip / Background"] : []),
+    ...(tip.ink === role ? ["Tooltip / Text"] : []),
+    ...sliderPartIds
+      .filter((p) => sliderRole(p, c) === role)
+      .map((p) => "Slider / " + sliderParts[p][0]),
+    ...menuPartIds
+      .filter((p) => menuRole(p, c) === role)
+      .map((p) => "Menu / " + menuParts[p][0]),
+    ...inputPartIds
+      .filter((p) => inputRole(p, c) === role)
+      .map((p) => "Input / " + inputParts[p][0]),
+    ...lineTabPartIds
+      .filter((p) => lineTabRole(p, c) === role)
+      .map((p) => "Line tabs / " + lineTabParts[p][0]),
+    ...selectPartIds
+      .filter((p) => selectRole(p, c) === role)
+      .map((p) => "Select / " + selectParts[p][0]),
     ...tabPartIds
       .filter((p) => tabRole(p, c) === role)
       .map((p) => "Tabs / " + tabParts[p][0]),
@@ -468,7 +782,7 @@ export function usages(role: Role, c: Changes) {
       ? ["Button / Solid"]
       : []),
     ...(["overlay-hover", "overlay-pressed", "ring-focus"].includes(role)
-      ? ["Button", "Tabs"]
+      ? ["Button", "Tabs", "Line tabs", "Select", "Input", "Menu"]
       : []),
     ...parts
       .filter((p) => assignment(p, c) === role)
@@ -836,6 +1150,150 @@ export function tabChecks(colors: ResolvedColors, changes: Changes) {
   return checks;
 }
 
+export function lineTabChecks(colors: ResolvedColors, c: Changes) {
+  const checks = [];
+  for (const state of ["rest", "hover", "pressed"] as const) {
+    const bg =
+      state === "rest"
+        ? colors["--canvas"]
+        : compositeColor(colors[`--overlay-${state}`], colors["--canvas"]);
+    for (const part of lineTabPartIds) {
+      if (state !== "rest" && part === "label") continue;
+      const role = lineTabRole(part, c);
+      checks.push({
+        name: lineTabParts[part][0] + " / " + state,
+        role,
+        min: part === "indicator" ? 3 : 4.5,
+        score: contrastRatio(colors[`--${role}`], bg),
+      });
+    }
+  }
+  return checks;
+}
+
+export function tooltipChecks(colors: ResolvedColors, c: Changes) {
+  const { ink, fill } = tooltipRecipe(c);
+  return [
+    {
+      role: ink,
+      name: "Text",
+      min: 4.5,
+      score: contrastRatio(colors[`--${ink}`], colors[`--${fill}`]),
+    },
+  ];
+}
+export function sliderChecks(colors: ResolvedColors, c: Changes) {
+  const rail = colors[`--${sliderRole("rail", c)}`];
+  return (["fill", "handle"] as const).map((part) => {
+    const role = sliderRole(part, c);
+    const paint = colors[`--${role}`];
+    return {
+      role,
+      name: sliderParts[part][0],
+      min: 3,
+      score: Math.min(
+        contrastRatio(paint, rail),
+        contrastRatio(paint, colors["--canvas"]),
+      ),
+    };
+  });
+}
+
+export function inputChecks(colors: ResolvedColors, c: Changes) {
+  const base =
+    c.input?.variant === "soft"
+      ? colors[`--${inputRole("fill", c)}`]
+      : colors["--canvas"];
+  const checks = [];
+  for (const state of ["rest", "hover", "pressed"] as const) {
+    const bg =
+      state === "rest"
+        ? base
+        : compositeColor(colors[`--overlay-${state}`], base);
+    for (const part of ["value", "placeholder", "icon"] as const) {
+      const role = inputRole(part, c);
+      checks.push({
+        role,
+        name: inputParts[part][0] + " / " + state,
+        min: part === "icon" ? 3 : 4.5,
+        score: contrastRatio(colors[`--${role}`], bg),
+      });
+    }
+  }
+  checks.push({
+    role: "ring-focus" as const,
+    name: "Focus",
+    min: 3,
+    score: contrastRatio(colors["--ring-focus"], colors["--canvas"]),
+  });
+  return checks;
+}
+
+export function menuChecks(colors: ResolvedColors, c: Changes) {
+  const base = colors[`--${menuRole("fill", c)}`];
+  const checks = [];
+  for (const state of ["rest", "hover", "pressed"] as const) {
+    const bg =
+      state === "rest"
+        ? base
+        : compositeColor(colors[`--overlay-${state}`], base);
+    for (const part of ["item", "icon"] as const) {
+      if (part === "icon" && c.menu?.icons === false) continue;
+      const role = menuRole(part, c);
+      checks.push({
+        role,
+        name: menuParts[part][0] + " / " + state,
+        min: part === "item" ? 4.5 : 3,
+        score: contrastRatio(colors[`--${role}`], bg),
+      });
+    }
+  }
+  checks.push({
+    role: "ring-focus" as const,
+    name: "Focus",
+    min: 3,
+    score: contrastRatio(colors["--ring-focus"], base),
+  });
+  return checks;
+}
+
+export function selectChecks(colors: ResolvedColors, c: Changes) {
+  const fill = (p: SelectPart) => colors[`--${selectRole(p, c)}`];
+  const surface = colors[`--${composerRole("background", c)}`];
+  const trigger = c.select?.variant === "soft" ? fill("fill") : surface;
+  const checks = [];
+  for (const [name, part, base] of [
+    ["Trigger", "label", trigger],
+    [
+      "Design System",
+      "label",
+      c.select?.variant === "soft" ? fill("fill") : colors["--canvas"],
+    ],
+    ["Option", "item", fill("menu")],
+    ["Selected", "active", fill("selection")],
+  ] as const) {
+    for (const state of ["rest", "hover", "pressed"] as const) {
+      const bg =
+        state === "rest"
+          ? base
+          : compositeColor(colors[`--overlay-${state}`], base);
+      checks.push({
+        name: name + " / " + state,
+        role: selectRole(part, c),
+        min: 4.5,
+        score: contrastRatio(fill(part), bg),
+      });
+    }
+  }
+  checks.push({
+    name: "Trigger focus",
+    role: "ring-focus" as const,
+    min: 3,
+    score: contrastRatio(colors["--ring-focus"], surface),
+  });
+  return checks;
+}
+
 export function failures(
   item: SavedTheme,
   pair: ReturnType<typeof resolveFoundation>,
@@ -872,6 +1330,12 @@ export function failures(
     for (const [component, checks] of [
       ["Button", buttonChecks(colors, pair.changes)],
       ["Tabs", tabChecks(colors, pair.changes)],
+      ["Line tabs", lineTabChecks(colors, pair.changes)],
+      ["Select", selectChecks(colors, pair.changes)],
+      ["Input", inputChecks(colors, pair.changes)],
+      ["Tooltip", tooltipChecks(colors, pair.changes)],
+      ["Slider", sliderChecks(colors, pair.changes)],
+      ["Menu", menuChecks(colors, pair.changes)],
       ["Sidebar", sidebarChecks(colors, pair.changes)],
       ["Composer", composerChecks(colors, pair.changes)],
     ] as const)
@@ -1004,6 +1468,20 @@ function validComponentText(text: ComponentText) {
   );
 }
 
+function validTabIcons(icons: unknown, options: readonly string[]) {
+  return (
+    !!icons &&
+    typeof icons === "object" &&
+    !Array.isArray(icons) &&
+    Object.entries(icons).every(
+      ([id, name]) =>
+        options.includes(id) &&
+        (name === null ||
+          (typeof name === "string" && /^[a-zA-Z-]{1,40}$/.test(name))),
+    )
+  );
+}
+
 function validTabs(edits: TabEdits, geometryOnly = false) {
   if (!edits || typeof edits !== "object" || Array.isArray(edits)) return false;
   for (const [key, value] of Object.entries(edits)) {
@@ -1030,20 +1508,7 @@ function validTabs(edits: TabEdits, geometryOnly = false) {
         if ((id !== "sm" && id !== "lg") || !validTabs(recipe, true))
           return false;
     } else if (key === "icons") {
-      if (
-        !edits.icons ||
-        typeof edits.icons !== "object" ||
-        Array.isArray(edits.icons)
-      )
-        return false;
-      for (const [space, name] of Object.entries(edits.icons)) {
-        if (
-          !spaces.some((s) => s === space) ||
-          (name !== null &&
-            (typeof name !== "string" || !/^[a-zA-Z-]{1,40}$/.test(name)))
-        )
-          return false;
-      }
+      if (!validTabIcons(edits.icons, spaces)) return false;
     } else if (key === "roles") {
       if (
         !edits.roles ||
@@ -1074,9 +1539,15 @@ function validTabs(edits: TabEdits, geometryOnly = false) {
   return true;
 }
 
-function validButton(edits: ButtonEdits) {
-  for (const [id, recipe] of Object.entries(edits.sizes ?? {})) {
-    if (!Object.hasOwn(buttonDefaults, id) || !validComponentText(recipe.text))
+function validControlSizes(sizes: ButtonEdits["sizes"]) {
+  if (sizes === undefined) return true;
+  if (!sizes || typeof sizes !== "object" || Array.isArray(sizes)) return false;
+  for (const [id, recipe] of Object.entries(sizes)) {
+    if (
+      !Object.hasOwn(buttonDefaults, id) ||
+      !recipe ||
+      !validComponentText(recipe.text)
+    )
       return false;
     for (const [key, [min, max, step]] of Object.entries(controlRanges)) {
       const value = recipe[key as keyof typeof controlRanges];
@@ -1089,6 +1560,213 @@ function validButton(edits: ButtonEdits) {
         return false;
     }
   }
+  return true;
+}
+
+function inRange(value: number, [min, max, step]: readonly number[]) {
+  return (
+    Number.isInteger(value) &&
+    value >= min &&
+    value <= max &&
+    (value - min) % step === 0
+  );
+}
+
+function validLineTabs(edits: LineTabEdits) {
+  if (
+    !edits ||
+    typeof edits !== "object" ||
+    Array.isArray(edits) ||
+    (edits.layout !== undefined && !tabLayouts.includes(edits.layout)) ||
+    (edits.icons !== undefined && !validTabIcons(edits.icons, componentTabs)) ||
+    (edits.size !== undefined && !controlSizes.includes(edits.size)) ||
+    (edits.thickness !== undefined &&
+      !inRange(edits.thickness, lineTabRanges.thickness)) ||
+    (edits.duration !== undefined &&
+      !inRange(edits.duration, lineTabRanges.duration))
+  )
+    return false;
+  for (const obj of [edits.sizes, edits.roles]) {
+    if (
+      obj !== undefined &&
+      (!obj || typeof obj !== "object" || Array.isArray(obj))
+    )
+      return false;
+  }
+  for (const [size, recipe] of Object.entries(edits.sizes ?? {})) {
+    if (
+      !Object.hasOwn(controlHeights, size) ||
+      !recipe ||
+      !validComponentText(recipe.text) ||
+      !inRange(recipe.padding, lineTabRanges.padding) ||
+      (recipe.icon !== undefined && !inRange(recipe.icon, tabRanges.icon)) ||
+      (recipe.iconGap !== undefined &&
+        !inRange(recipe.iconGap, tabRanges.iconGap)) ||
+      (recipe.lineGap !== undefined &&
+        !inRange(recipe.lineGap, lineTabRanges.lineGap)) ||
+      !inRange(recipe.gap, lineTabRanges.gap)
+    )
+      return false;
+  }
+  return Object.entries(edits.roles ?? {}).every(
+    ([id, role]) =>
+      Object.hasOwn(lineTabParts, id) &&
+      (lineTabParts[id as LineTabPart][1] as readonly Role[]).includes(role),
+  );
+}
+
+function validSettings(
+  edits: object,
+  ranges: Record<string, readonly number[]>,
+  extra: (key: string, value: unknown) => boolean,
+) {
+  return (
+    !!edits &&
+    typeof edits === "object" &&
+    !Array.isArray(edits) &&
+    Object.entries(edits).every(([key, value]) =>
+      Object.hasOwn(ranges, key)
+        ? inRange(value, ranges[key])
+        : extra(key, value),
+    )
+  );
+}
+function validTooltip(edits: TooltipEdits) {
+  return validSettings(edits, tooltipRanges, (key, value) =>
+    key === "variant"
+      ? value === "Neutral" || value === "Inverted"
+      : key === "text" && validComponentText(edits.text!),
+  );
+}
+function validSlider(edits: SliderEdits) {
+  return validSettings(
+    edits,
+    sliderRanges,
+    (key, value) =>
+      key === "roles" &&
+      !!value &&
+      typeof value === "object" &&
+      !Array.isArray(value) &&
+      Object.entries(value).every(
+        ([id, role]) =>
+          Object.hasOwn(sliderParts, id) &&
+          (sliderParts[id as SliderPart][1] as readonly Role[]).includes(role),
+      ),
+  );
+}
+function validMenu(edits: MenuEdits) {
+  return validSettings(edits, {}, (key) => {
+    switch (key) {
+      case "size":
+        return !!edits.size && controlSizes.includes(edits.size);
+      case "sizes":
+        return validControlSizes(edits.sizes);
+      case "icons":
+        return typeof edits.icons === "boolean";
+      case "surface":
+        return (
+          !!edits.surface &&
+          validSettings(edits.surface, menuRanges, () => false)
+        );
+      case "roles":
+        return (
+          !!edits.roles &&
+          validSettings(
+            edits.roles,
+            {},
+            (part, role) =>
+              Object.hasOwn(menuParts, part) &&
+              (menuParts[part as MenuPart][1] as readonly Role[]).includes(
+                role as Role,
+              ),
+          )
+        );
+      default:
+        return false;
+    }
+  });
+}
+function validInput(edits: InputEdits) {
+  if (
+    !edits ||
+    typeof edits !== "object" ||
+    Array.isArray(edits) ||
+    !validControlSizes(edits.sizes) ||
+    (edits.size !== undefined && !controlSizes.includes(edits.size)) ||
+    (edits.variant !== undefined && !inputVariants.includes(edits.variant)) ||
+    (edits.duration !== undefined &&
+      !inRange(edits.duration, tabRanges.duration))
+  )
+    return false;
+  const roles = edits.roles;
+  return (
+    roles === undefined ||
+    (!!roles &&
+      typeof roles === "object" &&
+      !Array.isArray(roles) &&
+      Object.entries(roles).every(
+        ([id, role]) =>
+          Object.hasOwn(inputParts, id) &&
+          (inputParts[id as InputPart][1] as readonly Role[]).includes(role),
+      ))
+  );
+}
+
+function validSelect(edits: SelectEdits) {
+  if (
+    !edits ||
+    typeof edits !== "object" ||
+    Array.isArray(edits) ||
+    !validControlSizes(edits.sizes) ||
+    (edits.size !== undefined && !controlSizes.includes(edits.size)) ||
+    (edits.variant !== undefined && !selectVariants.includes(edits.variant))
+  )
+    return false;
+  for (const size of Object.values(edits.sizes ?? {})) {
+    if (
+      size.triggerGap !== undefined &&
+      !inRange(size.triggerGap, triggerGapRange)
+    )
+      return false;
+  }
+  for (const obj of [edits.roles, edits.icons, edits.menu]) {
+    if (
+      obj !== undefined &&
+      (!obj || typeof obj !== "object" || Array.isArray(obj))
+    )
+      return false;
+  }
+  for (const [id, role] of Object.entries(edits.roles ?? {})) {
+    if (
+      !Object.hasOwn(selectParts, id) ||
+      !(selectParts[id as SelectPart][1] as readonly Role[]).includes(role)
+    )
+      return false;
+  }
+  for (const [id, glyph] of Object.entries(edits.icons ?? {})) {
+    if (
+      !destinations.some((d) => d === id) ||
+      (glyph !== null &&
+        (typeof glyph !== "string" || !/^[a-zA-Z-]{1,40}$/.test(glyph)))
+    )
+      return false;
+  }
+  for (const [id, value] of Object.entries(edits.menu ?? {})) {
+    if (!Object.hasOwn(menuRanges, id)) return false;
+    const [min, max, step] = menuRanges[id as keyof typeof menuRanges];
+    if (
+      !Number.isInteger(value) ||
+      value < min ||
+      value > max ||
+      (value - min) % step
+    )
+      return false;
+  }
+  return true;
+}
+
+function validButton(edits: ButtonEdits) {
+  if (!validControlSizes(edits.sizes)) return false;
   for (const [key, role] of Object.entries(edits.roles ?? {})) {
     if (
       !Object.hasOwn(buttonParts, key) ||
@@ -1166,6 +1844,13 @@ export function readChanges(raw: string | null, legacy = false): Changes {
       delete c.heights;
     if (c.button && !validButton(c.button)) delete c.button;
     if (c.tabs !== undefined && !validTabs(c.tabs)) delete c.tabs;
+    if (c.lineTabs !== undefined && !validLineTabs(c.lineTabs))
+      delete c.lineTabs;
+    if (c.select !== undefined && !validSelect(c.select)) delete c.select;
+    if (c.input !== undefined && !validInput(c.input)) delete c.input;
+    if (c.tooltip !== undefined && !validTooltip(c.tooltip)) delete c.tooltip;
+    if (c.slider !== undefined && !validSlider(c.slider)) delete c.slider;
+    if (c.menu !== undefined && !validMenu(c.menu)) delete c.menu;
     if (c.typography && !validEdits(c.typography)) return {};
     for (const [defaults, edits] of [
       [sidebarText, c.sidebarText],

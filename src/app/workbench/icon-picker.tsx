@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { Tooltip } from "./controls";
 import { Icon, iconNames, type IconName } from "@/components/ui/icon";
 import { WorkbenchIcon, workbenchIcons } from "@/components/ui/workbench-icon";
 import s from "./workspace.module.css";
@@ -73,15 +74,15 @@ export function IconPicker<Side extends string>({
       >
         {open &&
           iconOptions.map((name) => (
-            <button
-              key={name ?? "none"}
-              title={iconTitle(name)}
-              aria-label={iconTitle(name)}
-              aria-pressed={icons[open] === name}
-              onClick={() => change({ ...icons, [open]: name })}
-            >
-              {name ? glyph(name) : <span className={s.noIcon} />}
-            </button>
+            <Tooltip key={name ?? "none"} label={iconTitle(name)}>
+              <button
+                aria-label={iconTitle(name)}
+                aria-pressed={icons[open] === name}
+                onClick={() => change({ ...icons, [open]: name })}
+              >
+                {name ? glyph(name) : <span className={s.noIcon} />}
+              </button>
+            </Tooltip>
           ))}
       </div>
     </div>

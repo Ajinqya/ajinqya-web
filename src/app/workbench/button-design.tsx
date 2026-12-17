@@ -17,6 +17,7 @@ import {
 } from "@/lib/workbench-foundations";
 import type { Theme } from "./appearance";
 import { Button, ButtonRules } from "./button";
+import { Input } from "./input";
 import { Tabs } from "./tabs";
 import {
   TextChoice,
@@ -135,8 +136,8 @@ export function ButtonEditor({ theme }: { theme: Theme }) {
         </div>
       </div>
       <div className={s.sampleContent}>
-        <input
-          className={s.name}
+        <Input
+          changes={theme.components}
           aria-label="Sample label"
           placeholder="Sample label"
           maxLength={120}

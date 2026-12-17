@@ -5,7 +5,7 @@ import {
   Attachment01Icon,
   Clock01Icon,
   Mic01Icon,
-  PencilEdit02Icon,
+  TextFontIcon,
   TextBoldIcon,
   TextItalicIcon,
   TextUnderlineIcon,
@@ -25,6 +25,7 @@ import type { Theme } from "./appearance";
 import { TextChoice, ColorChoice } from "./component-fields";
 import { Button } from "./button";
 import { Tabs } from "./tabs";
+import { WorkspaceSelect } from "./select";
 import s from "./workspace.module.css";
 
 export function ComposerRules({
@@ -46,7 +47,14 @@ export function ComposerRules({
     changes.composerText?.controls ?? composerText.controls,
   );
   const control =
-    root + " :is(button,select):not(." + s.primary + ",." + s.action + ")";
+    root +
+    " button:not(." +
+    s.primary +
+    ",." +
+    s.action +
+    ",." +
+    s.selectTrigger +
+    ")";
   const send = root + " ." + s.primary;
   return (
     <style>{`
@@ -58,7 +66,6 @@ export function ComposerRules({
     ${root} .${s.toolbar} {border-color:${ref("border")}}
     ${root} .${s.rich} a {color:${ref("focus")}}
     ${root} .${s.rich} code {background:${ref("selection")}}
-    ${root} .${s.tools} select {border:0;padding-block:0}
     ${control} {font:${tools};color:${ref("controls")};background:transparent;border-radius:5px}
     ${control}[aria-pressed=true] {color:${ref("active")};background:${ref("selection")}}
     ${control}:enabled:is(:hover,[data-state=Hover],:active,[data-state=Pressed]) {color:${ref("active")}}
@@ -72,7 +79,7 @@ export function ComposerRules({
 export function ComposerEditor({ theme }: { theme: Theme }) {
   const { changes, stage, pair } = theme;
   const [state, setState] = useState("Empty");
-  const [note, setNote] = useState(false);
+  const [formatting, setFormatting] = useState(false);
   const empty = state === "Empty";
   return (
     <>
@@ -80,9 +87,9 @@ export function ComposerEditor({ theme }: { theme: Theme }) {
       <div className={s.setting}>
         <Tabs
           label="Composer mode"
-          options={["Capture", "Note"]}
-          value={note ? "Note" : "Capture"}
-          change={(mode) => setNote(mode === "Note")}
+          options={["Quick", "Formatting"]}
+          value={formatting ? "Formatting" : "Quick"}
+          change={(mode) => setFormatting(mode === "Formatting")}
         />
         <Tabs
           label="Preview state"
@@ -108,7 +115,7 @@ export function ComposerEditor({ theme }: { theme: Theme }) {
                 style={{ ...pair[mode], colorScheme: mode } as CSSProperties}
                 data-state={state}
               >
-                {note && (
+                {formatting && (
                   <div className={s.toolbar}>
                     {[TextBoldIcon, TextItalicIcon, TextUnderlineIcon].map(
                       (icon, i) => (
@@ -125,47 +132,55 @@ export function ComposerEditor({ theme }: { theme: Theme }) {
                 )}
                 <textarea
                   readOnly
-                  rows={2}
-                  placeholder={note ? "Start a note…" : "What’s on your mind?"}
+                  rows={1}
+                  placeholder="Message yourself…"
                   value={empty ? "" : "Try a quieter type scale."}
                 />
                 <div className={s.tools}>
-                  {!note && (
-                    <Button
-                      size="sm"
-                      data-state={state}
-                      leading={<Icon icon={PencilEdit02Icon} />}
-                    >
-                      Note
-                    </Button>
-                  )}
-                  <select>
-                    <option>Personal</option>
-                  </select>
-                  <button data-state={state}>
-                    <Icon icon={Attachment01Icon} />
-                  </button>
-                  <button>
-                    <Icon icon={Mic01Icon} />
-                  </button>
+                  <Button
+                    variant="outline"
+                    size="md"
+                    aria-label="Formatting"
+                    aria-pressed={formatting}
+                    data-state={state}
+                    leading={<Icon icon={TextFontIcon} />}
+                  />
+                  <Button
+                    variant="outline"
+                    size="md"
+                    aria-label="Attach files or images"
+                    data-state={state}
+                    leading={<Icon icon={Attachment01Icon} />}
+                  />
+                  <Button
+                    variant="outline"
+                    size="md"
+                    aria-label="Dictate"
+                    leading={<Icon icon={Mic01Icon} />}
+                  />
+                  <WorkspaceSelect
+                    size="md"
+                    label="Save to workspace"
+                    changes={changes}
+                    value="Personal"
+                    change={() => {}}
+                  />
                   <i />
-                  {note && (
+                  {!empty && (
                     <Button
-                      size="sm"
+                      size="md"
                       data-state={state}
-                      disabled={empty}
                       leading={<Icon icon={Clock01Icon} />}
-                    >
-                      Save draft
-                    </Button>
+                    />
                   )}
-                  <button
+                  <Button
                     className={s.primary}
+                    variant="solid"
+                    size="md"
+                    leading={<Icon icon={ArrowUp02Icon} />}
                     data-state={state}
                     disabled={empty}
-                  >
-                    <Icon icon={ArrowUp02Icon} />
-                  </button>
+                  />
                 </div>
               </div>
             </div>

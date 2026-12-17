@@ -8,7 +8,7 @@ Design System is the editor. Settings only selects a theme. The private workspac
 - The workspace and entry preview share `bg-neutral` (grey-0 / grey-1000). Subtle, normal and strong increase separation from that base. The current component fill stays in place under hover and press, including on selected and brand actions.
 - Each shared role binds to one primitive per mode. Components store the role directly. For example, the sidebar background uses `bg-neutral-subtle`, bound to `grey-25` and `grey-975`. Changing that assignment affects just the sidebar; changing the role affects all listed consumers. There is no sidebar color token.
 - The sidebar is the first component reviewed this way. Hover and press are alternative opacity layers over the resting or selected fill. Press must be stronger than hover. Counts and icons follow the active label during interaction or selection. Keyboard focus adds an outline independently.
-- The composer shares input and control styles across capture, search and rich note editing. By default the input uses lg and controls use xs. Its toolbar uses the same hover and press layers over transparent or selected controls. Send shares the inverted pair with solid buttons. Drafts and saved entries do not store these styles.
+- The composer shares input and control styles across quick messages, replies and formatted editing. By default the input uses lg and controls use xs. Its toolbar uses the same hover and press layers over transparent or selected controls. Send shares the inverted pair with solid buttons. Drafts and saved entries do not store these styles.
 - Typography uses one selected typeface and a shared scale. Saved changes span all themes on this browser; unapplied edits stay in memory.
 - Apply checks both modes of every saved theme. Text pairs require 4.5:1, including hovered actions. Focus and active icons require 3:1, or 4.5:1 on backgrounds that also carry link text. Role ratios show the weakest tested pairing for the current theme. Heading contrast must not fall below metadata on the workspace. A 1.01:1 near-equality check catches disappearing fills and lines, not sufficient perceptual separation. These are product checks, not a complete accessibility audit.
 
@@ -52,7 +52,11 @@ Size, spacing, icons and labels transition together using the button duration. C
 
 ### Workbench tabs
 
-Components / Tabs edits the segmented control shared by the workspace filter, theme mode and Design System. Panel tabs activate on arrow keys, Home and End. Filters use pressed buttons: arrows move focus, and Enter or Space selects. The unboxed navigation is separate.
+Components / Tabs has two styles. Use Segmented for a compact choice such as a workspace filter, and Line for navigating related panels such as the component library. Panel tabs activate on arrow keys, Home and End. Filters use pressed buttons: arrows move focus, and Enter or Space selects.
+
+Line tabs use the canvas and a sliding underline. They share control heights and keyboard behavior with segmented tabs. Size, padding, gaps, type, label colors, indicator color, thickness and motion are independent. Reset affects the style being edited. The line starts at 1px and must contrast at least 3:1 against the surface, including hover and press.
+
+Line tabs default to small, label only, with text-xs medium, 6px horizontal padding and a 12px tab gap. The Icons panel edits the actual component navigation. Both styles offer label, leading, trailing and square icon-only layouts. With no icon, the label remains visible. Each size has its own icon size and icon gap. Extra line gap lifts the whole row of labels and icons without changing the target or underline position. It starts at 2px for each size.
 
 The workspace filter starts small with leading icons. Compare the entire track with neighboring controls: a single row includes the inner tab and two insets. All sizes start with square corners.
 
@@ -67,6 +71,56 @@ The selected tab uses `bg-neutral-strong` over a `bg-neutral-normal` track. Hove
 Apply saves the chosen size and icon arrangement for the workspace filter. Other segmented controls use medium with labels. Each workspace option can have a leading or trailing icon using the shared placement setting. Icon-only controls retain accessible names and show their label when no icon is assigned. Color assignments and motion are shared across sizes. The selected example and simulated state remain temporary.
 
 The track and selection inherit the existing raised and selected surfaces until explicitly changed. Hover and press composite the shared overlays over the actual surface. Check both label states and focus against both fills in every theme.
+
+### Workbench single select
+
+Use Select to choose one value from a list, not to run a command. It controls the composer destination and Design System fields for typography, components and semantic mappings. Radix Select handles focus, arrow keys, typeahead, selection, dismissal and positioning. The trigger reserves room for the longest workspace option so changing workspaces does not shift nearby actions.
+
+The default is a large outline trigger with a subtle border and square menu. Trigger icon gap controls spacing before the chevron, independently of leading icons and menu items. Older saved sizes inherit their existing gap until edited.
+
+Components / Select previews both modes on the composer surface. Rest is interactive. Open keeps both menus visible for tuning. The example value and simulated states are temporary. Apply saves the size, trigger variant, optional workspace icons, menu geometry, motion and semantic assignments. Reset size affects local geometry and type only. Shared heights (24, 28 and 32px) also affect buttons and tabs.
+
+Ghost and outline inherit the composer background. Soft has its own fill. Options use the menu fill or the selected fill plus hover or press overlays. A checkmark identifies the current option independently of color. Validate label contrast after blending and respect reduced motion.
+
+### Workbench inputs
+
+Use Input for single-line text, including Search, note links, theme names and sample labels. Keep multiline capture, rich text, color pickers and uploads separate. Search filters immediately. In Notes, Enter applies the URL, Escape cancels and clearing an existing URL allows removal.
+
+The default is a large outline with square corners, a subtle border and strong text. Small, medium and large use 12/14/16px icons and 6/8/8px horizontal padding and icon gaps. In Components > Input, type in either preview to compare the same value in light and dark. Rest allows live interaction. Hover, pressed and focus can be held for inspection. Read only and disabled use native input behavior.
+
+Apply saves the outline or soft variant, default size, color bindings and transition. Each size has its own text, horizontal padding, radius, icon size and gap. Height is shared with the other controls. Contrast and fit checks run before applying. Sample text, placeholder, leading and trailing icon choices and preview state stay in the playground.
+
+### Workbench tooltips
+
+Keep accessible names on icon controls. Use a tooltip for the compact sidebar, note formatting, attachments and other icon actions. Radix handles hover, keyboard focus, Escape and viewport collisions. The first hover waits 300ms by default. Moving quickly between triggers skips the delay. The inverted preset has square corners, an 8px offset and a 120ms transition.
+
+Compare Inverted and Neutral foreground/background pairs with a minimum text contrast of 4.5:1. Apply saves the pair, typography, padding, radius, offset, delay and transition. Pinned keeps the sample visible while tuning. Live uses the real trigger. Sample text, placement and preview mode are temporary.
+
+### Workbench sliders
+
+Use a native range input for numeric adjustments. Keep a 32px interaction area independent of the visible track and thumb. The value updates immediately during a drag. Hue controls retain their spectrum. Keyboard focus rings and disabled behavior are independent of hover growth.
+
+Apply saves track height, thumb size, radius, semantic colors, hover growth and transition. Standard fill and thumb must each contrast at least 3:1 against the track and canvas. Preview state, values and the choice between Standard and Hue stay local to the playground.
+
+The default track is 2px high. The 14px square thumb stays the same size on hover. The transition is 150ms.
+
+### Workbench menus
+
+Use Menu for commands and Select for choosing a value. In Design System > Themes, the action menu opens an unsaved copy or exports the saved theme as JSON or CSS. Appearance stays a picker. Radix handles arrow keys, typeahead, dismissal and focus return.
+
+Menu inherits Select's popup geometry, motion, border, background and label color until overridden. The reviewed default has square corners, a 4px inset, a 4px trigger offset and a 150ms transition. Use `bg-neutral-subtle` for the fill, `border-subtle` for borders and dividers, `text-normal` for labels and `text-subtle` for icons.
+
+Rows start at medium with icons visible. All sizes use regular weight, tight line height and square corners.
+
+| Size | Height | Label | Horizontal padding | Icon | Icon gap |
+| --- | ---: | --- | ---: | ---: | ---: |
+| sm | 24px | text-xs | 6px | 12px | 6px |
+| md | 28px | text-sm | 8px | 14px | 8px |
+| lg | 32px | text-md | 8px | 16px | 8px |
+
+Apply saves size, per-size typography and geometry, icon visibility, surface, semantic colors and motion. Reset Menu restores inheritance without changing Select.
+
+Open keeps both examples visible. Hover, Pressed, Focus and Disabled target the first command. Live shows only the triggers until opened. Sample commands and icon choices stay in the preview. Check labels at 4.5:1 and icons at 3:1 over resting, hovered and pressed surfaces in both modes.
 
 ## Historical Design Lab
 

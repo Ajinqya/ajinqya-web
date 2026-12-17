@@ -1,6 +1,15 @@
 import { useState, type CSSProperties } from "react";
 import {
   modes,
+  lineTabRecipe,
+  componentTabs,
+  lineTabDefaults,
+  lineTabRanges,
+  lineTabChecks,
+  lineTabPartIds,
+  lineTabParts,
+  lineTabRole,
+  type LineTabEdits,
   tabChecks,
   tabRecipe,
   workspaceTabDefaults,
@@ -20,8 +29,16 @@ import {
   SharedHeight,
   TextChoice,
 } from "./component-fields";
-import { spaces, TabRules, Tabs, SpaceTabs, spaceIcons } from "./tabs";
-import { IconPicker } from "./icon-picker";
+import {
+  spaces,
+  TabRules,
+  Tabs,
+  SpaceTabs,
+  spaceIcons,
+  ComponentTabs,
+  lineIcons,
+} from "./tabs";
+import { IconPicker, type Glyph } from "./icon-picker";
 import { Button } from "./button";
 import s from "./workspace.module.css";
 
@@ -33,7 +50,206 @@ const fields = {
   gap: "Gap",
   radius: "Corner radius",
   duration: "Transition",
+  thickness: "Line thickness",
+  lineGap: "Extra line gap",
 };
+
+type Placement = (typeof tabLayouts)[number];
+function TabIconFields<T extends string>({
+  name,
+  options,
+  icons,
+  layout,
+  recipe,
+  update,
+  resize,
+}: {
+  name: string;
+  options: readonly T[];
+  icons: Record<T, Glyph | null>;
+  layout: Placement;
+  recipe: { icon: number; iconGap: number };
+  update: (patch: {
+    layout: Placement;
+    icons?: Record<T, Glyph | null>;
+  }) => void;
+  resize: (patch: { icon?: number; iconGap?: number }) => void;
+}) {
+  return (
+    <>
+      <div className={s.setting}>
+        {name}
+        <Tabs
+          label="Icon placement"
+          options={tabLayouts}
+          value={layout}
+          change={(layout) => update({ layout })}
+        />
+      </div>
+      <div
+        className={s.tabIconChoices}
+        data-many={options.length > 3 || undefined}
+      >
+        <IconPicker
+          sides={options}
+          icons={icons}
+          change={(icons) =>
+            update({ icons, layout: layout === "Label" ? "Leading" : layout })
+          }
+        />
+      </div>
+      {(["icon", "iconGap"] as const).map((key) => (
+        <Range
+          key={key}
+          name={fields[key]}
+          value={recipe[key]}
+          range={tabRanges[key]}
+          edit={(n) => resize({ [key]: n })}
+        />
+      ))}
+    </>
+  );
+}
+
+export function LineTabsEditor({ theme }: { theme: Theme }) {
+  const { changes, pair, stage } = theme;
+  const edits = changes.lineTabs;
+  const size = edits?.size ?? lineTabDefaults.size;
+  const recipe = lineTabRecipe(changes);
+  const update = (patch: LineTabEdits) =>
+    stage({ ...changes, lineTabs: { ...edits, ...patch } });
+  const { text, gap, padding, icon, iconGap, lineGap, layout } = recipe;
+  const geometry = { text, gap, padding, icon, iconGap, lineGap };
+  const resize = (patch: Partial<typeof geometry>) =>
+    update({
+      sizes: { ...edits?.sizes, [size]: { ...geometry, ...patch } },
+    });
+  const [state, setState] = useState("Rest");
+  const [value, setValue] = useState<(typeof componentTabs)[number]>("Tabs");
+  const [panel, setPanel] = useState("Size & type");
+  return (
+    <div className={s.buttonEditor}>
+      <TabRules changes={changes} sample />
+      <div className={s.buttonPreview}>
+        <div className={s.buttonOptions}>
+          <Tabs
+            label="Line tabs state"
+            options={["Rest", "Hover", "Pressed", "Focus"]}
+            value={state}
+            change={setState}
+          />
+          <Tabs
+            label="Tab size"
+            options={controlSizes}
+            value={size}
+            change={(size) => update({ size })}
+          />
+        </div>
+        <div className={[s.buttonModes, s.tabSamples, s.lineSamples].join(" ")}>
+          {modes.map((mode) => {
+            const colors = pair[mode];
+            const weakest = lineTabChecks(colors, changes)
+              .filter((c) => c.min === 4.5)
+              .reduce((a, b) => (a.score < b.score ? a : b));
+            return (
+              <div key={mode} style={colors as CSSProperties}>
+                <small>{mode}</small>
+                <ComponentTabs
+                  edits={edits}
+                  label={mode + " line tabs"}
+                  value={value}
+                  change={setValue}
+                  state={state}
+                />
+                <small title={weakest.name}>
+                  {weakest.score.toFixed(2)}:1 min
+                </small>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      <div className={s.buttonOptions}>
+        <Tabs
+          label="Line tabs settings"
+          options={["Size & type", "Icons", "Colors", "Motion"]}
+          value={panel}
+          change={setPanel}
+        />
+        {panel === "Size & type" && (
+          <Button
+            size="sm"
+            disabled={!edits?.sizes?.[size]}
+            onClick={() =>
+              update({ sizes: { ...edits?.sizes, [size]: undefined } })
+            }
+          >
+            Reset size
+          </Button>
+        )}
+      </div>
+      {panel === "Size & type" && (
+        <>
+          <TextChoice
+            label="Label"
+            text={text}
+            edit={(patch) => resize({ text: { ...text, ...patch } })}
+          />
+          <SharedHeight theme={theme} size={size} />
+          {(["padding", "gap", "lineGap"] as const).map((key) => (
+            <Range
+              key={key}
+              name={key === "gap" ? "Tab gap" : fields[key]}
+              range={lineTabRanges[key]}
+              value={recipe[key]}
+              edit={(n) => resize({ [key]: n })}
+            />
+          ))}
+          <Range
+            name={fields.thickness}
+            range={lineTabRanges.thickness}
+            value={recipe.thickness}
+            edit={(thickness) => update({ thickness })}
+          />
+        </>
+      )}
+      {panel === "Icons" && (
+        <TabIconFields
+          name="Component tabs"
+          options={componentTabs}
+          icons={lineIcons(edits)}
+          layout={layout}
+          recipe={recipe}
+          update={update}
+          resize={resize}
+        />
+      )}
+      {panel === "Motion" && (
+        <Range
+          name={fields.duration}
+          range={lineTabRanges.duration}
+          value={recipe.duration}
+          unit="ms"
+          edit={(duration) => update({ duration })}
+        />
+      )}
+      {panel === "Colors" &&
+        lineTabPartIds.map((part) => (
+          <ColorChoice
+            key={part}
+            component="Line tabs"
+            label={lineTabParts[part][0]}
+            options={lineTabParts[part][1]}
+            current={lineTabRole(part, changes)}
+            pair={pair}
+            edit={(role) =>
+              update({ roles: { ...edits?.roles, [part]: role } })
+            }
+          />
+        ))}
+    </div>
+  );
+}
 
 export function TabsEditor({ theme }: { theme: Theme }) {
   const { changes, pair, stage } = theme;
@@ -134,38 +350,15 @@ export function TabsEditor({ theme }: { theme: Theme }) {
         )}
       </div>
       {panel === "Icons" ? (
-        <>
-          <div className={s.setting}>
-            Workspace tabs
-            <Tabs
-              label="Icon placement"
-              options={tabLayouts}
-              value={layout}
-              change={(layout) => update({ layout })}
-            />
-          </div>
-          <div className={s.tabIconChoices}>
-            <IconPicker
-              sides={spaces}
-              icons={spaceIcons(edits)}
-              change={(icons) =>
-                update({
-                  icons,
-                  layout: layout === "Label" ? "Leading" : layout,
-                })
-              }
-            />
-          </div>
-          {(["icon", "iconGap"] as const).map((key) => (
-            <Range
-              key={key}
-              name={fields[key]}
-              value={recipe[key]}
-              range={tabRanges[key]}
-              edit={(value) => resize({ [key]: value })}
-            />
-          ))}
-        </>
+        <TabIconFields
+          name="Workspace tabs"
+          options={spaces}
+          icons={spaceIcons(edits)}
+          layout={layout}
+          recipe={recipe}
+          update={update}
+          resize={resize}
+        />
       ) : panel === "Colors" ? (
         tabPartIds.map((part) => (
           <ColorChoice

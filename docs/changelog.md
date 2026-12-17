@@ -1,6 +1,38 @@
 # Changelog
 
+## 2026-12-17
+
+- Pinned the composer across Workbench, added dismissible notifications and kept interim dictation text when recognition ends without a final result. Aligned the outlined tools, workspace selector and filled Send button at the shared medium size.
+
+- Made Stream a conversation with grouped messages and quoted replies. Replaced the separate Note mode with inline formatting and draft saving. Simplified Library to one list with a filter.
+
+- Reorganized Workbench around Home, Stream and Library. Added search over the current view, entry collections and a capture-first Home using the shared controls. Replaced voice recordings with editable browser dictation.
+
+## 2026-12-16
+
+- Verified the applied Menu settings against the built-in defaults, documented the three sizes and added a regression test for the preset. Moved the roadmap to consistency across Workbench.
+
+- Adopted the saved square Tooltip and Slider presets. Added an action Menu playground and theme shortcuts for making a copy or exporting CSS and JSON.
+
+- Adopted the saved Input sizes in Search and the inline note link editor. Added Tooltip and Slider playgrounds, shared icon hints and a native range control for component settings, typography and theme editing.
+
+- Added the [Batch 04 file and organization study](icon-organization.svg) with eight drawings at four sizes. Recorded the proposed folds, folder states and stack spacing in the [icon library plan](icon-library-plan.md#batch-04).
+
+- Added a single-line Input playground with paired light and dark previews, editable size and type, icons, colors, motion and interaction states. Applied Input settings now style Theme name and Button's sample label. Line tabs now default to small with 2px of extra line gap.
+
+- Added the [Batch 03 common action study](icon-actions.svg) and documented the object names, size adjustments and open choices in the [icon library plan](icon-library-plan.md#batch-03).
+
+- Adopted the applied line-tab presets. Added per-tab icons, placement and per-size controls for icon sizing, icon gap and extra space above the underline.
+
 ## 2026-12-15
+
+- Added the [Batch 02 navigation study](icon-navigation.svg) with fourteen drawings at four sizes and recorded the proposed construction rules in the [icon library plan](icon-library-plan.md#batch-02).
+
+- Adopted Select for Design System fields and separated trigger chevron spacing from the other icon gaps. Added editable line tabs to component navigation and fixed indicator positioning on spacing changes.
+
+- Recorded the preferred symbol proportions and an actual-size comparison method for close icon decisions.
+
+- Added Components / Select with paired interactive previews, saved decisions and contrast checks. Applied it to the composer destination. Recorded the [Workbench plan](roadmap.md#workbench-plan).
 
 - Made icon-only buttons and individual tab segments square, including their loading and selected states.
 

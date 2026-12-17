@@ -2,6 +2,7 @@
 
 | Date | Decision | Why | Status |
 | --- | --- | --- | --- |
+| 2026-12-15 | Trial Radix Select in the composer | Keep keyboard behavior and positioning in a primitive while Workbench owns appearance. Review before wider adoption. | Log |
 | 2026-12-12 | Use one Periwinkle ramp | Vary lightness for contrast, without separate depth or highlight brand colors. | Rule |
 | 2026-12-12 | Use Hugeicons Free temporarily | Keep stable names until original icons are drawn with Central as a reference. | Log |
 | 2026-12-12 | Use Overused Grotesk with ss02 | Keep the standard capital I and the curled lowercase l. | Rule |

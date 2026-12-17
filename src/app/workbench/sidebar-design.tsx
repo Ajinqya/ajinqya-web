@@ -79,7 +79,7 @@ export function SidebarEditor({ theme }: { theme: Theme }) {
               </small>
               <div className={s.example} style={pair[mode] as CSSProperties}>
                 <strong>Workbench</strong>
-                {(["Home", "Captures", "Notes"] as const).map((name, i) => (
+                {(["Home", "Stream", "Library"] as const).map((name, i) => (
                   <button
                     key={name}
                     type="button"
@@ -93,7 +93,6 @@ export function SidebarEditor({ theme }: { theme: Theme }) {
                   >
                     <WorkbenchIcon name={name} />
                     {name}
-                    {i > 0 && <small>{i === 1 ? 6 : 3}</small>}
                   </button>
                 ))}
               </div>

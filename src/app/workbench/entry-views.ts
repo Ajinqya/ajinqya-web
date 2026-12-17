@@ -1,0 +1,102 @@
+import type { Entry, EntryMeta } from "./store";
+
+// Each event is a snapshot, not a delta. Interim words can be rewritten.
+export function speechSnapshot(results: SpeechRecognitionResultList) {
+  return Array.from(results, (result) => result[0]?.transcript.trim())
+    .filter(Boolean)
+    .join(" ");
+}
+
+export function dictatedText(before: string, text: string, after: string) {
+  return (
+    (/\S$/.test(before) ? " " : "") +
+    text.trim() +
+    (/^\S/.test(after) ? " " : "")
+  );
+}
+
+export const filters = [
+  "All",
+  "Drafts",
+  "Links",
+  "Files",
+  "Attention",
+  "Queue",
+] as const;
+export type Filter = (typeof filters)[number];
+
+export const urlOf = (item: Entry) =>
+  item.body.match(/https?:\/\/[^\s]+/i)?.[0];
+export const spaceOf = (meta?: EntryMeta) =>
+  meta?.work ? "Clueso" : "Personal";
+export const created = (item: Entry) => item.meta?.created ?? item.updated;
+
+export function matches(item: Entry, filter: Filter) {
+  switch (filter) {
+    case "Attention":
+      return item.meta?.attention;
+    case "Queue":
+      return item.meta?.queued;
+    case "Drafts":
+      return item.meta?.draft;
+    case "Links":
+      return !!urlOf(item);
+    case "Files":
+      return !!item.meta?.files?.length;
+    case "All":
+      return true;
+  }
+}
+
+export function searchEntries(items: Entry[], query: string) {
+  const term = query.trim().toLowerCase();
+  if (!term) return items;
+  return items.filter((item) =>
+    [
+      item.body,
+      ...(item.meta?.files ?? []).map((f) => f.name),
+      ...(item.meta?.collections ?? []),
+    ].some((value) => value.toLowerCase().includes(term)),
+  );
+}
+
+export function streamDays(items: Entry[]) {
+  const ordered = items
+    .filter((item) => !item.meta?.draft)
+    .sort((a, b) => Date.parse(created(a)) - Date.parse(created(b)));
+  const days: Entry[][] = [];
+  let last = "";
+  for (const item of ordered) {
+    const day = new Date(created(item)).toDateString();
+    if (last !== day) days.push([]);
+    days[days.length - 1].push(item);
+    last = day;
+  }
+  return days;
+}
+
+export function clusterMessages(day: Entry[]) {
+  const clusters: Entry[][] = [];
+  for (const item of day) {
+    const last = clusters.at(-1);
+    const previous = last?.at(-1);
+    if (
+      last &&
+      previous &&
+      !item.meta?.replyTo &&
+      spaceOf(previous.meta) === spaceOf(item.meta) &&
+      Date.parse(created(item)) - Date.parse(created(previous)) < 5 * 60_000
+    ) {
+      last.push(item);
+    } else {
+      clusters.push([item]);
+    }
+  }
+  return clusters;
+}
+
+export function collectionNames(items: Entry[]) {
+  return [...new Set(items.flatMap((i) => i.meta?.collections ?? []))].sort(
+    (a, b) => a.localeCompare(b),
+  );
+}

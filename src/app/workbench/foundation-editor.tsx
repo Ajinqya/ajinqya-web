@@ -11,6 +11,13 @@ import {
   contrastChecks,
   buttonChecks,
   tabChecks,
+  lineTabChecks,
+  componentTabs,
+  selectChecks,
+  inputChecks,
+  tooltipChecks,
+  sliderChecks,
+  menuChecks,
   defaultCurve,
   families,
   typography,
@@ -23,7 +30,6 @@ import {
   scale,
   roleFor,
   roleIds,
-  type Changes,
   type Step,
   type Weight,
   type Leading,
@@ -31,11 +37,17 @@ import {
 } from "@/lib/workbench-foundations";
 import type { Theme } from "./appearance";
 import { Button } from "./button";
-import { TabsEditor } from "./tabs-design";
+import { LineTabsEditor, TabsEditor } from "./tabs-design";
+import { SelectEditor } from "./select-design";
+import { InputEditor } from "./input-design";
+import { MenuEditor } from "./menu-design";
+import { Slider } from "./controls";
+import { SliderEditor, TooltipEditor } from "./controls-design";
+import { SelectSettings, SingleSelect } from "./select";
 import { ButtonEditor } from "./button-design";
 import { SidebarEditor } from "./sidebar-design";
 import { ComposerEditor } from "./composer-design";
-import { Tabs } from "./tabs";
+import { ComponentTabs, Tabs } from "./tabs";
 import s from "./workspace.module.css";
 
 export function Problems({ items }: { items: string[] }) {
@@ -63,8 +75,22 @@ export function Decisions({
   const { changes, stage, issues, apply, dirty } = theme;
   const typography = section === "Typography";
   const components = section === "Components";
-  const [component, setComponent] = useState("Button");
+  const [component, setComponent] =
+    useState<(typeof componentTabs)[number]>("Button");
+  const [tabStyle, setTabStyle] = useState<"Segmented" | "Line">("Segmented");
+  const line = component === "Tabs" && tabStyle === "Line";
   function reset() {
+    if (components && component === "Menu")
+      return stage({ ...changes, menu: undefined });
+    if (components && component === "Tooltip")
+      return stage({ ...changes, tooltip: undefined });
+    if (components && component === "Slider")
+      return stage({ ...changes, slider: undefined });
+    if (components && component === "Input")
+      return stage({ ...changes, input: undefined });
+    if (components && line) return stage({ ...changes, lineTabs: undefined });
+    if (components && component === "Select")
+      return stage({ ...changes, select: undefined });
     if (components && component === "Tabs")
       return stage({ ...changes, tabs: undefined });
     if (components && component === "Button")
@@ -88,35 +114,61 @@ export function Decisions({
       stage({ ...changes, roles: undefined, raw: undefined, curve: undefined });
   }
   return (
-    <>
+    <SelectSettings.Provider value={theme.components}>
       <div className={s.systemBar}>
         <h1>{section}</h1>
         <Button size="sm" onClick={reset}>
           Reset{" "}
           {components
-            ? component.toLowerCase()
+            ? line
+              ? "line tabs"
+              : component.toLowerCase()
             : typography
               ? "type"
               : "colors"}
         </Button>
       </div>
       {components ? (
-        <Tabs
+        <ComponentTabs
           label="Component"
-          options={["Button", "Tabs", "Sidebar", "Composer"]}
+          edits={theme.components.lineTabs}
           value={component}
           change={setComponent}
         >
           {component === "Button" ? (
             <ButtonEditor theme={theme} />
           ) : component === "Tabs" ? (
-            <TabsEditor theme={theme} />
+            <>
+              <div className={s.buttonOptions}>
+                <Tabs
+                  label="Tab style"
+                  options={["Segmented", "Line"] as const}
+                  value={tabStyle}
+                  change={setTabStyle}
+                />
+              </div>
+              {line ? (
+                <LineTabsEditor theme={theme} />
+              ) : (
+                <TabsEditor theme={theme} />
+              )}
+            </>
+          ) : component === "Select" ? (
+            <SelectEditor theme={theme} />
+          ) : component === "Input" ? (
+            <InputEditor theme={theme} />
+          ) : component === "Tooltip" ? (
+            <TooltipEditor theme={theme} />
+          ) : component === "Slider" ? (
+            <SliderEditor theme={theme} />
+          ) : component === "Menu" ? (
+            <MenuEditor theme={theme} />
           ) : component === "Sidebar" ? (
             <SidebarEditor theme={theme} />
           ) : (
             <ComposerEditor theme={theme} />
           )}
-        </Tabs>
+        </ComponentTabs>
       ) : typography ? (
         <Typography theme={theme} />
       ) : (
@@ -142,7 +194,7 @@ export function Decisions({
           </Button>
         </div>
       </div>
-    </>
+    </SelectSettings.Provider>
   );
 }
 
@@ -172,17 +224,12 @@ function Typography({ theme }: { theme: Theme }) {
           value={tab}
           change={setTab}
         />
-        <select
-          aria-label="Typeface"
+        <SingleSelect
+          label="Typeface"
           value={changes.family ?? "Overused Grotesk"}
-          onChange={(e) =>
-            stage({ ...changes, family: e.target.value as Changes["family"] })
-          }
-        >
-          {Object.keys(families).map((f) => (
-            <option key={f}>{f}</option>
-          ))}
-        </select>
+          options={Object.keys(families) as (keyof typeof families)[]}
+          change={(family) => stage({ ...changes, family })}
+        />
       </div>
       {changes.type && Object.keys(changes.type).length > 0 && (
         <div className={s.setting}>
@@ -235,9 +282,8 @@ function Typography({ theme }: { theme: Theme }) {
                 <div>
                   <label className={s.slider}>
                     Size
-                    <input
+                    <Slider
                       aria-label={"text-" + id + " size"}
-                      type="range"
                       min={minTextSize(id)}
                       max={index < 4 ? 20 : 48}
                       step={0.5}
@@ -254,27 +300,23 @@ function Typography({ theme }: { theme: Theme }) {
                     <output>{size}px</output>
                   </label>
                   <div className={s.defaults}>
-                    <label>
+                    <div>
                       Line height
-                      <select
-                        aria-label={"text-" + id + " line height"}
+                      <SingleSelect
+                        label={"text-" + id + " line height"}
                         value={line}
-                        onChange={(e) =>
+                        options={lineIds}
+                        format={(key) => key + " · " + type.leading[key]}
+                        change={(key) =>
                           update({
                             line: {
                               ...edits?.line,
-                              [id]: e.target.value as Leading,
+                              [id]: key,
                             },
                           })
                         }
-                      >
-                        {lineIds.map((key) => (
-                          <option key={key} value={key}>
-                            {key} · {type.leading[key]}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                      />
+                    </div>
                     <Button
                       size="sm"
                       disabled={size === scale[id][0] && line === scale[id][1]}
@@ -289,19 +331,16 @@ function Typography({ theme }: { theme: Theme }) {
           );
         })}
       {tab !== "Scale" && (
-        <label className={s.setting}>
+        <div className={s.setting}>
           Preview size
-          <select
+          <SingleSelect
+            label="Preview size"
             value={preview}
-            onChange={(e) => setCurrent(e.target.value as Step)}
-          >
-            {steps.map((id) => (
-              <option key={id} value={id}>
-                text-{id} · {type.size(id)}px
-              </option>
-            ))}
-          </select>
-        </label>
+            options={steps}
+            format={(id) => "text-" + id + " · " + type.size(id) + "px"}
+            change={setCurrent}
+          />
+        </div>
       )}
       {tab === "Weight" &&
         weightIds.map((id) => (
@@ -310,8 +349,7 @@ function Typography({ theme }: { theme: Theme }) {
             <span style={{ ...sample, fontWeight: type.weights[id] }}>
               {scale[preview][2]}
             </span>
-            <input
-              type="range"
+            <Slider
               aria-label={"weight-" + id}
               min={300}
               max={900}
@@ -335,8 +373,7 @@ function Typography({ theme }: { theme: Theme }) {
               <br />
               space and rhythm.
             </span>
-            <input
-              type="range"
+            <Slider
               aria-label={"leading-" + id}
               min={1}
               max={2}
@@ -403,9 +440,8 @@ function Raw({ theme }: { theme: Theme }) {
             {family === "grey" && (
               <label className={s.slider}>
                 Ramp contrast
-                <input
+                <Slider
                   aria-label="Ramp contrast"
-                  type="range"
                   min={-40}
                   max={40}
                   value={changes.curve ?? defaultCurve}
@@ -467,8 +503,9 @@ function StopEditor({ theme, id }: { theme: Theme; id: string }) {
           {["Lightness", "Chroma", "Hue"].map((label, i) => (
             <label key={label} className={s.slider}>
               {label}
-              <input
-                type="range"
+              <Slider
+                aria-label={label}
+                hue={i === 2}
                 min={0}
                 max={[1, 0.4, 360][i]}
                 step={i === 2 ? 1 : 0.001}
@@ -511,6 +548,12 @@ function Semantics({ theme }: { theme: Theme }) {
     })),
     ...buttonChecks(pair[mode], changes),
     ...tabChecks(pair[mode], changes).filter((c) => c.min >= 3),
+    ...lineTabChecks(pair[mode], changes),
+    ...selectChecks(pair[mode], changes),
+    ...inputChecks(pair[mode], changes),
+    ...tooltipChecks(pair[mode], changes),
+    ...sliderChecks(pair[mode], changes),
+    ...menuChecks(pair[mode], changes),
     ...sidebarChecks(pair[mode], changes).filter((c) => c.min >= 3),
     ...composerChecks(pair[mode], changes).filter((c) => c.min >= 3),
   ]);
@@ -538,7 +581,7 @@ function Semantics({ theme }: { theme: Theme }) {
                 <small>{consumers.join(", ") || "Unused"}</small>
               </div>
               {modes.map((mode, i) => (
-                <label key={mode}>
+                <div key={mode} className={s.modeChoice}>
                   <small>
                     {mode}
                     {scores[i].some((check) => check.role === role) && (
@@ -555,23 +598,20 @@ function Semantics({ theme }: { theme: Theme }) {
                     )}
                   </small>
                   <span style={{ background: pair.palette[refs[i]] }} />
-                  <select
+                  <SingleSelect
                     value={refs[i]}
-                    aria-label={role + " " + mode}
-                    onChange={(e) => {
+                    label={role + " " + mode}
+                    options={primitiveChoices(role)}
+                    change={(value) => {
                       const next: [string, string] = [...refs];
-                      next[i] = e.target.value;
+                      next[i] = value;
                       stage({
                         ...changes,
                         roles: { ...changes.roles, [role]: next },
                       });
                     }}
-                  >
-                    {primitiveChoices(role).map((p) => (
-                      <option key={p}>{p}</option>
-                    ))}
-                  </select>
-                </label>
+                  />
+                </div>
               ))}
             </div>
           );

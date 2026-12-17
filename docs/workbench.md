@@ -1,5 +1,7 @@
 # Private Workbench
 
+See the [Workbench plan](roadmap.md#workbench-plan) for current priorities.
+
 Development without credentials stores entries in this browser on this origin only. No login, encryption, backup or automatic migration. Use test content. Production disables that fallback. Never store credentials or identity documents here.
 
 ## Connect
@@ -15,7 +17,17 @@ Development without credentials stores entries in this browser on this origin on
 
 Run [workbench-media.sql](workbench-media.sql) once after the owner function and entries table exist. This adds a metadata column and an owner-only private file bucket (20 MB per file). Check that no broader storage policies apply. Existing entries default to Personal. Clueso and Personal are organizing filters in one account, not separate security boundaries. Do not upload employer data without authorization.
 
-The original inbox kind is displayed as Captures. Queue and attention are independent flags. Drafts are explicitly saved notes. Unsaved text recovery uses session storage in the current tab, not cloud storage, and excludes pending attachments. Reload to fetch changes from other devices.
+Home shows Today (flagged entries), Continue (recent unflagged entries outside the queue) and Up next (queued entries). The same composer stays pinned below Home, Stream and Library. Brief confirmations and errors appear above it without shifting the content. Library shows recently updated entries with a single filter for drafts, links, files (including images), attention or queue. Search opens over any view with Cmd/Ctrl+K and searches text, filenames and collection names across both workspaces.
+
+Stream is a conversation with yourself. Sent messages appear oldest first, grouped by local day and by pauses of five minutes or more. Changing workspace or replying starts a new group. Replies store the original entry ID, not a copy of its text. A quote jumps back to the original when available.
+
+In Stream, Enter sends a quick message and Shift+Enter adds a line. Formatting and editing keep Enter for paragraphs. Cmd/Ctrl+Enter submits in either mode. Save draft keeps unfinished messages in Library until sent.
+
+Create a collection with its first saved entry. Membership lives on each entry, so an entry can have several collections and empty collections disappear. On phones and in the collapsed sidebar, open collections from the Library menu. No additional table is needed.
+
+Queue and attention are independent flags. Unsaved text recovery uses session storage in the current tab, not cloud storage, and excludes pending attachments. Reload to fetch changes from other devices.
+
+Dictation uses browser speech recognition when available. The browser may process speech remotely. Workbench inserts text for review without attaching audio or sending the entry. Use keyboard dictation if the browser does not support speech recognition. Existing audio attachments remain playable.
 
 The development-only /workbench/demo route uses fictional activity and temporary files. It has no live mail, Discord, Linear or AI integration.
 
@@ -25,7 +37,7 @@ Design System (/workbench#design-system) owns theme creation, editing, duplicati
 
 Settings (/workbench#appearance) only selects a theme. A new theme starts from the active one. Editing previews changes in Design System; saving an active theme updates its consumers.
 
-Typography, Semantics and Components share one staged change set. Apply saves the overrides on this browser origin under workbench:foundations:v1. Discard restores the last applied values. Changes affect the signed-in workspace and demo, not public pages. Icons remains a reference. Drag the development inspector by its header, resize from edges or corners, or double-click the header to reset it.
+Typography, Semantics and Components share one staged change set. Apply saves the overrides on this browser origin under `workbench:foundations:v2`. Discard restores the last applied values. Changes affect the signed-in workspace and demo, not public pages. Icons remains a reference. Drag the development inspector by its header, resize from edges or corners, or double-click the header to reset it.
 
 Start in Components to compare sidebar states in both modes and change which shared roles it uses. In Semantics, Roles shows consumers and mode bindings. Primitives groups colors by family. Select a swatch to edit a solid stop or inspect an opacity step. Reset stop returns an edited color to the generated ramp.
 
@@ -35,4 +47,4 @@ Themes and the active ID live in workbench:themes on this browser origin. Until 
 
 ## Scope
 
-Inbox and Notes share entries. Moving an entry changes its kind, not its ID. Search filters the loaded entries on this device. Saving is explicit. No public publishing path reads this data.
+One entry can grow from a quick thought into a formatted note without changing its ID. Existing inbox and note kinds are retained for storage compatibility. Search filters the loaded entries on this device. Saving is explicit. No public publishing path reads this data.

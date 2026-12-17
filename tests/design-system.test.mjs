@@ -125,6 +125,240 @@ test("Old per-component heights retire without losing local geometry", () => {
   assert.deepEqual(wb.controlSizes.map(size => wb.controlHeight(saved,size)),[24,28,32]);
 });
 
+test("Select shares control heights and saves independent geometry and menu decisions", () => {
+  const select = {
+    size: "md", variant: "outline", sizes: {md: {...wb.buttonDefaults.md, radius: 5}},
+    menu: {offset: 6, duration: 0}, icons: {Personal: null, Clueso: "monitor"},
+    roles: {active: "text-strong"},
+  };
+  const other = {tabs: {gap: 3}, heights: {md: 29}};
+  const read = patch => wb.readChanges(JSON.stringify({...other, select: {...select, ...patch}}));
+  assert.deepEqual(read({}), {...other, select});
+  assert.equal(wb.selectRecipe(read({})).height, 29);
+  assert.equal(wb.selectRecipe(read({})).radius, 5);
+  assert.equal(wb.selectRecipe(read({}), "sm").radius, wb.buttonDefaults.sm.radius);
+  assert.equal(wb.selectRecipe(read({})).menu.duration, 0);
+  assert.ok(wb.usages("text-strong", read({})).includes("Select / Selected label"));
+  for (const invalid of [{variant:"solid"}, {size:"xl"}, {menu:{inset:99}}, {roles:{label:"bg-neutral"}},
+    {sizes:{lg:null}}, {icons:{All:"home"}}, {sizes:{md:{...wb.buttonDefaults.md, gap:33}}}]) {
+    assert.deepEqual(read(invalid), other);
+  }
+  const oversized = read({sizes:{sm:{...wb.buttonDefaults.sm, icon:24}}});
+  assert.ok(wb.controlSizeIssues(oversized).some(issue => issue.includes("Select sm")));
+});
+
+test("Select uses the applied outline and separates trigger and option spacing", () => {
+  const recipe = wb.selectRecipe({});
+  assert.equal(recipe.variant, "outline");
+  assert.equal(recipe.height, 32);
+  assert.equal(recipe.menu.radius, 0);
+  assert.equal(wb.selectRole("border", {}), "border-subtle");
+  const read = triggerGap => wb.readChanges(JSON.stringify({select:{sizes:{lg:{...wb.buttonDefaults.lg, gap:6, triggerGap}}},curve:22}));
+  assert.equal(wb.selectRecipe(read(undefined)).triggerGap, 6);
+  assert.equal(wb.selectRecipe(read(0)).triggerGap, 0);
+  assert.equal(wb.selectRecipe(read(20)).gap, 6);
+  assert.deepEqual(read(33), {curve:22});
+});
+
+test("Input defaults match the applied square Workbench fields", () => {
+  assert.equal(wb.inputRecipe({}).height,32);
+  assert.equal(wb.inputRole("value",{}),"text-strong");
+  assert.deepEqual(wb.controlSizes.map(size=>{
+    const r=wb.inputGeometry(size);
+    return [r.padding,r.icon,r.gap,r.radius,r.text.size,r.text.weight,r.text.line];
+  }),[
+    [6,12,6,0,"xs","regular","tight"],
+    [8,14,8,0,"sm","regular","tight"],
+    [8,16,8,0,"md","regular","tight"],
+  ]);
+});
+
+test("Tooltip and Slider start from the applied square presets", () => {
+  assert.deepEqual(wb.tooltipDefaults,{
+    variant:"Inverted",text:{size:"xs",weight:"medium",line:"normal"},
+    padding:8,vertical:5,radius:0,offset:8,delay:300,duration:120,
+  });
+  assert.deepEqual(wb.sliderDefaults,{track:2,thumb:14,radius:0,growth:0,duration:150});
+  assert.deepEqual(wb.sliderPartIds.map(id=>wb.sliderRole(id,{})),["border-normal","text-strong","text-strong"]);
+});
+
+test("Menu starts with the reviewed Workbench preset without saved edits", () => {
+  const menu = wb.menuRecipe({});
+  assert.equal(wb.defaultMenuSize, "md");
+  assert.equal(menu.height, 28);
+  assert.equal(menu.icons, true);
+  assert.deepEqual(menu.surface, { inset: 4, radius: 0, offset: 4, duration: 150 });
+  assert.deepEqual(wb.controlSizes.map(size => {
+    const r = wb.menuRecipe({}, size);
+    return [r.height, r.padding, r.radius, r.icon, r.gap, r.text.size, r.text.weight, r.text.line];
+  }), [
+    [24, 6, 0, 12, 6, "xs", "regular", "tight"],
+    [28, 8, 0, 14, 8, "sm", "regular", "tight"],
+    [32, 8, 0, 16, 8, "md", "regular", "tight"],
+  ]);
+  assert.deepEqual(Object.fromEntries(wb.menuPartIds.map(id => [id, wb.menuRole(id, {})])), {
+    fill: "bg-neutral-subtle", border: "border-subtle", item: "text-normal",
+    icon: "text-subtle", divider: "border-subtle",
+  });
+});
+
+test("Menu inherits the Select popup until overridden without changing Select", () => {
+  const select={menu:{radius:6,duration:200},roles:{item:"text-strong",border:"border-normal"}};
+  const menu={size:"sm",surface:{radius:0},roles:{item:"text-normal"},icons:false,
+    sizes:{sm:{...wb.inputGeometry("sm"),icon:24}}};
+  const read=patch=>wb.readChanges(JSON.stringify({select,menu:{...menu,...patch}}));
+  assert.deepEqual(read({}),{select,menu});
+  assert.equal(wb.menuRecipe(read({})).height,24);
+  assert.equal(wb.menuRecipe(read({})).surface.duration,200);
+  assert.equal(wb.menuRecipe(read({})).surface.radius,0);
+  assert.equal(wb.selectRecipe(read({})).menu.radius,6);
+  assert.equal(wb.menuRole("divider",read({})),"border-normal");
+  assert.equal(wb.menuRole("item",{select}),"text-strong");
+  assert.ok(wb.usages("text-normal",read({})).includes("Menu / Label"));
+  assert.deepEqual(wb.controlSizeIssues(read({})),[]);
+  assert.ok(wb.controlSizeIssues(read({icons:true})).some(s=>s.includes("Menu sm")));
+  for(const patch of [{size:"xl"},{surface:{offset:60}},{roles:{item:"border-normal"}},{icons:0},{sizes:{sm:null}}])
+    assert.deepEqual(read(patch),{select});
+});
+
+test("Menu checks text and icons against the actual background and overlays", () => {
+  const changes={menu:{roles:{fill:"bg-neutral-subtle"}}};
+  const pair=resolve(changes);
+  for(const mode of wb.modes){
+    const colors=pair[mode];
+    const checks=wb.menuChecks(colors,changes);
+    assert.equal(checks.filter(c=>c.min===4.5).length,3);
+    assert.ok(checks.every(c=>c.score>=c.min));
+    const broken=wb.menuChecks({...colors,"--text-normal":colors["--bg-neutral-subtle"]},changes);
+    assert.ok(broken.some(c=>c.name==="Label / pressed" && c.score<c.min));
+  }
+});
+
+test("Tooltip and Slider settings validate independently and preserve neighboring edits", () => {
+  const input = {size:"md"};
+  const tooltip = {variant:"Neutral", delay:0, duration:0, text:{size:"sm",weight:"regular",line:"tight"}};
+  const slider = {thumb:16, track:6, growth:0, roles:{handle:"text-normal"}};
+  const read = changes=>wb.readChanges(JSON.stringify({input,tooltip,slider,...changes}));
+  assert.deepEqual(read({}),{input,tooltip,slider});
+  assert.equal(wb.tooltipRecipe(read({})).delay,0);
+  assert.equal(wb.tooltipRecipe(read({})).ink,"text-strong");
+  assert.ok(wb.usages("text-normal",read({})).includes("Slider / Thumb"));
+  assert.ok(wb.usages("text-strong",read({})).includes("Tooltip / Text"));
+  for(const entry of [null,[],{delay:-1},{variant:"Light"},{text:null},{padding:17},{duration:7}])
+    assert.deepEqual(read({tooltip:entry}),{input,slider});
+  for(const entry of [null,[],{thumb:30},{track:0},{roles:{rail:"text-strong"}},{roles:{bad:"text-normal"}}])
+    assert.deepEqual(read({slider:entry}),{input,tooltip});
+});
+
+test("Tooltip text and slider parts check actual semantic pairs in both modes", () => {
+  for(const variant of ["Inverted","Neutral"]){
+    const changes={tooltip:{variant}};
+    const pair=resolve(changes);
+    const {ink,fill}=wb.tooltipRecipe(changes);
+    for(const mode of wb.modes){
+      const colors=pair[mode];
+      assert.ok(wb.tooltipChecks(colors,changes)[0].score>=4.5);
+      assert.equal(wb.tooltipChecks({...colors,["--"+ink]:colors["--"+fill]},changes)[0].score,1);
+      assert.ok(wb.sliderChecks(colors,changes).every(c=>c.score>=3));
+      const broken={...colors,"--border-normal":colors["--text-strong"]};
+      assert.ok(wb.sliderChecks(broken,changes).every(c=>c.score<3));
+    }
+  }
+});
+
+test("Input saves geometry by size and drops invalid edits without losing other controls", () => {
+  const md = {...wb.inputGeometry("md"), radius:4, icon:17, gap:8};
+  const input = {size:"md", sizes:{md}, variant:"soft", duration:0, roles:{value:"text-strong"}};
+  const other = {heights:{md:29}, select:{size:"sm"}};
+  const read = patch => wb.readChanges(JSON.stringify({...other,input:{...input,...patch}}));
+  assert.deepEqual(read({}), {...other,input});
+  const r = wb.inputRecipe(read({}));
+  assert.equal(r.height,29);
+  assert.equal(r.radius,4);
+  assert.equal(r.duration,0);
+  assert.equal(wb.inputRecipe(read({}),"sm").radius,0);
+  assert.ok(wb.usages("text-strong",read({})).includes("Input / Value"));
+  for (const patch of [{variant:"ghost"},{size:"xl"},{duration:-1},{roles:{value:"border-subtle"}},
+    {sizes:{md:{...md,radius:42}}},{sizes:{md:null}}])
+    assert.deepEqual(read(patch),other);
+  const large = read({sizes:{sm:{...md,icon:24}}});
+  assert.ok(wb.controlSizeIssues(large).some(issue=>issue.includes("Input sm")));
+});
+
+test("Input checks value, placeholder, icons and focus across variants", () => {
+  for (const variant of wb.inputVariants) {
+    const changes = {input:{variant}};
+    const pair = resolve(changes);
+    for (const mode of wb.modes) {
+      const colors = pair[mode];
+      const checks = wb.inputChecks(colors,changes);
+      assert.equal(checks.filter(c=>c.min===4.5).length,6);
+      assert.ok(checks.every(c=>c.score>=c.min));
+      const fill = variant==="soft" ? colors["--bg-neutral-normal"] : colors["--canvas"];
+      const broken = wb.inputChecks({...colors,"--text-subtle":fill},changes);
+      assert.ok(broken.some(c=>c.name==="Placeholder / rest" && c.score<c.min));
+    }
+  }
+});
+
+test("Line tabs retain applied presets and keep icon and underline spacing independent", () => {
+  assert.equal(wb.lineTabDefaults.size,"sm");
+  assert.deepEqual(wb.controlSizes.map(size => {
+    const r = wb.lineTabRecipe({}, size);
+    return [r.height, r.padding, r.gap, r.text.size, r.text.weight, r.thickness, r.lineGap];
+  }), [
+    [24,6,12,"xs","medium",1,2],
+    [28,8,8,"sm","medium",1,2],
+    [32,6,10,"sm","medium",1,2],
+  ]);
+  const tabs = {layout:"Label"};
+  const lg = {padding:6, gap:10, text:wb.tabDefaults.text, icon:18, iconGap:3, lineGap:2};
+  const saved = {layout:"Trailing", icons:{Composer:"Drafts", Tabs:null}, sizes:{lg}};
+  const read = patch => wb.readChanges(JSON.stringify({tabs,lineTabs:{...saved,...patch}}));
+  assert.deepEqual(read({}), {tabs,lineTabs:saved});
+  assert.equal(wb.lineTabRecipe(read({})).lineGap, 2);
+  assert.equal(wb.lineTabRecipe(read({}),"sm").lineGap, 2);
+  assert.deepEqual(wb.controlSizeIssues(read({})), []);
+  const tooTall = read({sizes:{lg:{...lg,icon:24,lineGap:6}}});
+  assert.ok(wb.controlSizeIssues(tooTall).some(issue=>issue.includes("Line tabs lg")));
+  for (const invalid of [{layout:"Above"}, {icons:{Other:"Drafts"}}, {icons:{Tabs:4}},
+    ...[{icon:25},{iconGap:13},{lineGap:-1}].map(patch=>({sizes:{lg:{...lg,...patch}}}))])
+    assert.deepEqual(read(invalid), {tabs});
+});
+
+test("Line tab geometry and bindings persist independently of segmented tabs", () => {
+  const tabs = {gap: 3};
+  const lineTabs = {size:"lg", thickness:1, duration:0, roles:{indicator:"text-strong"},
+    sizes:{lg:{gap:24,padding:0,text:wb.tabDefaults.text}}};
+  const read = patch => wb.readChanges(JSON.stringify({tabs,lineTabs:{...lineTabs,...patch}}));
+  assert.deepEqual(read({}), {tabs,lineTabs});
+  assert.equal(wb.lineTabRecipe(read({})).height, 32);
+  assert.equal(wb.lineTabRecipe(read({})).gap, 24);
+  assert.equal(wb.tabRecipe(read({})).gap, 3);
+  assert.equal(wb.lineTabRole("indicator",read({})), "text-strong");
+  for (const patch of [{thickness:0},{roles:{indicator:"bg-neutral"}},{sizes:{md:null}},{duration:-1}])
+    assert.deepEqual(read(patch), {tabs});
+  const pair = resolve(read({}));
+  for (const mode of wb.modes) {
+    const checks = wb.lineTabChecks(pair[mode],read({}));
+    assert.ok(checks.every(c=>c.score>=c.min));
+    assert.equal(checks.filter(c=>c.role==="text-strong" && c.min===3).length,3);
+  }
+});
+
+test("Select checks trigger and menu labels against rest and overlay colors", () => {
+  const pair = resolve({});
+  for (const mode of wb.modes) {
+    const colors = pair[mode];
+    const checks = wb.selectChecks(colors, {});
+    assert.equal(checks.filter(check => check.min === 4.5).length, 12);
+    assert.ok(checks.every(c => c.score >= c.min));
+    const broken = wb.selectChecks({...colors, "--text-strong":colors["--bg-neutral-strong"]},
+      {select:{roles:{active:"text-strong"}}});
+    assert.ok(broken.some(c => c.name === "Selected / rest" && c.score < c.min));
+  }
+});
+
 test("Workbench tabs preserve valid design decisions and reject invalid edits in isolation", () => {
   const tabs = { inset: 4, duration: 0, text: wb.tabDefaults.text, roles: { selection: "bg-neutral-strong" } };
   const read = value => wb.readChanges(JSON.stringify({ tabs: value, curve: 20 }));

@@ -43,7 +43,33 @@ export default function Demo() {
       attention: group === "attention",
       queued: group === "queue",
       source,
+      collections:
+        i === 3 || i === 6 || i === 7
+          ? ["Design inspiration"]
+          : i === 5
+            ? ["Product ideas"]
+            : [],
     },
   }));
+  const thoughts = [
+    "What if the strings on the guitar actually played?",
+    "Start with one string. Get the sound and the vibration right first.",
+    "Maybe the whole homepage could work like this. A few things I love, each with something you can do.",
+    "Try it on the phone too. I want to strum it with my thumb.",
+  ];
+  const sessionEnd = Date.parse("2026-12-17T10:00Z");
+  thoughts.forEach((body, i) => {
+    initial.push({
+      id: "thought-" + i,
+      body,
+      kind: "inbox",
+      updated: new Date(sessionEnd - [26, 25, 12, 2][i] * 60000).toISOString(),
+      revision: 1,
+      meta: {
+        replyTo: i === 3 ? "thought-0" : undefined,
+        collections: ["Product ideas"],
+      },
+    });
+  });
   return <Desk initial={initial} demo />;
 }

@@ -1,5 +1,18 @@
 # Roadmap
 
+## Workbench plan
+
+This is the working sequence, not a release schedule. Update this list as priorities change. Keep component behavior in the [design system](design-system.md) and setup in [Private Workbench](workbench.md).
+
+1. **Foundations (first pass complete).** Button, Tabs, Select, Input, Tooltip, Slider and Menu have reviewed defaults. Extend the icon set alongside each control.
+2. **Consistency (now).** Try Home, the shared composer and Stream in daily use. Check dictation and attachments on real devices, develop a draft and reply to an older thought. See whether quoted replies are enough before adding threads.
+3. **Daily use.** Refine capture, rich notes, drafts and attachments. Sync design decisions across devices. Today they stay in the browser.
+4. **Retrieval.** Find saved material with search, filters, collections and quick commands.
+5. **Intelligence.** Explore AI-assisted retrieval with personal context, then email and Discord integrations.
+6. **Publishing.** Choose private work to share on ajinqya.com. Keep everything private by default.
+
+## Earlier planning
+
 See [current status](context.md) and the [November build proposal](build-plan.md). The original phases below are historical planning notes.
 
 The roadmap should help protect sequence. Workbench should become a serious product through clear decisions, not through premature scaffolding.

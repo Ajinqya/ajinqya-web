@@ -7,6 +7,9 @@ import {
   Cancel01Icon,
 } from "@hugeicons/core-free-icons";
 import { download, type Attachment } from "./store";
+import { Tooltip } from "./controls";
+import { Button } from "./button";
+import { speechSnapshot } from "./entry-views";
 import s from "./workspace.module.css";
 
 export function Preview({
@@ -49,84 +52,145 @@ export function Preview({
         {file.name}
         {failed ? " · Unavailable" : ""}
       </a>
-      {remove && <button
-        type="button"
-        title="Remove attachment"
-        aria-label="Remove attachment"
-        onClick={remove}
-      >
-        <HugeiconsIcon icon={Cancel01Icon} size={16} />
-      </button>}
+      {remove && (
+        <Tooltip label="Remove attachment">
+          <button type="button" aria-label="Remove attachment" onClick={remove}>
+            <HugeiconsIcon icon={Cancel01Icon} size={16} />
+          </button>
+        </Tooltip>
+      )}
     </div>
   );
 }
+
+// Browser speech recognition can be prefixed and isn't available everywhere.
+type Recognition = {
+  lang: string;
+  interimResults: boolean;
+  start(): void;
+  stop(): void;
+  abort(): void;
+  onresult: (event: SpeechRecognitionEvent) => void;
+  onerror: (event: SpeechRecognitionErrorEvent) => void;
+  onend: () => void;
+};
 
 export function Media({
   add,
   active,
   setActive,
   error,
+  insert,
+  preview,
 }: {
   add: (files: File[]) => void;
   active: boolean;
   setActive: (value: boolean) => void;
   error: (message: string) => void;
+  insert: (text: string) => void;
+  preview: (text: string) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
-  const recorder = useRef<MediaRecorder | null>(null);
-  const mounted = useRef(false);
+  const current = useRef<Recognition | null>(null);
+  const informed = useRef(false);
+  const stopping = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
-    mounted.current = true;
     return () => {
-      mounted.current = false;
-      recorder.current?.stream.getTracks().forEach((t) => t.stop());
+      const session = current.current;
+      current.current = null;
+      if (stopping.current) clearTimeout(stopping.current);
+      session?.abort();
     };
   }, []);
-  async function toggle() {
-    if (active) {
-      recorder.current?.stop();
+
+  function toggle() {
+    if (current.current) {
+      if (stopping.current) return;
+      const session = current.current;
+      // Some engines never deliver an end event after a manual stop.
+      stopping.current = setTimeout(() => {
+        session.onend();
+        session.abort();
+      }, 2500);
+      try {
+        session.stop();
+      } catch {
+        session.onend();
+        session.abort();
+      }
       return;
     }
-    setActive(true);
-    let stream: MediaStream | undefined;
+    const fallback =
+      /Mac/.test(navigator.platform) && !navigator.maxTouchPoints
+        ? "Try Edit > Start Dictation on your Mac."
+        : "Try your keyboard’s microphone.";
+    const browser = window as Window & {
+      SpeechRecognition?: new () => Recognition;
+      webkitSpeechRecognition?: new () => Recognition;
+    };
+    const Speech = browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
+    if (!Speech) {
+      error("This browser doesn’t support speech input. " + fallback);
+      return;
+    }
+    if (
+      !informed.current &&
+      !confirm(
+        "Your browser may send audio to its speech service. Workbench keeps only the text. Start dictation?",
+      )
+    )
+      return;
+    informed.current = true;
+    preview("");
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (!mounted.current) {
-        stream.getTracks().forEach((t) => t.stop());
-        return;
-      }
-      const mic = new MediaRecorder(stream);
-      recorder.current = mic;
-      const chunks: Blob[] = [];
-      mic.ondataavailable = (e) => chunks.push(e.data);
-      mic.onstop = () => {
-        mic.stream.getTracks().forEach((t) => t.stop());
-        if (!mounted.current) return;
-        const ext = mic.mimeType.includes("mp4")
-          ? "m4a"
-          : mic.mimeType.includes("ogg")
-            ? "ogg"
-            : "webm";
-        const file = new File(
-          chunks,
-          "Voice " +
-            new Date().toLocaleTimeString().replaceAll(":", "-") +
-            "." +
-            ext,
-          { type: mic.mimeType.split(";")[0] },
-        );
-        if (file.size) add([file]);
-        else error("Recording was empty.");
-        recorder.current = null;
+      const session = new Speech();
+      current.current = session;
+      session.lang = navigator.language || "en-IN";
+      session.interimResults = true;
+      let text = "";
+      function finish(message?: string) {
+        if (current.current !== session) return;
+        if (stopping.current) clearTimeout(stopping.current);
+        stopping.current = null;
+        current.current = null;
         setActive(false);
+        preview("");
+        if (text) insert(text);
+        if (message) error(message);
+        else if (!text) error("No speech detected. " + fallback);
+      }
+      session.onresult = (event) => {
+        if (current.current !== session) return;
+        const snapshot = speechSnapshot(event.results);
+        if (snapshot) text = snapshot;
+        preview(text.slice(-120));
+        if (
+          event.results.length &&
+          Array.from(event.results).every((r) => r.isFinal)
+        )
+          finish();
       };
-      mic.start();
+      session.onerror = (event) => {
+        if (current.current !== session) return;
+        if (event.error === "not-allowed")
+          finish(
+            "Microphone access denied. Check browser and system permissions.",
+          );
+        else if (event.error === "audio-capture")
+          finish("No microphone available. Check your input device.");
+        else if (event.error === "no-speech" || stopping.current) finish();
+        else finish("Browser speech service unavailable. " + fallback);
+      };
+      session.onend = () => finish();
+      setActive(true);
+      session.start();
     } catch {
-      stream?.getTracks().forEach((t) => t.stop());
+      current.current = null;
       setActive(false);
-      error("Microphone unavailable. Check browser permissions.");
+      error("Dictation couldn’t start. " + fallback);
     }
   }
+  const label = active ? "Stop dictation" : "Dictate";
   return (
     <>
       <input
@@ -139,24 +203,25 @@ export function Media({
           e.target.value = "";
         }}
       />
-      <button
-        type="button"
-        title="Attach files or images"
-        aria-label="Attach files or images"
-        onClick={() => input.current?.click()}
-      >
-        <HugeiconsIcon icon={Attachment01Icon} size={18} />
-      </button>
-      <button
-        type="button"
-        title={active ? "Stop recording" : "Record voice"}
-        aria-label={active ? "Stop recording" : "Record voice"}
-        aria-pressed={active}
-        onClick={toggle}
-      >
-        <HugeiconsIcon icon={active ? StopIcon : Mic01Icon} size={18} />
-        {active ? " Stop" : ""}
-      </button>
+      <Tooltip label="Attach files or images">
+        <Button
+          size="md"
+          variant="outline"
+          aria-label="Attach files or images"
+          onClick={() => input.current?.click()}
+          leading={<HugeiconsIcon icon={Attachment01Icon} />}
+        />
+      </Tooltip>
+      <Tooltip label={label}>
+        <Button
+          size="md"
+          variant="outline"
+          aria-label={label}
+          aria-pressed={active}
+          onClick={toggle}
+          leading={<HugeiconsIcon icon={active ? StopIcon : Mic01Icon} />}
+        />
+      </Tooltip>
     </>
   );
 }

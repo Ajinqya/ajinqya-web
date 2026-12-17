@@ -14,6 +14,9 @@ export const cloud =
 export const local = process.env.NODE_ENV === "development" && !url && !key;
 export type Attachment = { path: string; name: string; type: string };
 export type EntryMeta = {
+  replyTo?: string;
+  created?: string;
+  collections?: string[];
   work?: boolean;
   attention?: boolean;
   queued?: boolean;
@@ -114,6 +117,8 @@ export async function changeEntry(next: Entry, remove = false) {
       meta?.doc ||
       meta?.files?.length ||
       meta?.draft ||
+      meta?.replyTo ||
+      meta?.collections?.length ||
       meta?.work ||
       meta?.attention ||
       meta?.queued

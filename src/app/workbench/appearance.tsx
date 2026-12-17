@@ -1,5 +1,6 @@
 import {
   useMemo,
+  type ReactNode,
   useState,
   useSyncExternalStore,
   type CSSProperties,
@@ -13,6 +14,7 @@ import {
 import { starterPalettes } from "@/lib/brand";
 import { resolveColors, starterSystem } from "@/lib/design-system";
 import { Tabs } from "./tabs";
+import { Slider } from "./controls";
 import s from "./workspace.module.css";
 
 import {
@@ -243,8 +245,8 @@ export function AppearanceControls({ theme }: { theme: Theme }) {
     return (
       <label className={s.slider}>
         {label}
-        <input
-          type="range"
+        <Slider
+          hue={name === "hue"}
           aria-label={label}
           max={name === "hue" ? 360 : 100}
           value={a[name]}
@@ -317,9 +319,11 @@ export function AppearanceControls({ theme }: { theme: Theme }) {
 export function ThemeList({
   theme,
   edit,
+  actions,
 }: {
   theme: Theme;
   edit?: (item: SavedTheme) => void;
+  actions?: (item: SavedTheme) => ReactNode;
 }) {
   return (
     <div className={s.themeList}>
@@ -327,29 +331,31 @@ export function ThemeList({
         const colors = theme.colors(item);
         const selected = item.id === theme.active.id;
         return (
-          <button
-            key={item.id}
-            aria-pressed={edit ? undefined : selected}
-            onClick={() =>
-              edit
-                ? edit(item)
-                : theme.save({ themes: theme.themes, active: item.id })
-            }
-          >
-            <span className={s.sample} aria-hidden="true">
-              {[
-                colors["--canvas"],
-                colors["--bg-neutral-strong"],
-                colors["--dim"],
-                colors["--bg-brand-strong"],
-              ].map((color, i) => (
-                <span key={i} style={{ background: color }} />
-              ))}
-            </span>
-            <span>{item.name}</span>
-            <small>{item.value.mode}</small>
-            {selected && <span className={s.current}>Active</span>}
-          </button>
+          <div className={s.themeRow} key={item.id}>
+            <button
+              aria-pressed={edit ? undefined : selected}
+              onClick={() =>
+                edit
+                  ? edit(item)
+                  : theme.save({ themes: theme.themes, active: item.id })
+              }
+            >
+              <span className={s.sample} aria-hidden="true">
+                {[
+                  colors["--canvas"],
+                  colors["--bg-neutral-strong"],
+                  colors["--dim"],
+                  colors["--bg-brand-strong"],
+                ].map((color, i) => (
+                  <span key={i} style={{ background: color }} />
+                ))}
+              </span>
+              <span>{item.name}</span>
+              <small>{item.value.mode}</small>
+              {selected && <span className={s.current}>Active</span>}
+            </button>
+            {actions?.(item)}
+          </div>
         );
       })}
       {theme.error && <p role="alert">{theme.error}</p>}

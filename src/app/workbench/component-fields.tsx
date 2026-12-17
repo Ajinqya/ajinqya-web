@@ -12,6 +12,8 @@ import {
 } from "@/lib/workbench-foundations";
 import type { Theme } from "./appearance";
 import { Button } from "./button";
+import { SingleSelect } from "./select";
+import { Slider } from "./controls";
 import s from "./workspace.module.css";
 
 export function TextChoice({
@@ -34,42 +36,28 @@ export function TextChoice({
         </Button>
       ) : (
         <div className={s.textChoices}>
-          <select
-            aria-label={label + " size"}
+          <SingleSelect
+            label={label + " size"}
             value={text.size}
-            onChange={(e) =>
-              edit({ size: e.target.value as ComponentText["size"] })
-            }
-          >
-            {compactSteps.map((id) => (
-              <option key={id} value={id}>
-                text-{id}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label={label + " weight"}
+            options={compactSteps}
+            format={(id) => "text-" + id}
+            change={(size) => edit({ size })}
+          />
+          <SingleSelect
+            label={label + " weight"}
             value={text.weight}
-            onChange={(e) =>
-              edit({ weight: e.target.value as ComponentText["weight"] })
-            }
-          >
-            {Object.keys(weights).map((id) => (
-              <option key={id}>{id}</option>
-            ))}
-          </select>
-          <select
-            aria-label={label + " line height"}
+            options={Object.keys(weights) as ComponentText["weight"][]}
+            change={(weight) => edit({ weight })}
+          />
+          <SingleSelect
+            label={label + " line height"}
             value={text.line}
-            onChange={(e) =>
-              edit({ line: e.target.value as ComponentText["line"] })
+            options={
+              ["auto", ...Object.keys(leading)] as ComponentText["line"][]
             }
-          >
-            <option value="auto">Auto</option>
-            {Object.keys(leading).map((id) => (
-              <option key={id}>{id}</option>
-            ))}
-          </select>
+            format={(line) => (line === "auto" ? "Auto" : line)}
+            change={(line) => edit({ line })}
+          />
         </div>
       )}
     </div>
@@ -92,9 +80,9 @@ export function ColorChoice({
   edit: (role: Role) => void;
 }) {
   return (
-    <label className={s.setting}>
+    <div className={s.setting}>
       {label}
-      <span className={s.binding}>
+      <div className={s.binding}>
         {modes.map((mode) => (
           <i
             key={mode}
@@ -105,18 +93,15 @@ export function ColorChoice({
         {options.length === 1 ? (
           <code>{current}</code>
         ) : (
-          <select
-            aria-label={component + " " + label}
+          <SingleSelect
+            label={component + " " + label}
             value={current}
-            onChange={(e) => edit(e.target.value as Role)}
-          >
-            {options.map((role) => (
-              <option key={role}>{role}</option>
-            ))}
-          </select>
+            options={options}
+            change={edit}
+          />
         )}
-      </span>
-    </label>
+      </div>
+    </div>
   );
 }
 
@@ -158,9 +143,9 @@ export function Range({
   return (
     <label className={s.slider}>
       {name}
-      <input
-        type="range"
+      <Slider
         aria-label={name}
+        aria-valuetext={value + unit}
         min={range[0]}
         max={range[1]}
         step={range[2]}

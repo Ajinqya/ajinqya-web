@@ -1,18 +1,28 @@
 "use client";
 
-import Link from "next/link";
+import { Sidebar, type View } from "./sidebar";
+import { CollectionDialog, SearchDialog } from "./entry-dialogs";
+import {
+  collectionNames,
+  created,
+  dictatedText,
+  filters,
+  matches,
+  spaceOf,
+  urlOf,
+  type Filter,
+} from "./entry-views";
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { HugeiconsIcon as Icon } from "@hugeicons/react";
 import {
   Archive01Icon,
-  Bookmark01Icon,
-  Note01Icon,
+  TextFontIcon,
+  ReplyIcon,
   ArrowUp02Icon,
   ArrowUpRight01Icon,
   Cancel01Icon,
   Delete02Icon,
-  Flag01Icon,
   Link01Icon,
   PencilEdit02Icon,
   DiscordIcon,
@@ -36,11 +46,16 @@ import { useSyncExternalStore } from "react";
 import { LabControls } from "@/components/lab-controls";
 import { roleIds } from "@/lib/workbench-foundations";
 import { spaces, SpaceTabs, TabRules } from "./tabs";
+import { Stream, MessageText } from "./stream";
+import { SingleSelect, WorkspaceSelect } from "./select";
 import { Button, ButtonRules } from "./button";
 import { SidebarRules } from "./sidebar-design";
 import { ComposerRules } from "./composer-design";
 import { ThemeList, useAppearance } from "./appearance";
 import { Media, Preview } from "./media";
+import { Menu } from "./menu";
+import { useToast } from "./toast";
+import { Controls, Tooltip } from "./controls";
 import s from "./workspace.module.css";
 
 const SystemTool = dynamic(() => import("./system-tool"), { ssr: false });
@@ -52,36 +67,30 @@ function listenHash(listener: () => void) {
 const Editor = dynamic(() => import("./editor").then((m) => m.Editor), {
   ssr: false,
 });
-const nav = [
-  "Home",
-  "Search",
-  "Captures",
-  "Queue",
-  "Notes",
-  "Drafts",
-  "Attention",
-] as const;
-type View = (typeof nav)[number];
-
 type Space = (typeof spaces)[number];
-const urlOf = (item: Entry) => item.body.match(/https?:\/\/[^\s]+/i)?.[0];
-const spaceOf = (meta?: EntryMeta) => (meta?.work ? "Clueso" : "Personal");
-function matches(item: Entry, view: View) {
-  switch (view) {
-    case "Attention":
-      return item.meta?.attention;
-    case "Queue":
-      return item.meta?.queued;
-    case "Drafts":
-      return item.meta?.draft;
-    case "Notes":
-      return item.kind === "note" && !item.meta?.draft;
-    case "Captures":
-      return item.kind === "inbox";
-    default:
-      return true;
-  }
+
+function HomeTitle() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+  const hour = now.getHours();
+  const greeting = hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening";
+  return (
+    <div className={s.greeting}>
+      <time suppressHydrationWarning>
+        {now.toLocaleDateString("en-GB", {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+        })}
+      </time>
+      <h1 suppressHydrationWarning>Good {greeting}, Ajinkya.</h1>
+    </div>
+  );
 }
+
 function glyph(item: Entry) {
   switch (item.meta?.source) {
     case "Discord":
@@ -93,13 +102,11 @@ function glyph(item: Entry) {
   }
   return item.meta?.draft
     ? PencilEdit02Icon
-    : item.kind === "note"
-      ? Note01Icon
-      : urlOf(item)
-        ? Link01Icon
-        : item.meta?.files?.length
-          ? Attachment01Icon
-          : Archive01Icon;
+    : urlOf(item)
+      ? Link01Icon
+      : item.meta?.files?.length
+        ? Attachment01Icon
+        : Archive01Icon;
 }
 
 function EntryPreview({
@@ -118,11 +125,7 @@ function EntryPreview({
     return () => node.close();
   }, []);
   const files = item.meta?.files ?? [];
-  const label = item.meta?.draft
-    ? "Draft"
-    : item.kind === "note"
-      ? "Note"
-      : "Capture";
+  const label = item.meta?.draft ? "Draft" : "Entry";
   return (
     <dialog
       ref={dialog}
@@ -155,17 +158,7 @@ function EntryPreview({
           <Editor body={item.body} doc={item.meta.doc} />
         ) : (
           item.body !== files.map((file) => file.name).join("\n") && (
-            <p>
-              {item.body.split(/(https?:\/\/\S+)/gi).map((part, index) =>
-                index % 2 ? (
-                  <a key={index} href={part} target="_blank" rel="noreferrer">
-                    {part}
-                  </a>
-                ) : (
-                  part
-                ),
-              )}
-            </p>
+            <MessageText body={item.body} />
           )
         )}
         {files.map((file) => (
@@ -202,10 +195,17 @@ export function Desk({
   const [meta, setMeta] = useState<EntryMeta>({});
   const [files, setFiles] = useState<File[]>([]);
   const [recording, setRecording] = useState(false);
-  const [note, setNote] = useState(false);
-  const [query, setQuery] = useState("");
+  const [formatting, setFormatting] = useState(false);
+  const rich = formatting || !!meta.doc;
+  const [replyId, setReplyId] = useState<string>();
+  const replying = items.find((item) => item.id === replyId);
+  const [filter, setFilter] = useState<Filter>("All");
+  const [search, setSearch] = useState(false);
+  const [collection, setCollection] = useState("");
+  const [grouping, setGrouping] = useState<Entry | "new" | null>(null);
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState("");
+  const { notify, toast } = useToast();
+  const [transcript, setTranscript] = useState("");
   const [epoch, setEpoch] = useState(0);
   const recoveryKey = demo ? "workbench:demo-recovery" : "workbench:recovery";
   const [recovery, setRecovery] = useState("");
@@ -216,30 +216,115 @@ export function Desk({
     } catch {}
   }, [recoveryKey]);
   const composer = useRef<HTMLTextAreaElement>(null);
+  const insertRich = useRef<((text: string) => void) | null>(null);
+  function dictate(text: string) {
+    const input = composer.current;
+    if (!input) {
+      insertRich.current?.(text);
+      return;
+    }
+    const start = input.selectionStart;
+    const end = input.selectionEnd;
+    const phrase = dictatedText(
+      input.value.slice(0, start),
+      text,
+      input.value.slice(end),
+    );
+    input.setRangeText(phrase, start, end, "end");
+    setBody(input.value);
+    input.focus();
+  }
   const scroll = useRef<HTMLDivElement>(null);
   const dirty =
     body !== (editing?.body ?? "") ||
     files.length > 0 ||
     recording ||
     (editing
-      ? JSON.stringify(meta) !== JSON.stringify(editing.meta ?? {})
+      ? JSON.stringify(meta) !==
+        JSON.stringify({ ...editing.meta, work: !!editing.meta?.work })
       : !!meta.doc);
-  const scoped = items
-    .filter((i) => space === "All" || space === spaceOf(i.meta))
-    .sort((a, b) => Date.parse(b.updated) - Date.parse(a.updated));
+  const scoped = useMemo(
+    () =>
+      items
+        .filter((i) => space === "All" || space === spaceOf(i.meta))
+        .sort((a, b) => Date.parse(b.updated) - Date.parse(a.updated)),
+    [items, space],
+  );
   const target = meta.work ?? space === "Clueso";
-  const search = view === "Search";
+  const names = collectionNames(scoped);
+  const home = view === "Home";
+  const stream = view === "Stream";
+  const form = useRef<HTMLFormElement>(null);
+  function focusComposer() {
+    requestAnimationFrame(() =>
+      form.current
+        ?.querySelector<HTMLElement>("textarea, [contenteditable=true]")
+        ?.focus(),
+    );
+  }
+  useLayoutEffect(() => {
+    const input = composer.current;
+    if (!input || tool) return;
+    input.style.height = "auto";
+    input.style.height = input.scrollHeight + "px";
+  }, [body, rich, tool, view, collapsed]);
+  useLayoutEffect(() => {
+    const pane = scroll.current;
+    if (!stream || tool || !pane) return;
+    let follow = true;
+    const track = () => {
+      follow = pane.scrollHeight - pane.clientHeight - pane.scrollTop < 16;
+    };
+    const pin = () => {
+      if (follow) pane.scrollTop = pane.scrollHeight;
+    };
+    pin();
+    const observer = new ResizeObserver(pin);
+    observer.observe(pane);
+    observer.observe(pane.firstElementChild!);
+    pane.addEventListener("scroll", track);
+    return () => {
+      observer.disconnect();
+      pane.removeEventListener("scroll", track);
+    };
+  }, [stream, tool, space]);
+  useEffect(() => {
+    function shortcut(event: KeyboardEvent) {
+      if (event.key.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey))
+        return;
+      if (document.querySelector("dialog[open]") || event.isComposing) return;
+      event.preventDefault();
+      setSearch(true);
+    }
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, []);
   useEffect(() => {
     if (recovery || !dirty) return;
     try {
       if (body.trim())
         sessionStorage.setItem(
           recoveryKey,
-          JSON.stringify({ body, note, doc: meta.doc, work: target }),
+          JSON.stringify({
+            body,
+            formatting,
+            doc: meta.doc,
+            work: target,
+            replyId,
+          }),
         );
       else sessionStorage.removeItem(recoveryKey);
     } catch {}
-  }, [dirty, recovery, recoveryKey, body, note, meta.doc, target]);
+  }, [
+    dirty,
+    recovery,
+    recoveryKey,
+    body,
+    formatting,
+    meta.doc,
+    target,
+    replyId,
+  ]);
   function clearRecovery() {
     try {
       sessionStorage.removeItem(recoveryKey);
@@ -250,13 +335,17 @@ export function Desk({
     if (!mayLeave()) return;
     try {
       const saved = JSON.parse(recovery);
-      reset(null, saved.note);
+      reset();
+      setFormatting(!!(saved.formatting ?? saved.note));
+      setReplyId(saved.replyId);
       setSpace("All");
+      if (tool) location.hash = "";
+      setCollection("");
       setView("Home");
       setBody(saved.body);
       setMeta({ doc: saved.doc, work: saved.work });
     } catch {
-      setStatus("Couldn’t restore text.");
+      notify("Couldn’t restore text.", "error");
     }
     clearRecovery();
   }
@@ -269,14 +358,14 @@ export function Desk({
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
-  function reset(item: Entry | null = null, rich = false) {
+  function reset(item: Entry | null = null) {
     if (!recovery) clearRecovery();
     setEditing(item);
     setBody(item?.body ?? "");
     setMeta(item?.meta ?? {});
     setFiles([]);
-    setNote(rich || item?.kind === "note");
-    setStatus("");
+    setFormatting(!!item?.meta?.doc);
+    setReplyId(item?.meta?.replyTo);
     setEpoch((v) => v + 1);
   }
   function mayLeave() {
@@ -284,27 +373,49 @@ export function Desk({
       !busy && !recording && (!dirty || confirm("Discard unsaved changes?"))
     );
   }
-  function go(next: View, nextSpace = space) {
-    if (!mayLeave()) return;
+  function go(next: View, group = "", nextFilter: Filter = "All") {
+    if (busy || recording) return;
     if (tool) location.hash = "";
-    reset(null, next === "Notes" || next === "Drafts");
-    setQuery("");
-    setSpace(nextSpace);
     setView(next);
-    scroll.current?.scrollTo(0, 0);
-    if (next === "Search")
-      requestAnimationFrame(() => composer.current?.focus());
+    setCollection(group);
+    setFilter(nextFilter);
+    if (next !== "Stream") scroll.current?.scrollTo(0, 0);
+  }
+  function changeSpace(next: Space) {
+    if (busy || recording || next === space) return;
+    // A view filter should never silently retarget a draft.
+    if (dirty || editing || replying)
+      setMeta((prev) => ({ ...prev, work: target }));
+    else setMeta({});
+    setSpace(next);
+    setCollection("");
+    if (!stream) scroll.current?.scrollTo(0, 0);
+  }
+  function reply(item: Entry) {
+    if (busy || recording) return;
+    if (editing) {
+      if (!mayLeave()) return;
+      reset();
+    }
+    setReplyId(item.id);
+    setMeta((prev) => ({ ...prev, work: !!item.meta?.work }));
+    focusComposer();
   }
   function edit(item: Entry) {
     if (editing?.id === item.id) {
       setReading(null);
+      setSearch(false);
+      if (tool) location.hash = "";
+      focusComposer();
       return;
     }
     if (!mayLeave()) return;
     setReading(null);
-    if (search) setView("Home");
+    setSearch(false);
+    if (tool) location.hash = "";
     reset(item);
-    requestAnimationFrame(() => composer.current?.focus());
+    setMeta({ ...item.meta, work: !!item.meta?.work });
+    focusComposer();
   }
   async function persist(entry: Entry, remove = false) {
     if (!demo) await changeEntry(entry, remove);
@@ -315,10 +426,11 @@ export function Desk({
   }
   function failure(error: unknown) {
     const message = error instanceof Error ? error.message : "";
-    setStatus(
+    notify(
       /^(This entry|Update Workbench)/.test(message)
         ? message
         : "Couldn’t save. Check your connection and Workbench storage setup.",
+      "error",
     );
   }
   async function mark(item: Entry, key: "attention" | "queued") {
@@ -330,7 +442,15 @@ export function Desk({
         revision: item.revision + 1,
         meta: { ...item.meta, [key]: !item.meta?.[key] },
       });
-      setStatus("");
+      notify(
+        key === "queued"
+          ? item.meta?.queued
+            ? "Removed from queue"
+            : "Added to queue"
+          : item.meta?.attention
+            ? "Attention cleared"
+            : "Flagged for attention",
+      );
     } catch (e) {
       failure(e);
     } finally {
@@ -341,7 +461,6 @@ export function Desk({
     if (busy || recording || (!hasContent && !remove)) return;
     if (remove && !confirm("Delete this entry and its attachments?")) return;
     setBusy(true);
-    setStatus("");
     const uploaded: Attachment[] = [];
     try {
       if (!remove)
@@ -357,35 +476,58 @@ export function Desk({
           );
         }
       const kept = [...(meta.files ?? []), ...uploaded];
+      const updated = new Date().toISOString();
       const next: Entry = {
         id: editing?.id ?? crypto.randomUUID(),
-        kind: note ? "note" : "inbox",
+        kind: editing?.kind ?? "inbox",
         body: body.trim() ? body : kept.map((f) => f.name).join("\n"),
-        updated: new Date().toISOString(),
+        updated,
         revision: (editing?.revision ?? 0) + 1,
-        meta: { ...meta, files: kept, work: target, draft },
+        meta: {
+          ...meta,
+          replyTo: replyId,
+          files: kept,
+          work: target,
+          draft,
+          created:
+            editing && !(editing.meta?.draft && !draft)
+              ? created(editing)
+              : updated,
+        },
       };
       await persist(next, remove);
       const discarded =
         editing?.meta?.files?.filter((f) => remove || !kept.includes(f)) ?? [];
-      const nextView = draft ? "Drafts" : note ? "Notes" : "Captures";
-      const destination = view === "Home" || remove ? view : nextView;
-      reset(null, destination === "Notes" || destination === "Drafts");
-      setView(destination);
-      if (space !== "All" && !remove) setSpace(spaceOf(next.meta));
-      setStatus(
-        remove
-          ? "Deleted"
-          : draft
-            ? "Draft saved"
-            : note
-              ? "Note saved"
-              : "Captured",
-      );
+      reset();
+      if (
+        collection &&
+        (remove
+          ? library.length === 1
+          : !next.meta?.collections?.includes(collection))
+      )
+        setCollection("");
+      if (view === "Library" && !remove && !matches(next, filter))
+        setFilter("All");
+      if (stream && !remove) focusComposer();
+      if (stream && (!editing || editing.meta?.draft) && !draft && !remove) {
+        requestAnimationFrame(() =>
+          document
+            .getElementById("message-" + next.id)
+            ?.scrollIntoView({ block: "nearest" }),
+        );
+      }
+      if (space !== "All" && !remove && space !== spaceOf(next.meta)) {
+        setSpace(spaceOf(next.meta));
+        setCollection("");
+      }
+      if (remove) notify("Deleted");
+      else if (draft) notify("Draft saved");
+      else if (editing && !editing.meta?.draft) notify("Changes saved");
+      else if (!stream) notify("Sent to Stream");
       if (demo) discarded.forEach((f) => URL.revokeObjectURL(f.path));
       else
         await removeFiles(discarded).catch(() =>
-          setStatus("Entry updated. Some files couldn’t be removed."),
+          notify("Entry updated. Some files couldn’t be removed.", "error"),
         );
     } catch (error) {
       if (demo) uploaded.forEach((f) => URL.revokeObjectURL(f.path));
@@ -397,23 +539,70 @@ export function Desk({
   }
   function attach(batch: File[]) {
     if (batch.some((f) => !f.size || f.size > 20 * 1024 * 1024)) {
-      setStatus("Choose non-empty files up to 20 MB each.");
+      notify("Choose non-empty files up to 20 MB each.", "error");
       return;
     }
     setFiles((prev) => [...prev, ...batch]);
-    setStatus("");
   }
-  function section(label: string, rows: Entry[], more?: View) {
+  function entryMenu(i: Entry) {
+    const flag = i.meta?.attention ? "Clear attention" : "Flag for attention";
+    const bookmark = i.meta?.queued ? "Remove from queue" : "Add to queue";
+
+    return (
+      <Menu
+        label={"Actions for " + i.body.trim().split("\n")[0].slice(0, 60)}
+        changes={theme.components}
+        style={theme.style}
+        actions={[
+          ...(stream
+            ? [
+                {
+                  label: "Open",
+                  icon: "External" as const,
+                  run: () => setReading(i),
+                },
+              ]
+            : []),
+          {
+            label: "Edit",
+            icon: "Drafts",
+            run: () => edit(i),
+            disabled: busy || recording,
+          },
+          {
+            label: flag,
+            icon: "Attention",
+            run: () => void mark(i, "attention"),
+            disabled: busy || editing?.id === i.id,
+          },
+          {
+            label: bookmark,
+            icon: "Queue",
+            run: () => void mark(i, "queued"),
+            disabled: busy || editing?.id === i.id,
+          },
+          {
+            label: "Collections",
+            icon: "Collection",
+            separate: true,
+            run: () => setGrouping(i),
+            disabled: busy || editing?.id === i.id,
+          },
+        ]}
+      />
+    );
+  }
+  function section(label: string, rows: Entry[], more?: Filter) {
     return (
       <section className={s.section} key={label}>
         <h2>
           {label}
-          <small>{rows.length}</small>
+          {rows.length > 0 && <small>{rows.length}</small>}
           {more && rows.length > 3 && (
             <Button
               size="sm"
               trailing={<Icon icon={ArrowRight01Icon} />}
-              onClick={() => go(more)}
+              onClick={() => go("Library", "", more)}
             >
               View all
             </Button>
@@ -421,15 +610,13 @@ export function Desk({
         </h2>
         {!rows.length && (
           <p>
-            {search
-              ? "No matches."
-              : label === "Needs attention"
-                ? "Nothing needs your attention."
-                : label === "Up next"
-                  ? "Your queue is clear."
-                  : label === "Resume"
-                    ? "No recent notes or captures."
-                    : "Nothing here yet."}
+            {label === "Today"
+              ? "Nothing needs your attention."
+              : label === "Up next"
+                ? "Your queue is clear."
+                : label === "Continue"
+                  ? "No recent entries."
+                  : "Nothing here yet."}
           </p>
         )}
         {(more ? rows.slice(0, 3) : rows).map((i) => {
@@ -455,12 +642,11 @@ export function Desk({
                 <Icon icon={glyph(i)} />
                 <span>{i.body.trim().split("\n")[0]}</span>
                 <small>
-                  {i.meta?.source ??
-                    (i.meta?.draft
-                      ? "Draft"
-                      : i.kind === "note"
-                        ? "Note"
-                        : "Capture")}
+                  {i.meta?.draft
+                    ? "Draft"
+                    : i.meta?.source && i.meta.source !== "Notes"
+                      ? i.meta.source
+                      : spaceOf(i.meta)}
                 </small>
                 <time
                   suppressHydrationWarning
@@ -478,413 +664,468 @@ export function Desk({
                 </time>
               </button>
               {link && (
-                <a
-                  href={link}
-                  target="_blank"
-                  rel="noreferrer"
-                  title="Open link"
-                  aria-label="Open link"
-                >
-                  <Icon icon={ArrowUpRight01Icon} />
-                </a>
+                <Tooltip label="Open link">
+                  <a
+                    href={link}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label="Open link"
+                  >
+                    <Icon icon={ArrowUpRight01Icon} />
+                  </a>
+                </Tooltip>
               )}
-              <button
-                title={flag}
-                aria-label={flag}
-                aria-pressed={!!i.meta?.attention}
-                disabled={busy || editing?.id === i.id}
-                onClick={() => mark(i, "attention")}
-              >
-                <Icon icon={Flag01Icon} />
-              </button>
-              <button
-                title={bookmark}
-                aria-label={bookmark}
-                aria-pressed={!!i.meta?.queued}
-                disabled={busy || editing?.id === i.id}
-                onClick={() => mark(i, "queued")}
-              >
-                <Icon icon={Bookmark01Icon} />
-              </button>
+              {i.meta?.attention && (
+                <Tooltip label={flag}>
+                  <Button
+                    size="sm"
+                    aria-label={flag}
+                    leading={<WorkbenchIcon name="Attention" />}
+                    disabled={busy || editing?.id === i.id}
+                    onClick={() => mark(i, "attention")}
+                  />
+                </Tooltip>
+              )}
+              {i.meta?.queued && (
+                <Tooltip label={bookmark}>
+                  <Button
+                    size="sm"
+                    aria-label={bookmark}
+                    leading={<WorkbenchIcon name="Queue" />}
+                    disabled={busy || editing?.id === i.id}
+                    onClick={() => mark(i, "queued")}
+                  />
+                </Tooltip>
+              )}
+              {entryMenu(i)}
             </div>
           );
         })}
       </section>
     );
   }
-  const results = scoped.filter(
-    (i) =>
-      matches(i, view) &&
-      (!search ||
-        [i.body, ...(i.meta?.files ?? []).map((f) => f.name)]
-          .join(" ")
-          .toLowerCase()
-          .includes(query.trim().toLowerCase())),
+  const library = scoped.filter(
+    (item) => !collection || item.meta?.collections?.includes(collection),
   );
-  return (
-    <main className={s.shell} data-collapsed={collapsed} style={theme.style}>
-      {process.env.NODE_ENV === "development" && (
-        <div className={s.inspector}>
-          <LabControls title="Inspect appearance" startLeft={false}>
-            {roleIds.map((role) => (
-              <div key={role} className={s.token}>
-                <span style={{ background: "var(--" + role + ")" }} />
-                {role}
-              </div>
-            ))}
-          </LabControls>
-        </div>
-      )}
-      <ButtonRules changes={theme.components} />
-      <TabRules changes={theme.components} />
-      <SidebarRules changes={theme.components} />
-      <ComposerRules changes={theme.components} />
-      <aside className={s.side}>
-        <header>
-          <strong>Workbench</strong>
-          <button
-            aria-expanded={!collapsed}
-            aria-label="Toggle sidebar"
-            title="Toggle sidebar"
-            onClick={() => setCollapsed(!collapsed)}
-          >
-            <WorkbenchIcon name="Sidebar" />
-          </button>
-        </header>
-        <nav>
-          {nav.map((key) => (
-            <button
-              key={key}
-              title={key}
-              aria-label={key}
-              aria-current={!tool && view === key ? "page" : undefined}
-              onClick={() => go(key)}
-            >
-              <WorkbenchIcon name={key} />
-              <span>{key}</span>
-              {key !== "Home" && key !== "Search" && (
-                <small>
-                  {scoped.filter((i) => matches(i, key)).length || ""}
-                </small>
-              )}
-            </button>
-          ))}
-          <a
-            href="#design-system"
-            title="Design System"
-            aria-label="Design System"
-            aria-current={hash === "#design-system" ? "page" : undefined}
-          >
-            <WorkbenchIcon name="Lab" />
-            <span>Design System</span>
-          </a>
-          <a
-            href="#appearance"
-            title="Settings"
-            aria-label="Settings"
-            aria-current={hash === "#appearance" ? "page" : undefined}
-          >
-            <WorkbenchIcon name="Settings" />
-            <span>Settings</span>
-          </a>
-        </nav>
-        <footer>
-          <Link href="/" title="ajinqya.com">
-            <WorkbenchIcon name="External" />
-            <span>ajinqya.com</span>
-          </Link>
-          {onLogout && (
-            <button title="Sign out" onClick={onLogout}>
-              <WorkbenchIcon name="SignOut" />
-              <span>Sign out</span>
-            </button>
-          )}
-        </footer>
-      </aside>
-      {tool && (
-        <div className={s.tool}>
-          <header className={s.top}>
-            <span>
-              {hash === "#appearance" ? "Settings" : "Tools / Design System"}
-            </span>
-            <a
-              href="#"
-              title="Back to workspace"
-              aria-label="Back to workspace"
-            >
-              <Icon icon={Cancel01Icon} />
-            </a>
-          </header>
-          {hash === "#appearance" ? (
-            <div className={s.settings}>
-              <h1>Appearance</h1>
-              <ThemeList theme={theme} />
+  const results = library.filter((item) => matches(item, filter));
+  const placeholder = replying
+    ? "Write a reply…"
+    : stream
+      ? "Message yourself…"
+      : "What’s on your mind?";
+  const sendLabel =
+    editing && !editing.meta?.draft
+      ? "Save changes"
+      : replying
+        ? "Send reply"
+        : "Send";
+  const composerPanel = (
+    <div className={s.bottom}>
+      {toast}
+      <form
+        ref={form}
+        data-dirty={dirty || recording}
+        className={s.compose}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
+        onKeyDownCapture={(e) => {
+          if (
+            e.nativeEvent.isComposing ||
+            e.defaultPrevented ||
+            e.key !== "Enter"
+          )
+            return;
+          if (
+            !(e.target instanceof HTMLElement) ||
+            !(e.target === composer.current || e.target.isContentEditable)
+          )
+            return;
+          if (
+            e.metaKey ||
+            e.ctrlKey ||
+            (stream && !formatting && !editing && !e.shiftKey && !e.altKey)
+          ) {
+            e.preventDefault();
+            e.stopPropagation();
+            e.currentTarget.requestSubmit();
+          }
+        }}
+        onPaste={(e) => {
+          if (e.clipboardData.files.length) {
+            e.preventDefault();
+            attach(Array.from(e.clipboardData.files));
+          }
+        }}
+      >
+        <fieldset disabled={busy} inert={busy}>
+          {replying && (
+            <div className={s.replying}>
+              <Icon icon={ReplyIcon} />
+              <span>{replying.body}</span>
+              <Button
+                size="sm"
+                aria-label="Cancel reply"
+                leading={<Icon icon={Cancel01Icon} />}
+                onClick={() => {
+                  setReplyId(undefined);
+                  if (editing)
+                    setMeta((prev) => ({ ...prev, replyTo: undefined }));
+                  focusComposer();
+                }}
+              />
             </div>
+          )}
+          {editing && (
+            <small className={s.editLabel}>
+              {editing.meta?.draft ? "Editing draft" : "Editing message"}
+            </small>
+          )}
+          {rich ? (
+            <Editor
+              key={epoch}
+              insertRef={insertRich}
+              placeholder={placeholder}
+              formatting={formatting}
+              disabled={busy}
+              body={body}
+              doc={meta.doc}
+              change={(text, doc) => {
+                setBody(text);
+                setMeta((prev) => ({ ...prev, doc }));
+              }}
+            />
           ) : (
-            <SystemTool theme={theme} />
+            <textarea
+              aria-label="Message"
+              ref={composer}
+              rows={1}
+              value={body}
+              placeholder={placeholder}
+              onChange={(e) => {
+                setBody(e.target.value);
+              }}
+            />
           )}
-        </div>
-      )}
-      <div className={s.canvas} hidden={tool}>
-        <header className={s.top}>
-          <span>{view}</span>
-          <SpaceTabs
-            label="Workspace"
-            edits={theme.components.tabs}
-            value={space}
-            change={(k) => {
-              if (space !== k) go(view, k);
-            }}
-          />
-          {onLogout && (
-            <button
-              className={s.mobile}
-              onClick={onLogout}
-              aria-label="Sign out"
-            >
-              <WorkbenchIcon name="SignOut" />
-            </button>
+          {meta.files?.map((file) => (
+            <Preview
+              key={file.path}
+              file={file}
+              remove={() =>
+                setMeta({
+                  ...meta,
+                  files: meta.files?.filter((f) => f !== file),
+                })
+              }
+            />
+          ))}
+          {files.map((file, index) => (
+            <Preview
+              key={index + file.name + file.lastModified}
+              file={file}
+              remove={() => setFiles(files.filter((f) => f !== file))}
+            />
+          ))}
+          <div className={s.tools}>
+            <Tooltip label="Formatting">
+              <Button
+                variant="outline"
+                size="md"
+                aria-label="Formatting"
+                aria-pressed={formatting}
+                onClick={() => {
+                  setFormatting(!formatting);
+                  focusComposer();
+                }}
+                disabled={recording}
+                leading={<Icon icon={TextFontIcon} />}
+              />
+            </Tooltip>
+            <Media
+              add={attach}
+              insert={dictate}
+              active={recording}
+              setActive={setRecording}
+              preview={setTranscript}
+              error={(message) => {
+                notify(message, "error");
+                focusComposer();
+              }}
+            />
+            <WorkspaceSelect
+              size="md"
+              label="Save to workspace"
+              changes={theme.components}
+              disabled={busy || !!replying}
+              value={target ? "Clueso" : "Personal"}
+              change={(value) =>
+                setMeta((prev) => ({
+                  ...prev,
+                  work: value === "Clueso",
+                }))
+              }
+            />
+            <i />
+            {editing && (
+              <Tooltip label="Delete">
+                <Button
+                  size="md"
+                  aria-label="Delete"
+                  disabled={recording}
+                  onClick={() => save(false, true)}
+                  leading={<Icon icon={Delete02Icon} />}
+                />
+              </Tooltip>
+            )}
+            {(editing || formatting) && (
+              <Tooltip label="Cancel">
+                <Button
+                  size="md"
+                  aria-label="Cancel"
+                  disabled={recording}
+                  onClick={() => {
+                    if (mayLeave()) reset();
+                  }}
+                  leading={<Icon icon={Cancel01Icon} />}
+                />
+              </Tooltip>
+            )}
+            {hasContent && (!editing || editing.meta?.draft) && (
+              <Tooltip label="Save draft">
+                <Button
+                  size="md"
+                  aria-label="Save draft"
+                  leading={<Icon icon={Clock01Icon} />}
+                  disabled={recording}
+                  onClick={() => save(true)}
+                />
+              </Tooltip>
+            )}
+            <Tooltip label={sendLabel}>
+              <Button
+                type="submit"
+                variant="solid"
+                size="md"
+                leading={<Icon icon={ArrowUp02Icon} />}
+                className={s.primary}
+                disabled={!hasContent || recording}
+                aria-label={sendLabel}
+              />
+            </Tooltip>
+          </div>
+        </fieldset>
+      </form>
+      <div className={s.feedback}>
+        <div role="status">
+          {recovery && (
+            <>
+              <Button variant="soft" size="sm" onClick={restore}>
+                Restore unsaved text
+              </Button>
+              <Button size="sm" onClick={clearRecovery}>
+                Dismiss
+              </Button>
+            </>
           )}
-        </header>
-        <div className={s.scroll} ref={scroll}>
-          <div className={s.content}>
-            <div className={s.title}>
-              <h1>{view === "Home" ? "Today" : view}</h1>
-              <span>
-                {demo ? "Demo · Sample data" : local ? "Local preview" : ""}{" "}
-                {view === "Home" && (
-                  <time suppressHydrationWarning>
-                    {new Date().toLocaleDateString("en-GB", {
-                      weekday: "long",
-                      day: "numeric",
-                      month: "long",
-                    })}
-                  </time>
-                )}
-              </span>
-            </div>
-            {view === "Home" ? (
-              <>
-                {section(
-                  "Needs attention",
-                  scoped.filter((i) => i.meta?.attention),
-                  "Attention",
-                )}
-                {section(
-                  "Resume",
-                  scoped
-                    .filter((i) => !i.meta?.attention && !i.meta?.queued)
-                    .slice(0, 3),
-                )}
-                {section(
-                  "Up next",
-                  scoped.filter((i) => i.meta?.queued),
-                  "Queue",
-                )}
-              </>
-            ) : (
-              section(
-                search
-                  ? "Results"
-                  : view === "Queue"
-                    ? "Up next"
-                    : view === "Attention"
-                      ? "Needs attention"
-                      : "Recently updated",
-                results,
-              )
-            )}
-          </div>
-        </div>
-        <div className={s.bottom}>
-          <div role="status">
-            {recovery && (
-              <>
-                <Button variant="soft" size="sm" onClick={restore}>
-                  Restore unsaved text
-                </Button>
-                <Button size="sm" onClick={clearRecovery}>
-                  Dismiss
-                </Button>
-              </>
-            )}
-            {recording
-              ? "Recording…"
-              : busy
-                ? "Saving…"
-                : status || (dirty ? "Unsaved" : "")}
-          </div>
-          <form
-            data-dirty={dirty || recording}
-            className={s.compose}
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!search) void save();
-            }}
-            onKeyDown={(e) => {
-              if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
-                e.preventDefault();
-                e.currentTarget.requestSubmit();
-              }
-            }}
-            onPaste={(e) => {
-              if (!search && e.clipboardData.files.length) {
-                e.preventDefault();
-                attach(Array.from(e.clipboardData.files));
-              }
-            }}
-          >
-            <fieldset disabled={busy}>
-              {note ? (
-                <Editor
-                  key={epoch}
-                  body={body}
-                  doc={meta.doc}
-                  change={(text, doc) => {
-                    setBody(text);
-                    setMeta((prev) => ({ ...prev, doc }));
-                    setStatus("");
-                  }}
-                />
-              ) : (
-                <textarea
-                  aria-label={search ? "Search everything" : "Capture"}
-                  ref={composer}
-                  rows={search ? 1 : editing ? 4 : 2}
-                  value={search ? query : body}
-                  placeholder={
-                    search
-                      ? "Search notes and captures…"
-                      : "What’s on your mind?"
-                  }
-                  onChange={(e) => {
-                    if (search) setQuery(e.target.value);
-                    else setBody(e.target.value);
-                    setStatus("");
-                  }}
-                />
-              )}
-              {meta.files?.map((file) => (
-                <Preview
-                  key={file.path}
-                  file={file}
-                  remove={() =>
-                    setMeta({
-                      ...meta,
-                      files: meta.files?.filter((f) => f !== file),
-                    })
-                  }
-                />
-              ))}
-              {files.map((file, index) => (
-                <Preview
-                  key={index + file.name + file.lastModified}
-                  file={file}
-                  remove={() => setFiles(files.filter((f) => f !== file))}
-                />
-              ))}
-              <div className={s.tools}>
-                {search ? (
-                  <Button size="sm" onClick={() => go("Home")}>
-                    Close search
-                  </Button>
-                ) : (
-                  <>
-                    {!note && (
-                      <Button
-                        size="sm"
-                        leading={<Icon icon={PencilEdit02Icon} />}
-                        onClick={() => setNote(true)}
-                        title="Write a note"
-                      >
-                        {editing ? "Move to Notes" : "Note"}
-                      </Button>
-                    )}
-                    <select
-                      aria-label="Save to workspace"
-                      value={target ? "Clueso" : "Personal"}
-                      onChange={(e) =>
-                        setMeta({ ...meta, work: e.target.value === "Clueso" })
-                      }
-                    >
-                      <option>Personal</option>
-                      <option>Clueso</option>
-                    </select>
-                    <Media
-                      add={attach}
-                      active={recording}
-                      setActive={setRecording}
-                      error={setStatus}
-                    />
-                    <i />
-                    {editing && (
-                      <button
-                        type="button"
-                        title="Delete"
-                        aria-label="Delete"
-                        disabled={recording}
-                        onClick={() => save(false, true)}
-                      >
-                        <Icon icon={Delete02Icon} />
-                      </button>
-                    )}
-                    {(editing || dirty || note) && (
-                      <button
-                        type="button"
-                        title="Cancel"
-                        aria-label="Cancel"
-                        disabled={recording}
-                        onClick={() => {
-                          if (mayLeave()) reset();
-                        }}
-                      >
-                        <Icon icon={Cancel01Icon} />
-                      </button>
-                    )}
-                    {note && (
-                      <Button
-                        size="sm"
-                        leading={<Icon icon={Clock01Icon} />}
-                        disabled={!hasContent || recording}
-                        onClick={() => save(true)}
-                      >
-                        Save draft
-                      </Button>
-                    )}
-                    <button
-                      className={s.primary}
-                      disabled={!hasContent || recording}
-                      title={
-                        note
-                          ? "Save note"
-                          : editing
-                            ? "Save changes"
-                            : "Capture"
-                      }
-                      aria-label={
-                        note
-                          ? "Save note"
-                          : editing
-                            ? "Save changes"
-                            : "Capture"
-                      }
-                    >
-                      <Icon icon={ArrowUp02Icon} />
-                    </button>
-                  </>
-                )}
-              </div>
-            </fieldset>
-          </form>
+          {recording
+            ? transcript || "Listening…"
+            : busy
+              ? "Saving…"
+              : dirty && editing
+                ? "Unsaved changes"
+                : ""}
         </div>
       </div>
-      {reading && (
-        <EntryPreview
-          item={reading}
-          close={() => setReading(null)}
-          edit={() => edit(reading)}
+    </div>
+  );
+  return (
+    <Controls changes={theme.components} style={theme.style}>
+      <main className={s.shell} data-collapsed={collapsed} style={theme.style}>
+        {process.env.NODE_ENV === "development" && (
+          <div className={s.inspector}>
+            <LabControls title="Inspect appearance" startLeft={false}>
+              {roleIds.map((role) => (
+                <div key={role} className={s.token}>
+                  <span style={{ background: "var(--" + role + ")" }} />
+                  {role}
+                </div>
+              ))}
+            </LabControls>
+          </div>
+        )}
+        <ButtonRules changes={theme.components} />
+        <TabRules changes={theme.components} />
+        <SidebarRules changes={theme.components} />
+        <ComposerRules changes={theme.components} />
+        <Sidebar
+          theme={theme}
+          hash={hash}
+          view={view}
+          collapsed={collapsed}
+          toggle={() => setCollapsed(!collapsed)}
+          go={go}
+          search={() => setSearch(true)}
+          collections={names}
+          collection={collection}
+          create={() => setGrouping("new")}
+          onLogout={onLogout}
         />
-      )}
-    </main>
+        {tool && (
+          <div className={s.tool}>
+            <header className={s.top}>
+              <span>
+                {hash === "#appearance" ? "Settings" : "Tools / Design System"}
+              </span>
+              <Tooltip label="Back to workspace">
+                <a href="#" aria-label="Back to workspace">
+                  <Icon icon={Cancel01Icon} />
+                </a>
+              </Tooltip>
+            </header>
+            {hash === "#appearance" ? (
+              <div className={s.settings}>
+                <h1>Appearance</h1>
+                <ThemeList theme={theme} />
+              </div>
+            ) : (
+              <SystemTool theme={theme} />
+            )}
+          </div>
+        )}
+        <div className={s.canvas} hidden={tool} data-stream={stream}>
+          <header className={s.top}>
+            <span>
+              {view}
+              {demo ? " · Demo" : local ? " · Local preview" : ""}
+            </span>
+            <SpaceTabs
+              label="Workspace"
+              edits={theme.components.tabs}
+              value={space}
+              change={changeSpace}
+            />
+          </header>
+          <div className={s.scroll} ref={scroll}>
+            <div className={s.content}>
+              {home ? (
+                <>
+                  <div className={s.title}>
+                    <HomeTitle />
+                    <Button
+                      size="sm"
+                      trailing={<Icon icon={ArrowRight01Icon} />}
+                      onClick={() => go("Stream")}
+                    >
+                      Open stream
+                    </Button>
+                  </div>
+                  {section(
+                    "Today",
+                    scoped.filter((i) => i.meta?.attention),
+                    "Attention",
+                  )}
+                  {section(
+                    "Continue",
+                    scoped.filter((i) => !i.meta?.attention && !i.meta?.queued),
+                    "All",
+                  )}
+                  {section(
+                    "Up next",
+                    scoped.filter((i) => i.meta?.queued),
+                    "Queue",
+                  )}
+                </>
+              ) : stream ? (
+                <Stream
+                  items={scoped}
+                  showSpace={space === "All"}
+                  disabled={busy || recording}
+                  actions={entryMenu}
+                  reply={reply}
+                  open={setReading}
+                />
+              ) : (
+                <>
+                  <div className={s.title}>
+                    <h1>{collection || "Library"}</h1>
+                    <SingleSelect
+                      changes={theme.components}
+                      options={filters}
+                      label="Filter library"
+                      format={(item) => (item === "All" ? "Everything" : item)}
+                      value={filter}
+                      change={setFilter}
+                    />
+                    <Menu
+                      label="Collections"
+                      changes={theme.components}
+                      style={theme.style}
+                      actions={[
+                        {
+                          label: "New collection",
+                          icon: "plus",
+                          run: () => setGrouping("new"),
+                        },
+                        ...names.map((name) => ({
+                          label: name,
+                          icon: "Collection" as const,
+                          run: () => go("Library", name),
+                        })),
+                      ]}
+                    />
+                  </div>
+                  {section("Recently updated", results)}
+                </>
+              )}
+            </div>
+          </div>
+          {composerPanel}
+        </div>
+        {search && (
+          <SearchDialog
+            items={items.toSorted(
+              (a, b) => Date.parse(b.updated) - Date.parse(a.updated),
+            )}
+            open={setReading}
+            close={() => setSearch(false)}
+          />
+        )}
+        {grouping && (
+          <CollectionDialog
+            item={grouping === "new" ? undefined : grouping}
+            items={scoped.filter((i) => i.id !== editing?.id)}
+            names={names}
+            close={() => setGrouping(null)}
+            save={async (item, groups) => {
+              await persist({
+                ...item,
+                revision: item.revision + 1,
+                meta: { ...item.meta, collections: groups },
+              });
+              notify(
+                grouping === "new"
+                  ? "Collection created"
+                  : "Collections updated",
+              );
+              if (grouping === "new") go("Library", groups[groups.length - 1]);
+              else if (
+                collection &&
+                !groups.includes(collection) &&
+                library.length === 1
+              )
+                go("Library");
+            }}
+          />
+        )}
+        {reading && (
+          <EntryPreview
+            item={reading}
+            close={() => setReading(null)}
+            edit={() => edit(reading)}
+          />
+        )}
+      </main>
+    </Controls>
   );
 }
