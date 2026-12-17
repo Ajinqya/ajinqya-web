@@ -86,17 +86,3 @@ test("dictation separates adjacent words without doubling spaces", () => {
   assert.equal(views.dictatedText("start ", " hello", " end"), "hello");
   assert.equal(views.dictatedText("", "hello", ""), "hello");
 });
-
-test("dictation uses the latest hypothesis without duplicating earlier words", () => {
-  const result = (transcript) => [{ transcript }];
-  const first = result(" A thought ");
-  assert.equal(
-    views.speechSnapshot([first, result("on type")]),
-    "A thought on type",
-  );
-  assert.equal(
-    views.speechSnapshot([first, result("on typography")]),
-    "A thought on typography",
-  );
-  assert.equal(views.speechSnapshot([]), "");
-});

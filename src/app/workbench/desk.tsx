@@ -205,7 +205,6 @@ export function Desk({
   const [grouping, setGrouping] = useState<Entry | "new" | null>(null);
   const [busy, setBusy] = useState(false);
   const { notify, toast } = useToast();
-  const [transcript, setTranscript] = useState("");
   const [epoch, setEpoch] = useState(0);
   const recoveryKey = demo ? "workbench:demo-recovery" : "workbench:recovery";
   const [recovery, setRecovery] = useState("");
@@ -827,7 +826,7 @@ export function Desk({
               remove={() => setFiles(files.filter((f) => f !== file))}
             />
           ))}
-          <div className={s.tools}>
+          <div className={s.tools} data-dictating={recording}>
             <Tooltip label="Formatting">
               <Button
                 variant="outline"
@@ -847,7 +846,7 @@ export function Desk({
               insert={dictate}
               active={recording}
               setActive={setRecording}
-              preview={setTranscript}
+              demo={demo}
               error={(message) => {
                 notify(message, "error");
                 focusComposer();
@@ -928,13 +927,7 @@ export function Desk({
               </Button>
             </>
           )}
-          {recording
-            ? transcript || "Listening…"
-            : busy
-              ? "Saving…"
-              : dirty && editing
-                ? "Unsaved changes"
-                : ""}
+          {busy ? "Saving…" : dirty && editing ? "Unsaved changes" : ""}
         </div>
       </div>
     </div>

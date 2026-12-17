@@ -1,15 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Attachment01Icon,
   Mic01Icon,
-  StopIcon,
   Cancel01Icon,
 } from "@hugeicons/core-free-icons";
-import { download, type Attachment } from "./store";
+import { cloud, download, type Attachment } from "./store";
 import { Tooltip } from "./controls";
 import { Button } from "./button";
-import { speechSnapshot } from "./entry-views";
 import s from "./workspace.module.css";
 
 export function Preview({
@@ -63,134 +61,280 @@ export function Preview({
   );
 }
 
-// Browser speech recognition can be prefixed and isn't available everywhere.
-type Recognition = {
-  lang: string;
-  interimResults: boolean;
-  start(): void;
-  stop(): void;
-  abort(): void;
-  onresult: (event: SpeechRecognitionEvent) => void;
-  onerror: (event: SpeechRecognitionErrorEvent) => void;
-  onend: () => void;
+type Phase =
+  "starting" | "listening" | "stopping" | "ready" | "sending" | "retry";
+
+function Meter({ stream }: { stream: MediaStream }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const ctx = canvas.current?.getContext("2d");
+    if (!ctx || !window.AudioContext) return;
+    const audio = new AudioContext();
+    const analyser = audio.createAnalyser();
+    analyser.fftSize = 512;
+    audio.createMediaStreamSource(stream).connect(analyser);
+    const samples = new Uint8Array(analyser.fftSize);
+    const levels = Array<number>(40).fill(2);
+    ctx.fillStyle = getComputedStyle(ctx.canvas).color;
+    const timer = setInterval(() => {
+      analyser.getByteTimeDomainData(samples);
+      let peak = 0;
+      for (const sample of samples)
+        peak = Math.max(peak, Math.abs(sample - 128));
+      levels.shift();
+      levels.push(Math.min(24, 2 + peak * 0.5));
+      ctx.clearRect(0, 0, 160, 24);
+      levels.forEach((h, i) => ctx.fillRect(i * 4, 12 - h / 2, 2, h));
+    }, 80);
+    return () => {
+      clearInterval(timer);
+      void audio.close();
+    };
+  }, [stream]);
+  return <canvas ref={canvas} width={160} height={24} aria-hidden="true" />;
+}
+
+function release(stream?: MediaStream) {
+  stream?.getTracks().forEach((track) => track.stop());
+}
+
+const messages: Record<number, string> = {
+  401: "Sign in again to dictate.",
+  403: "Only the Workbench owner can dictate.",
+  413: "This clip is too large. Try a shorter recording.",
+  415: "This audio format isn’t supported.",
+  422: "No clear speech detected. Try again.",
+  429: "Groq’s transcription limit was reached. Retry later.",
+  503: "Transcription isn’t configured on this server.",
 };
 
 export function Media({
   add,
   active,
   setActive,
-  error,
   insert,
-  preview,
+  error,
+  demo,
 }: {
   add: (files: File[]) => void;
   active: boolean;
   setActive: (value: boolean) => void;
   error: (message: string) => void;
   insert: (text: string) => void;
-  preview: (text: string) => void;
+  demo: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null);
-  const current = useRef<Recognition | null>(null);
   const informed = useRef(false);
-  const stopping = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => {
-    return () => {
-      const session = current.current;
-      current.current = null;
-      if (stopping.current) clearTimeout(stopping.current);
-      session?.abort();
-    };
-  }, []);
+  const current = useRef<AbortController | null>(null);
+  const [phase, setPhase] = useState<Phase>("starting");
+  const [seconds, setSeconds] = useState(0);
+  const [recorder, setRecorder] = useState<{
+    stream: MediaStream;
+    done: () => void;
+  }>();
+  const [clip, setClip] = useState<Blob>();
 
-  function toggle() {
-    if (current.current) {
-      if (stopping.current) return;
-      const session = current.current;
-      // Some engines never deliver an end event after a manual stop.
-      stopping.current = setTimeout(() => {
-        session.onend();
-        session.abort();
-      }, 2500);
-      try {
-        session.stop();
-      } catch {
-        session.onend();
-        session.abort();
-      }
-      return;
+  const cancel = useCallback(() => {
+    current.current?.abort();
+    current.current = null;
+    setActive(false);
+    setRecorder(undefined);
+    setClip(undefined);
+  }, [setActive]);
+
+  useEffect(() => () => current.current?.abort(), []);
+  useEffect(() => {
+    if (!active) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") cancel();
     }
-    const fallback =
-      /Mac/.test(navigator.platform) && !navigator.maxTouchPoints
-        ? "Try Edit > Start Dictation on your Mac."
-        : "Try your keyboard’s microphone.";
-    const browser = window as Window & {
-      SpeechRecognition?: new () => Recognition;
-      webkitSpeechRecognition?: new () => Recognition;
+    function onHide() {
+      if (document.hidden && !clip) cancel();
+    }
+    window.addEventListener("hashchange", cancel);
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("visibilitychange", onHide);
+    return () => {
+      window.removeEventListener("hashchange", cancel);
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("visibilitychange", onHide);
     };
-    const Speech = browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
-    if (!Speech) {
-      error("This browser doesn’t support speech input. " + fallback);
-      return;
+  }, [active, clip, cancel]);
+
+  async function transcribe(audio: Blob) {
+    const signal = current.current?.signal;
+    if (!signal || signal.aborted) return;
+    setPhase("sending");
+    try {
+      const auth = await cloud?.auth.getSession();
+      const token = auth?.data.session?.access_token;
+      if (signal.aborted) return;
+      if (!token) {
+        cancel();
+        error(messages[401]);
+        return;
+      }
+      const response = await fetch("/api/transcribe", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + token },
+        body: audio,
+        signal: AbortSignal.any([signal, AbortSignal.timeout(45000)]),
+      });
+      if (!response.ok) {
+        if (signal.aborted) return;
+        if (response.status === 429 || response.status >= 500)
+          setPhase("retry");
+        else cancel();
+        error(messages[response.status] ?? "Couldn’t transcribe this clip.");
+        return;
+      }
+      const { text } = await response.json();
+      if (signal.aborted) return;
+      cancel();
+      insert(text);
+    } catch {
+      if (signal.aborted) return;
+      setPhase("retry");
+      error("Couldn’t reach transcription. Retry or discard the clip.");
     }
+  }
+
+  async function start() {
+    if (current.current) return;
+    if (demo || !cloud) return error("Sign in to Workbench to use dictation.");
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder)
+      return error("Microphone recording isn’t supported in this browser.");
+    const mimeType = [
+      "audio/webm;codecs=opus",
+      "audio/mp4",
+      "audio/ogg;codecs=opus",
+    ].find((type) => MediaRecorder.isTypeSupported(type));
+    if (!mimeType) return error(messages[415]);
     if (
       !informed.current &&
       !confirm(
-        "Your browser may send audio to its speech service. Workbench keeps only the text. Start dictation?",
+        "Done sends your audio to Groq for transcription. Workbench keeps only the text you save. Start recording?",
       )
     )
       return;
     informed.current = true;
-    preview("");
+    const session = new AbortController();
+    current.current = session;
+    const { signal } = session;
+    setActive(true);
+    setPhase("starting");
+    setSeconds(0);
     try {
-      const session = new Speech();
-      current.current = session;
-      session.lang = navigator.language || "en-IN";
-      session.interimResults = true;
-      let text = "";
-      function finish(message?: string) {
-        if (current.current !== session) return;
-        if (stopping.current) clearTimeout(stopping.current);
-        stopping.current = null;
-        current.current = null;
-        setActive(false);
-        preview("");
-        if (text) insert(text);
-        if (message) error(message);
-        else if (!text) error("No speech detected. " + fallback);
-      }
-      session.onresult = (event) => {
-        if (current.current !== session) return;
-        const snapshot = speechSnapshot(event.results);
-        if (snapshot) text = snapshot;
-        preview(text.slice(-120));
-        if (
-          event.results.length &&
-          Array.from(event.results).every((r) => r.isFinal)
-        )
-          finish();
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (signal.aborted) return release(stream);
+      signal.addEventListener("abort", () => release(stream), { once: true });
+      const mic = new MediaRecorder(stream, {
+        mimeType,
+        audioBitsPerSecond: 64000,
+      });
+      const parts: Blob[] = [];
+      let done = false;
+      const started = performance.now();
+      const timer = setInterval(() => {
+        const elapsed = Math.floor((performance.now() - started) / 1000);
+        setSeconds(Math.min(120, elapsed));
+        if (elapsed >= 120 && mic.state === "recording") mic.stop();
+      }, 250);
+      signal.addEventListener(
+        "abort",
+        () => {
+          clearInterval(timer);
+          if (mic.state !== "inactive") mic.stop();
+        },
+        { once: true },
+      );
+      mic.ondataavailable = (event) => {
+        if (!signal.aborted && event.data.size) parts.push(event.data);
       };
-      session.onerror = (event) => {
-        if (current.current !== session) return;
-        if (event.error === "not-allowed")
-          finish(
-            "Microphone access denied. Check browser and system permissions.",
+      mic.onerror = () => {
+        if (signal.aborted) return;
+        cancel();
+        error("Recording was interrupted. Try again.");
+      };
+      mic.onstop = () => {
+        clearInterval(timer);
+        release(stream);
+        if (signal.aborted) return;
+        const audio = new Blob(parts, { type: mimeType });
+        if (!audio.size || audio.size > 4000000) {
+          cancel();
+          return error(
+            audio.size ? messages[413] : "No audio recorded. Try again.",
           );
-        else if (event.error === "audio-capture")
-          finish("No microphone available. Check your input device.");
-        else if (event.error === "no-speech" || stopping.current) finish();
-        else finish("Browser speech service unavailable. " + fallback);
+        }
+        setRecorder(undefined);
+        setClip(audio);
+        if (done) void transcribe(audio);
+        else setPhase("ready");
       };
-      session.onend = () => finish();
-      setActive(true);
-      session.start();
-    } catch {
-      current.current = null;
-      setActive(false);
-      error("Dictation couldn’t start. " + fallback);
+      mic.start();
+      setPhase("listening");
+      // Only an explicit Done can send audio. An interruption stops locally.
+      setRecorder({
+        stream,
+        done: () => {
+          done = true;
+          setPhase("stopping");
+          if (mic.state === "recording") mic.stop();
+        },
+      });
+    } catch (reason) {
+      if (signal.aborted) return;
+      cancel();
+      error(
+        reason instanceof DOMException && reason.name === "NotAllowedError"
+          ? "Microphone access denied. Check browser and system permissions."
+          : "Couldn’t start recording. Check your microphone.",
+      );
     }
   }
-  const label = active ? "Stop dictation" : "Dictate";
+
+  if (active)
+    return (
+      <div className={s.dictation}>
+        <Tooltip label="Cancel dictation">
+          <Button
+            aria-label="Cancel dictation"
+            variant="outline"
+            onClick={cancel}
+            leading={<HugeiconsIcon icon={Cancel01Icon} />}
+          />
+        </Tooltip>
+        <span role="status">
+          {phase === "starting"
+            ? "Opening microphone…"
+            : phase === "sending"
+              ? "Transcribing…"
+              : phase === "retry"
+                ? "Clip ready to retry"
+                : phase === "ready"
+                  ? "Recording stopped"
+                  : phase === "stopping"
+                    ? "Stopping…"
+                    : "Recording"}
+        </span>
+        {phase === "listening" && recorder && (
+          <Meter stream={recorder.stream} />
+        )}
+        <time>
+          {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
+        </time>
+        <Button
+          variant="solid"
+          loading={phase === "sending"}
+          disabled={phase === "starting" || phase === "stopping"}
+          onClick={() => (clip ? void transcribe(clip) : recorder?.done())}
+        >
+          {phase === "retry" ? "Retry" : "Done"}
+        </Button>
+      </div>
+    );
+
   return (
     <>
       <input
@@ -205,21 +349,18 @@ export function Media({
       />
       <Tooltip label="Attach files or images">
         <Button
-          size="md"
           variant="outline"
           aria-label="Attach files or images"
           onClick={() => input.current?.click()}
           leading={<HugeiconsIcon icon={Attachment01Icon} />}
         />
       </Tooltip>
-      <Tooltip label={label}>
+      <Tooltip label="Dictate">
         <Button
-          size="md"
           variant="outline"
-          aria-label={label}
-          aria-pressed={active}
-          onClick={toggle}
-          leading={<HugeiconsIcon icon={active ? StopIcon : Mic01Icon} />}
+          aria-label="Dictate"
+          onClick={start}
+          leading={<HugeiconsIcon icon={Mic01Icon} />}
         />
       </Tooltip>
     </>

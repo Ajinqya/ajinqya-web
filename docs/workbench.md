@@ -27,7 +27,7 @@ Create a collection with its first saved entry. Membership lives on each entry, 
 
 Queue and attention are independent flags. Unsaved text recovery uses session storage in the current tab, not cloud storage, and excludes pending attachments. Reload to fetch changes from other devices.
 
-Dictation uses browser speech recognition when available. The browser may process speech remotely. Workbench inserts text for review without attaching audio or sending the entry. Use keyboard dictation if the browser does not support speech recognition. Existing audio attachments remain playable.
+Dictation needs a server-only GROQ_API_KEY on Vercel or in .env.local. Redeploy or restart after setting it. The microphone captures up to two minutes in memory. Done sends the clip through /api/transcribe, which checks is_workbench_owner before forwarding audio to Groq Whisper Large V3. Workbench does not persist the audio. A failed request can be retried until discarded or the page closes. Review the text before saving. Existing audio attachments remain playable.
 
 The development-only /workbench/demo route uses fictional activity and temporary files. It has no live mail, Discord, Linear or AI integration.
 

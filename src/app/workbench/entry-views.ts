@@ -1,12 +1,5 @@
 import type { Entry, EntryMeta } from "./store";
 
-// Each event is a snapshot, not a delta. Interim words can be rewritten.
-export function speechSnapshot(results: SpeechRecognitionResultList) {
-  return Array.from(results, (result) => result[0]?.transcript.trim())
-    .filter(Boolean)
-    .join(" ");
-}
-
 export function dictatedText(before: string, text: string, after: string) {
   return (
     (/\S$/.test(before) ? " " : "") +

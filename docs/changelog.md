@@ -2,6 +2,8 @@
 
 ## 2026-12-17
 
+- Replaced browser speech recognition with owner-only Groq dictation. Record, cancel, retry or review the transcript before sending it from the composer.
+
 - Pinned the composer across Workbench, added dismissible notifications and kept interim dictation text when recognition ends without a final result. Aligned the outlined tools, workspace selector and filled Send button at the shared medium size.
 
 - Made Stream a conversation with grouped messages and quoted replies. Replaced the separate Note mode with inline formatting and draft saving. Simplified Library to one list with a filter.

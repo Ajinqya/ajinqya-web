@@ -678,6 +678,31 @@
 .tools i {
   flex: 1;
 }
+.compose .tools[data-dictating="true"] > :not(.dictation) {
+  display: none;
+}
+.dictation {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 10px;
+  font: var(--font-sm);
+}
+.dictation canvas {
+  min-width: 0;
+  flex: 1;
+  height: 24px;
+  color: var(--secondary-ink);
+}
+.dictation time {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dictation canvas {
+    display: none;
+  }
+}
 .shell .compose .tools button.action.primary:disabled:not([aria-busy]) {
   background: var(--bg-inverted);
   color: var(--text-inverted);
