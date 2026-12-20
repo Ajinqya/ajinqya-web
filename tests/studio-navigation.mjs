@@ -326,7 +326,8 @@ export async function checkToastLayout(page) {
   const cards = page.locator("[data-tone]");
   const measure = () => cards.evaluateAll(nodes => nodes.map(el => {
     const rect = el.getBoundingClientRect();
-    const px = n => Math.round(n * 100) / 100;
+    // Subpixel offsets during a glide can round a zero gap to negative zero.
+    const px = n => Math.abs(n) < 0.005 ? 0 : Math.round(n * 100) / 100;
     const text = el.querySelector(":scope > span");
     const detail = text.querySelector("span");
     const icon = el.querySelector(":scope > svg")?.getBoundingClientRect();

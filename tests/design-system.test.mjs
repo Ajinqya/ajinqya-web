@@ -2133,16 +2133,64 @@ test("independent medium edits survive every linked corner size and storage", ()
   }
 });
 
+test("Workbench shortcut text defaults to text-subtle and an explicit role wins with or without fill", () => {
+  const { kbd } = studio.workbenchDirection.changes;
+  assert.deepEqual(kbd, { fill: "bg-neutral-subtle", borderColor: "border-subtle", textColor: "text-subtle" });
+  for (const surface of [kbd, {}]) {
+    const edits = { kbd: { ...surface, textColor: "text-brand-normal" } };
+    const pair = resolve(edits);
+    for (const mode of wb.modes) {
+      const colors = pair[mode];
+      assert.equal(wb.noticeVariables(edits, colors)["--kbd-text-color"], "var(--text-brand-normal)");
+      assert.equal(wb.sidebarChecks(colors, edits).find(c => c.name === "Search shortcut · Rest").role, "text-brand-normal");
+    }
+  }
+});
+
+test("Filled shortcut ink and sidebar checks follow the higher contrast text role", () => {
+  for (const fill of wb.kbdColors.fill) {
+    const edits = { kbd: { fill } };
+    const pair = resolve(edits);
+    for (const mode of wb.modes) {
+      const colors = pair[mode];
+      const expected = Math.max(...["--text-normal", "--text-inverted"].map(key =>
+        foundations.contrastRatio(colors[key], colors["--" + fill])));
+      const check = wb.sidebarChecks(colors, edits).find(c => c.name === "Search shortcut · Rest");
+      assert.equal(check.score, expected);
+      assert.equal(wb.noticeVariables(edits, colors)["--kbd-text-color"], "var(--" + check.role + ")");
+    }
+  }
+});
+
+test("KBD colors accept only compatible roles and reset to contextual defaults", () => {
+  const defaults = wb.noticeVariables({}, resolve({}).light);
+  assert.equal(defaults["--kbd-radius"], "0px");
+  assert.equal(defaults["--kbd-fill"], "transparent");
+  assert.equal(defaults["--kbd-border-color"], "initial");
+  for (const [field, roles] of Object.entries(wb.kbdColors)) {
+    for (const role of roles) {
+      const changes = { kbd: { [field]: role } };
+      const pair = resolve(changes);
+      for (const mode of wb.modes) assert.ok(pair[mode]["--" + role], role);
+      assert.deepEqual(wb.readChanges(JSON.stringify(changes)), changes);
+    }
+    for (const invalid of [null, field === "textColor" ? "border-normal" : "text-normal", field === "fill" ? "border-normal" : "bg-neutral"]) {
+      assert.deepEqual(wb.readChanges(JSON.stringify({ kbd: { [field]: invalid } })), {});
+    }
+  }
+});
+
 test("Toast and KBD edits survive versions, export in both modes and validate independently", () => {
   const changes = {
     toast: { radius: 0, error: 4500, icon: 22, shadow: 0 },
-    kbd: { border: 0, height: 24, text: { size: "sm", weight: "medium", line: "auto" } },
+    kbd: { fill: "bg-neutral", borderColor: "border-normal", textColor: "text-strong", border: 0, height: 24, text: { size: "sm", weight: "medium", line: "auto" } },
   };
   const draft = { ...direction, changes };
   const version = { schema: 1, id: "study", created: "", rationale: "", direction: draft };
   assert.deepEqual(studio.revisions(JSON.stringify([version]))[0].direction.changes, changes);
   const css = studio.cssExport(draft);
   for (const line of ["--toast-radius: 0px;", "--toast-error: 4500ms;", "--toast-shadow: 0%;",
+    "--kbd-text-color: var(--text-strong);", "--kbd-fill: var(--bg-neutral);", "--kbd-border-color: var(--border-normal);",
     "--kbd-height: 24px;", "--kbd-border: 0px;", "--kbd-text: var(--weight-medium)"]) {
     assert.equal(css.split(line).length, 3, line);
   }
@@ -2201,7 +2249,7 @@ test("Copy decisions isolates each component and leaves unchanged settings out",
     ...base, name: "Private label", space: { ...base.space, gap: 12 },
     changes: { ...base.changes,
       toast: { radius: 8, text: { ...wb.toastDefaults.text, weight: "regular" } },
-      kbd: { padding: 0 }, menu: { ...base.changes.menu, icons: false },
+      kbd: { ...base.changes.kbd, padding: 0 }, menu: { ...base.changes.menu, icons: false },
       lineTabs: { icons: { Toast: null } },
     },
   };
@@ -2266,10 +2314,11 @@ test("Toast defaults match the approved baseline and every Studio option round-t
     errorIcon: "flag", errorIconColor: "icon-negative-subtle", errorBackground: "bg-neutral", errorBorder: "border-subtle",
     errorText: "text-neutral-normal", successIconColor: "icon-positive-subtle", successBackground: "bg-neutral",
     successBorder: "border-subtle", blur: 12, distance: 12, behavior: "Compact" };
-  assert.match(wb.noticeVariables({})["--toast-text"], /var\(--weight-medium\)/);
+  const { pair } = studio.resolveDirection(base);
+  const vars = wb.noticeVariables({}, pair.light);
+  assert.match(vars["--toast-text"], /var\(--weight-medium\)/);
   for (const [key, value] of Object.entries(values)) assert.equal(wb.toastDefaults[key], value);
   assert.equal(wb.toastDefaults.text.size, "xs");
-  const vars = wb.noticeVariables({});
   assert.equal(vars["--toast-padding"], "12px");
   assert.equal(vars["--toast-padding-with-icon"], "8px");
   const spacing = { toast: { padding: 6, paddingWithIcon: 14 } };
@@ -2280,8 +2329,8 @@ test("Toast defaults match the approved baseline and every Studio option round-t
   assert.deepEqual(wb.readChanges(JSON.stringify({ toast: { closePosition: "Top right", errorProgress: "Match icon",
     successProgress: "#123456", neutralProgress: "text-subtle", detailGap: 4 } })), { toast: { detailGap: 4 } });
   assert.equal(vars["--toast-detail-gap"], "2px");
-  assert.equal(wb.noticeVariables({}, "dark")["--toast-error-text"], "var(--text-normal)");
-  assert.equal(wb.noticeVariables({}, "light")["--toast-error-text"], "var(--text-neutral-normal)");
+  assert.equal(wb.noticeVariables({}, pair.dark, "dark")["--toast-error-text"], "var(--text-normal)");
+  assert.equal(vars["--toast-error-text"], "var(--text-neutral-normal)");
   assert.ok(studio.variables(base, studio.resolveDirection(base).pair, "dark")["--icon-negative-subtle"]);
   for (const [field, choices] of Object.entries({ ...wb.toastChoices, ...wb.toastColors })) {
     for (const value of [...choices, ...(field in wb.toastColors ? ["#ba2f31"] : [])]) {

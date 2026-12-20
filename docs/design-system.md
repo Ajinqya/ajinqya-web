@@ -272,7 +272,7 @@ Workbench uses medium text-xs, 4px vertical and trailing padding, square corners
 
 ### Workbench keyboard shortcuts
 
-Components > KBD controls the type, minimum height, padding, border width and radius of the shortcut in Search, tooltips and menu actions. Search keeps its sidebar colour bindings. The tooltip inherits its label colour. A shortcut label describes an existing binding. It does not register a key handler.
+Components > KBD controls the type, minimum height, padding, border width and radius of the shortcut in Search, tooltips and menu actions. Workbench uses square corners, bg-neutral-subtle fill and a border-subtle outline. Text color defaults to text-subtle. Auto chooses the higher contrast of normal and inverted text on filled keys and inherits the local text color on transparent keys. A selected text role applies everywhere. Border color set to Auto uses the sidebar border in Search, a tint of the tooltip label in tooltips and the subtle border elsewhere. The tooltip inherits its label colour. A shortcut label describes an existing binding. It does not register a key handler.
 
 ### Workbench sliders
 

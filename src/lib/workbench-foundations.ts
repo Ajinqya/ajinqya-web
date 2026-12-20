@@ -229,7 +229,7 @@ export type Changes = {
   select?: SelectEdits;
   input?: InputEdits;
   toast?: Partial<typeof toastDefaults>;
-  kbd?: Partial<typeof kbdDefaults>;
+  kbd?: Partial<typeof kbdDefaults> & Partial<Record<keyof typeof kbdColors, Role>>;
   tooltip?: TooltipEdits;
   slider?: SliderEdits;
   menu?: MenuEdits;
@@ -696,17 +696,37 @@ function validToastOption(key: string, value: unknown) {
 export const kbdRanges = {
   height: [14, 32, 1], padding: [0, 12, 1], radius: [0, 16, 1], border: [0, 3, 1],
 } as const;
+export const kbdColors = {
+  fill: eligible("bg-neutral", "bg-inverted", ...semanticColors("bg")),
+  borderColor: eligible("border-subtle", "border-normal", ...semanticColors("border")),
+  textColor: textRoles,
+};
 export const kbdDefaults = {
-  height: 18, padding: 4, radius: 3, border: 1,
+  height: 18, padding: 4, radius: 0, border: 1,
   text: { size: "xs", weight: "regular", line: "auto" } as ComponentText,
 };
 
 // Older directions and isolated dark previews have no editable sentiment wall.
 let defaultNoticeColors: Record<string, string> | undefined;
-export function noticeVariables(c: Changes, mode: Mode = "light", palette?: Record<string, string>) {
-  const vars: Record<string, string> = {};
+function kbdInk(colors: ResolvedColors, kbd: Changes["kbd"]) {
+  if (kbd?.textColor) return kbd.textColor;
+  const fill = kbd?.fill;
+  if (!fill) return undefined;
+  const background = colors[`--${fill}`];
+  return contrastRatio(colors["--text-normal"], background) >= contrastRatio(colors["--text-inverted"], background)
+    ? "text-normal" : "text-inverted";
+}
+
+export function noticeVariables(c: Changes, palette: ResolvedColors, mode: Mode = "light") {
+  const { fill, borderColor, textColor, ...kbd } = c.kbd ?? {};
+  const ink = kbdInk(palette, { fill, textColor });
+  const vars: Record<string, string> = {
+    "--kbd-text-color": ink ? "var(--" + ink + ")" : "initial",
+    "--kbd-fill": fill ? "var(--" + fill + ")" : "transparent",
+    "--kbd-border-color": borderColor ? "var(--" + borderColor + ")" : "initial",
+  };
   for (const [name, recipe] of [
-    ["kbd", { ...kbdDefaults, ...c.kbd }],
+    ["kbd", { ...kbdDefaults, ...kbd }],
     ["toast", { ...toastDefaults, ...c.toast }],
   ] as const) {
     for (const [key, value] of Object.entries(recipe)) {
@@ -718,7 +738,7 @@ export function noticeVariables(c: Changes, mode: Mode = "light", palette?: Reco
         // The Studio sentiment ramp is light-only. Use the paired neutral ink in dark specimens.
         const role = mode === "dark" && value === "text-neutral-normal" ? "text-normal" : value;
         const token = Object.hasOwn(toastColors, key) && !role.startsWith("#");
-        if (token && palette && !Object.hasOwn(palette, "--" + role)) {
+        if (token && !Object.hasOwn(palette, "--" + role)) {
           if (!defaultNoticeColors) {
             const fallback = resolveColors(defaultColors);
             defaultNoticeColors = { ...fallback.values, ...interactionValues(fallback.interactions) };
@@ -1052,6 +1072,7 @@ export function resolveFoundation(
   for (const mapping of [changes.sidebar, changes.composer, changes.button?.roles,
     changes.tabs?.roles, changes.lineTabs?.roles, changes.select?.roles, changes.menu?.roles,
     changes.input?.roles, changes.slider?.roles,
+    { fill: changes.kbd?.fill, border: changes.kbd?.borderColor, text: changes.kbd?.textColor },
     Object.fromEntries(Object.keys(toastColors).map(key => [key, changes.toast?.[key as keyof ToastColors]]))]) {
     for (const [part, role] of Object.entries(mapping ?? {})) {
       // Selection has its own dark and legacy fallback through selectionCss.
@@ -1216,7 +1237,14 @@ export function sidebarChecks(
   const search = field ? inputFill : base;
   for (const state of ["Rest", "Hover", "Pressed"] as const) {
     const bg = state === "Rest" ? search : compositeColor(get(state === "Hover" ? "hover" : "pressed"), search);
-    check("count", state, get("count"), bg);
+    const fill = changes.kbd?.fill;
+    const role = kbdInk(colors, changes.kbd);
+    if (role) {
+      results.push({ name: "Search shortcut · " + state, role, min: 4.5,
+        score: contrastRatio(colors[`--${role}`], fill ? colors[`--${fill}`] : bg) });
+    } else {
+      check("count", state, get("count"), bg);
+    }
     if (field) {
       const ink = state === "Rest" ? "label" : "active";
       check(ink, "Search · " + state, get(ink), bg);
@@ -2107,7 +2135,9 @@ export function readChanges(raw: string | null, legacy = false): Changes {
     for (const key of ["toast", "kbd"] as const) {
       const edits = c[key];
       if (edits !== undefined && !validSettings(edits, key === "toast" ? toastRanges : kbdRanges,
-        (field, value) => field === "text" ? validComponentText(edits.text!)
+        (field, value) => key === "kbd" && (field === "fill" || field === "borderColor" || field === "textColor")
+          ? kbdColors[field].includes(value as Role)
+          : field === "text" ? validComponentText(edits.text!)
           : key === "toast" && validToastOption(field, value))) delete c[key];
     }
     if (c.tooltip !== undefined && !validTooltip(c.tooltip)) delete c.tooltip;

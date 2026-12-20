@@ -104,6 +104,7 @@ export const workbenchDirection: Direction = {
   changes: {
     ...sizeGroup({}, "md", { radius: 1 }),
     tabs: { radius: 0, sizes: { sm: { radius: 0 } }, roles: { selection: "bg-neutral", track: "bg-neutral-normal" } },
+    kbd: { fill: "bg-neutral-subtle", borderColor: "border-subtle", textColor: "text-subtle" },
     tooltip: { variant: "Inverted", radius: 0, delay: 150, duration: 120 },
     slider: {
       track: 2, thumb: 12, growth: 0,
@@ -204,7 +205,7 @@ export function variables(d: Direction, pair: ReturnType<typeof resolveFoundatio
   const vars: Record<string, string> = { ...pair[mode], ...typeVariables(c) };
   for (const [name, value] of Object.entries(staticColors)) vars["--" + name] = value;
   if (d.localFace && validFace(d.localFace)) vars["--face"] = '"' + d.localFace + '", ' + vars["--face"];
-  Object.assign(vars, spaceVariables(d.space, unit), sidebarVariables(c), noticeVariables(c, mode, pair[mode]));
+  Object.assign(vars, spaceVariables(d.space, unit), sidebarVariables(c), noticeVariables(c, pair[mode], mode));
   if (d.corners) {
     const c = cornerValues(d.corners);
     for (const key of ["frame", "panel", "surface", "border"] as const)

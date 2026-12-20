@@ -4,9 +4,10 @@
   flex: none;
   min-height: var(--kbd-height);
   padding-inline: var(--kbd-padding);
-  border: var(--kbd-border) solid var(--kbd-stroke, var(--border-subtle));
+  background-color: var(--kbd-fill, transparent);
+  border: var(--kbd-border) solid var(--kbd-border-color, var(--kbd-stroke, var(--border-subtle)));
   border-radius: var(--kbd-radius);
-  color: var(--kbd-ink, var(--text-subtle));
+  color: var(--kbd-text-color, var(--kbd-ink, var(--text-subtle)));
   font: var(--kbd-text);
   white-space: nowrap;
 }

@@ -686,15 +686,51 @@
 .buttonEditor .toastScrub .slider { padding-top: 0; }
 .toastDemoActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .toastDemoActions span { font: var(--font-xs); color: var(--dim); }
-.toastSample {
+.kbdSamples {
   display: grid;
-  gap: 12px;
-  justify-items: center;
   grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 24px;
+  width: min(100%, 260px);
+  min-width: 0;
+  color: var(--text-normal);
+}
+.keyRow, .searchSample {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+.keyRow {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.searchSample {
+  --kbd-ink: var(--sidebar-count);
+  --kbd-stroke: var(--sidebar-shortcutBorder);
+  width: 100%;
+  min-height: var(--sidebar-height);
+  padding: 4px var(--sidebar-padding);
+  font: var(--sidebar-row-font);
+  color: var(--sidebar-label);
+  border: 1px solid var(--sidebar-search-border);
+  background: var(--sidebar-search-fill);
+  border-radius: var(--sidebar-search-radius);
+}
+.searchSample kbd {
+  margin-inline-start: auto;
+}
+.kbdSamples .menuExample, .kbdSamples .actionMenu {
   width: 100%;
   min-width: 0;
 }
-.toastSample kbd {
+.kbdSamples .tooltip {
+  max-width: 100%;
+  white-space: normal;
+}
+.kbdSamples kbd {
+  flex-shrink: 1;
+  min-width: 0;
   max-width: 100%;
   white-space: normal;
   overflow-wrap: anywhere;
