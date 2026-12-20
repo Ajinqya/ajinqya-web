@@ -3160,13 +3160,14 @@ button.pageRow[aria-current]::before {
   min-width: 0;
   max-width: min(100%, 196px);
   justify-content: flex-start;
-  min-height: 28px;
-  padding: 0 8px;
-  border: 1px solid var(--border);
+  min-height: var(--picker-height);
+  gap: var(--picker-gap);
+  padding: 0 var(--picker-padding);
+  border: 1px solid var(--picker-border);
   border-radius: 0;
-  font: var(--font-sm);
-  color: var(--foreground);
-  background: var(--canvas);
+  font: var(--picker-font);
+  color: var(--picker-ink);
+  background: var(--picker-fill);
   text-transform: none;
 }
 .shell .setting button.tokenTrigger { flex: 1; }
@@ -3174,7 +3175,7 @@ button.pageRow[aria-current]::before {
 .tokenTrigger > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tokenTrigger svg { margin-left: auto; transform: rotate(90deg); }
 .tokenTrigger[aria-expanded="true"] svg { transform: rotate(-90deg); }
-.tokenSwatch { display: block; flex: none; width: 14px; height: 14px; }
+.tokenSwatch { display: block; flex: none; width: var(--picker-swatch); height: var(--picker-swatch); }
 .tokenSwatch[data-empty] { background-image: linear-gradient(135deg, transparent 45%, var(--border-normal) 45% 55%, transparent 55%); }
 .tokenSwatch > span { display: block; height: 100%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 12%); }
 .tokenMenu {
@@ -3182,30 +3183,48 @@ button.pageRow[aria-current]::before {
   inset: auto;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--border);
-  background: var(--canvas);
-  color: var(--foreground);
-  box-shadow: 0 4px 16px rgb(0 0 0 / 10%);
-  font: var(--font-sm);
+  border: 1px solid var(--picker-border);
+  background: var(--picker-fill);
+  color: var(--picker-ink);
+  box-shadow: 0 4px var(--picker-blur) rgb(0 0 0 / var(--picker-shadow));
+  font: var(--picker-font);
   overflow: hidden;
 }
+.buttonModes.pickerSamples:has([data-pinned]) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--picker-width) + 24px)), 1fr));
+}
+.buttonModes.pickerSamples > div:has([data-pinned]) {
+  flex-direction: column;
+  justify-content: flex-start;
+  height: auto;
+  min-height: 448px;
+  padding: 38px 12px 28px;
+}
+.pickerSamples .tokenTrigger { width: 100%; }
+.tokenMenu[data-pinned] {
+  position: static;
+  width: min(100%, var(--picker-width));
+  max-height: var(--picker-max-height);
+  margin-top: var(--picker-offset);
+}
+.tokenMenu[data-pinned],
 .tokenMenu:popover-open { display: flex; flex-direction: column; }
 .shell .tokenMenu input[type="search"] {
   width: 100%;
   flex: none;
-  height: 36px;
-  padding-inline: 12px;
+  height: var(--picker-search-height);
+  padding-inline: var(--picker-inset);
   border: 0;
   border-radius: 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--picker-border);
   background: transparent;
   color: inherit;
   font: inherit;
   outline-offset: -2px;
 }
 .tokenMenu [role="listbox"] { padding-bottom: 4px; }
-.tokenHeading { padding: 10px 12px 5px; color: var(--dim); font: var(--font-xs); }
-.tokenMenu [role="option"] { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 4px 12px; cursor: pointer; overflow-wrap: anywhere; }
+.tokenHeading { padding: 10px var(--picker-inset) 5px; color: var(--picker-heading); font: var(--font-xs); }
+.tokenMenu [role="option"] { display: flex; align-items: center; gap: var(--picker-gap); min-height: var(--picker-row-height); padding: 4px var(--picker-inset); cursor: pointer; overflow-wrap: anywhere; }
 .tokenMenu [role="option"] svg { margin-left: auto; }
 .tokenMenu [role="option"]:hover,
-.tokenMenu [role="listbox"]:not(:has([role="option"]:hover)) [data-active] { background: var(--overlay-hover); }
+.tokenMenu [role="listbox"]:not(:has([role="option"]:hover)) [data-active] { background: var(--picker-highlight); }

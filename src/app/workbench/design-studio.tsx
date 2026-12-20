@@ -12,6 +12,7 @@ import type { Theme, WorkbenchTheme } from "./appearance";
 import { Button } from "./button";
 import { Input } from "./input";
 import { Tabs } from "./tabs";
+import { ColorPickerSettings } from "./color-picker";
 import { ColorEditor } from "./studio-graph";
 import { colorCss, defaultColors, defaultCurves, interactionValues, staticColors } from "@/lib/studio-colors";
 import { StudioControls, type Tool } from "./studio-controls";
@@ -125,6 +126,7 @@ export function DesignStudio({ theme, tool, component, draft, setDraft }: {
       interactions: colors.interactions },
   };
   return (
+    <ColorPickerSettings.Provider value={component === "Color Picker" ? {} : { edits: draft.changes.colorPicker, palette: pair.light }}>
     <div className={x.studio}>
       <h1>{component ?? tool}</h1>
       <CopyDecisions key={"copy-" + activeEditor} editor={activeEditor} read={(scope, changesOnly) => {
@@ -247,5 +249,6 @@ export function DesignStudio({ theme, tool, component, draft, setDraft }: {
           {blocked && <small role="status">{issues[0]}</small>}
       </Properties>}
     </div>
+    </ColorPickerSettings.Provider>
   );
 }

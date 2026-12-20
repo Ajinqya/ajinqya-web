@@ -1,8 +1,15 @@
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { createContext, useContext, type CSSProperties, useId, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import type { Application } from "@/lib/studio-colors";
+import { colorPickerDefaults, colorPickerVariables, type Changes } from "@/lib/workbench-foundations";
 import { ScrollArea } from "./scroll-area";
 import s from "./workspace.module.css";
+
+// The properties panel renders through a portal outside the specimen's CSS scope.
+export const ColorPickerSettings = createContext<{
+  edits?: Changes["colorPicker"];
+  palette?: Record<string, string>;
+}>({});
 
 const families = { bg: "Background", text: "Text", icon: "Icon", border: "Border", overlay: "Overlay", ring: "Focus", static: "Static" };
 type Family = keyof typeof families;
@@ -18,24 +25,29 @@ function Swatch({ color, inverted }: { color?: string; inverted: boolean }) {
 // available hues or steps directly, keeping their stored IDs unchanged.
 export function ColorPicker<T extends string>({
   label, value, options, swatch, change, family = options.family,
-  format = token => token, compact = false, inverted = false,
+  format = token => token, compact = false, inverted = false, pinned = false,
 }: {
   label: string;
   value: T;
   options: readonly T[] & { family?: Application };
   family?: Application;
   format?: (token: T) => string;
+  pinned?: boolean;
   compact?: boolean;
   inverted?: boolean;
   swatch: (token: T) => string | undefined;
   change: (token: T) => void;
 }) {
+  const { edits, palette } = useContext(ColorPickerSettings);
+  const { width: menuWidth, maxHeight, offset, icon } = { ...colorPickerDefaults, ...edits };
+  const style = colorPickerVariables(edits, palette) as CSSProperties;
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
+  const [visible, setOpen] = useState(false);
+  const open = pinned || visible;
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const terms = query.toLowerCase().split(/[\s-]+/).filter(Boolean);
@@ -56,22 +68,22 @@ export function ColorPicker<T extends string>({
   const results = Array.from(groups.values()).flat();
 
   useLayoutEffect(() => {
-    if (!open) return;
+    if (!open || pinned) return;
     const popup = menu.current!;
     const viewport = window.visualViewport;
     function place() {
       const rect = trigger.current!.getBoundingClientRect();
-      const width = Math.min(320, (viewport?.width ?? innerWidth) - 16);
+      const width = Math.min(menuWidth, (viewport?.width ?? innerWidth) - 16);
       const top = viewport?.offsetTop ?? 0;
       const below = top + (viewport?.height ?? innerHeight) - rect.bottom;
       const above = rect.top - top;
-      const up = below < 340 && above > below;
+      const up = below < maxHeight + offset && above > below;
       Object.assign(popup.style, {
         width: width + "px",
         left: Math.max(8, Math.min(rect.right - width, innerWidth - width - 8)) + "px",
-        maxHeight: Math.min(336, (up ? above : below) - 12) + "px",
-        top: up ? "auto" : rect.bottom + 4 + "px",
-        bottom: up ? innerHeight - rect.top + 4 + "px" : "auto",
+        maxHeight: Math.min(maxHeight, (up ? above : below) - offset - 8) + "px",
+        top: up ? "auto" : rect.bottom + offset + "px",
+        bottom: up ? innerHeight - rect.top + offset + "px" : "auto",
       });
     }
     place();
@@ -84,25 +96,32 @@ export function ColorPicker<T extends string>({
       window.removeEventListener("scroll", place, true);
       viewport?.removeEventListener("resize", place);
     };
-  }, [open]);
+  }, [open, pinned, menuWidth, maxHeight, offset]);
 
   function select(token: T) {
-    menu.current?.hidePopover();
-    trigger.current?.focus({ preventScroll: true });
+    if (!pinned) {
+      menu.current?.hidePopover();
+      trigger.current?.focus({ preventScroll: true });
+    }
     change(token);
   }
 
   return <>
     <button type="button" ref={trigger} className={s.tokenTrigger} role="combobox" title={format(value)}
-      aria-label={label} aria-expanded={open} aria-controls={id} popoverTarget={id}
+      aria-label={label} aria-expanded={open} aria-controls={id} style={style} popoverTarget={pinned ? undefined : id}
+      onClick={pinned ? () => search.current?.focus() : undefined}
       onKeyDown={event => {
-        if (event.key === "ArrowDown") { event.preventDefault(); menu.current?.showPopover(); }
+        if (event.key === "ArrowDown") {
+          event.preventDefault();
+          if (pinned) search.current?.focus();
+          else menu.current?.showPopover();
+        }
       }}>
       {chip(value)}
       <span>{compact ? value : format(value)}</span>
-      <Icon name="chevron-right" size={14} />
+      <Icon name="chevron-right" size={icon} />
     </button>
-    <div ref={menu} className={s.tokenMenu} id={id} popover="auto"
+    <div ref={menu} className={s.tokenMenu} id={id} style={style} data-pinned={pinned || undefined} popover={pinned ? undefined : "auto"}
       onToggle={event => {
         setOpen(event.newState === "open");
         setQuery("");
@@ -119,9 +138,15 @@ export function ColorPicker<T extends string>({
           }}
           onKeyDown={event => {
             event.stopPropagation();
-            if (event.key === "Tab") menu.current?.hidePopover();
+            if (!pinned && event.key === "Tab") menu.current?.hidePopover();
             if (event.key === "Escape") {
               event.preventDefault();
+              if (pinned) {
+                setQuery("");
+                setActive(0);
+                list.current!.scrollTop = 0;
+                return;
+              }
               menu.current?.hidePopover();
               trigger.current?.focus({ preventScroll: true });
             }
@@ -147,7 +172,7 @@ export function ColorPicker<T extends string>({
                   onMouseDown={event => event.preventDefault()} onClick={() => select(token)}>
                   {chip(token)}
                   {format(token)}
-                  {token === value && <Icon name="check" size={14} />}
+                  {token === value && <Icon name="check" size={icon} />}
                 </div>
               ))}
             </div>

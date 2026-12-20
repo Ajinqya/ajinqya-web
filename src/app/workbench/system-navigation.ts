@@ -6,7 +6,7 @@ export const componentGroups = {
   Actions: ["Button"],
   "Displaying data": ["Accordion", "KBD"],
   Feedback: ["Toast"],
-  Form: ["Input", "Select", "Slider", "Composer"],
+  Form: ["Input", "Select", "Color Picker", "Slider", "Composer"],
   Layout: ["Sidebar", "Section navigation", "Resize handle", "Scroll area"],
   Navigation: ["Navigation item", "Tabs"],
   Overlays: ["Menu", "Tooltip"],
@@ -18,18 +18,22 @@ export function isComponent(name: Destination): name is ComponentName {
   return componentTabs.some(component => component === name);
 }
 
+function componentId(name: ComponentName) {
+  return name === "Color Picker" ? "color-picker" : name.toLowerCase();
+}
+
 export function destination(params: URLSearchParams): Destination {
   const section = params.get("section");
   if (section === "semantics" || section === "themes") return "Colors";
   if (section === "components")
-    return componentTabs.find(name => name.toLowerCase() === params.get("component")) ?? "Button";
+    return componentTabs.find(name => componentId(name) === params.get("component")) ?? "Button";
   return foundations.find(name => name.toLowerCase() === section) ?? "Typography";
 }
 
 export function setDestination(params: URLSearchParams, name: Destination) {
   if (name === "Typography") params.delete("section");
   else params.set("section", isComponent(name) ? "components" : name.toLowerCase());
-  if (isComponent(name) && name !== "Button") params.set("component", name.toLowerCase());
+  if (isComponent(name) && name !== "Button") params.set("component", componentId(name));
   else params.delete("component");
   if (name !== "Tabs") params.delete("tabStyle");
 }
@@ -45,6 +49,7 @@ const keywords: Partial<Record<Destination, string>> = {
   Toast: "notification alert",
   Menu: "context dropdown",
   Select: "dropdown",
+  "Color Picker": "colour swatch palette tokens",
   Sidebar: "side nav",
   "Navigation item": "page label row",
   "Scroll area": "scrollbar thumb overflow gradient fade",

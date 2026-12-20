@@ -57,6 +57,7 @@ export function lineIcons(edits?: LineTabEdits) {
       Tooltip: "Attention",
       Toast: "circle-check",
       KBD: "overlapping-squares",
+      "Color Picker": "swatches",
       Slider: "Settings",
       Menu: "chevrons-up-down",
       "Navigation item": "arrow-right",

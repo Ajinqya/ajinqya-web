@@ -3,7 +3,7 @@ import { defaultColors, interactionValues, lightRoles, oklch, resolveColors, sta
 import { defaults, normalize, type Appearance } from "./appearance";
 import {
   type Changes, type ControlSize, type Mode, type Step,
-  buttonDefaults, composerInputFont, composerRole, controlHeight, controlSizes, controlSizeIssues,
+  buttonDefaults, colorPickerVariables, composerInputFont, composerRole, controlHeight, controlSizes, controlSizeIssues,
   failures, inputRole, inputShadow, inputGeometry, preserveOverrides, readChanges, resolveFoundation, navigationVariables, noticeVariables, sidebarVariables, scale, steps,
   typeIssues, typeVariables, typography, families, primitives, textRoles, tabRecipe, tabRole, selectionCss, type Role,
 } from "./workbench-foundations";
@@ -205,7 +205,7 @@ export function variables(d: Direction, pair: ReturnType<typeof resolveFoundatio
   const vars: Record<string, string> = { ...pair[mode], ...typeVariables(c) };
   for (const [name, value] of Object.entries(staticColors)) vars["--" + name] = value;
   if (d.localFace && validFace(d.localFace)) vars["--face"] = '"' + d.localFace + '", ' + vars["--face"];
-  Object.assign(vars, spaceVariables(d.space, unit), sidebarVariables(c), navigationVariables(c), noticeVariables(c, pair[mode], mode));
+  Object.assign(vars, colorPickerVariables(c.colorPicker), spaceVariables(d.space, unit), sidebarVariables(c), navigationVariables(c), noticeVariables(c, pair[mode], mode));
   if (d.corners) {
     const c = cornerValues(d.corners);
     for (const key of ["frame", "panel", "surface", "border"] as const)

@@ -161,6 +161,7 @@ export function Range({
 }
 
 const metricLabels = {
+  swatch: "Swatch size", maxHeight: "Max height", searchHeight: "Search height", rowHeight: "Row height",
   height: "Minimum height", width: "Width", horizontal: "Horizontal padding", padding: "Horizontal padding",
   vertical: "Vertical padding", radius: "Corner radius", border: "Border width", indent: "Indent",
   gap: "Gap", icon: "Icon size", inset: "Side padding", mobileInset: "Mobile side padding",

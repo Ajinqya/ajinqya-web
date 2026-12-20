@@ -2213,6 +2213,38 @@ test("Typography and KBD keep cross-family token names through revisions, ramp c
   assert.deepEqual(copyPayload(saved, "Typography", true).changes.styles, draft.styles);
 });
 
+test("Color Picker saves only recipe edits and exports the same settings for both modes", () => {
+  const base = studio.workbenchDirection;
+  const scope = "Color Picker";
+  assert.deepEqual(copyPayload(base, scope, false).decisions, { colorPicker: wb.colorPickerDefaults });
+  const colorPicker = { height: 36, width: 360, ink: "icon-positive-normal", shadow: 20,
+    text: { ...wb.colorPickerDefaults.text, weight: "medium" } };
+  const draft = { ...base, changes: { ...base.changes, colorPicker, kbd: { height: 18 } } };
+  const version = { schema: 1, id: "picker", created: "", rationale: "", direction: draft };
+  const saved = studio.revisions(JSON.stringify([version]))[0].direction;
+  assert.deepEqual(saved.changes.colorPicker, colorPicker);
+  assert.deepEqual(copyPayload(saved, scope, true).changes, { colorPicker: { ...colorPicker, text: { weight: "medium" } } });
+  const { pair } = studio.resolveDirection(saved);
+  for (const mode of wb.modes) {
+    const vars = studio.variables(saved, pair, mode);
+    assert.equal(vars["--picker-ink"], "var(--icon-positive-normal)");
+    assert.equal(vars["--picker-height"], "36px");
+    assert.equal(vars["--picker-shadow"], "20%");
+    assert.equal(vars["--picker-font"], wb.textFont(colorPicker.text));
+    assert.ok(pair[mode]["--icon-positive-normal"]);
+  }
+  assert.ok(wb.usages("icon-positive-normal", saved.changes).includes("Color Picker / ink"));
+  assert.match(studio.cssExport(saved), /--picker-width: 360px/);
+  const read = colorPicker => wb.readChanges(JSON.stringify({ colorPicker, kbd: { height: 18 } }));
+  for (const [key, [min, max, step]] of Object.entries(wb.colorPickerRanges)) {
+    for (let value = min; value <= max; value += step)
+      assert.equal(read({ [key]: value }).colorPicker[key], value);
+    for (const value of [min - 1, max + 1, null]) assert.equal(read({ [key]: value }).colorPicker, undefined);
+  }
+  for (const invalid of [{ ink: "missing" }, { query: "red" }, { text: {} }, { pinned: true }])
+    assert.deepEqual(read(invalid), { kbd: { height: 18 } });
+});
+
 test("Toast and KBD edits survive versions, export in both modes and validate independently", () => {
   const changes = {
     toast: { radius: 0, error: 4500, icon: 22, shadow: 0 },
@@ -2246,6 +2278,7 @@ test("Toast and KBD edits survive versions, export in both modes and validate in
 test("Studio navigation lists each editor once and round-trips every destination", () => {
   const nav = loadSource("../src/app/workbench/system-navigation.ts", { "@/lib/workbench-foundations": wb });
   assert.deepEqual(nav.searchPages("  FORM   input "), ["Input"]);
+  assert.deepEqual(nav.searchPages("swatch"), ["Color Picker"]);
   assert.deepEqual(nav.searchPages("feedback"), ["Toast"]);
   assert.deepEqual(nav.searchPages("keyBOARD"), ["KBD"]);
   assert.deepEqual(nav.searchPages("unmatched"), []);

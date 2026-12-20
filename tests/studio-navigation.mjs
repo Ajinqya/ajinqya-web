@@ -264,7 +264,7 @@ export async function checkComponentFields(page) {
   const nav = page.getByRole("navigation", { name: "Design system sections" });
   const panel = page.getByRole("complementary", { name: "Properties" });
   const counts = {
-    Button: 7, Accordion: 15, KBD: 4, Toast: 25, Input: 9, Select: 10, Slider: 5,
+    Button: 7, Accordion: 15, KBD: 4, Toast: 25, Input: 9, Select: 10, "Color Picker": 13, Slider: 5,
     Composer: 3, Sidebar: 13, "Section navigation": 3, "Navigation item": 4, "Resize handle": 3, "Scroll area": 6, Menu: 9, Tooltip: 6, Tabs: 8,
   };
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -991,4 +991,65 @@ export async function checkStudioColorPickers(page) {
   assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= 375 && box.y + box.height <= 812);
   await search.press("Escape");
   assert.equal(await field("KBD Fill color").getAttribute("title"), "Transparent");
+}
+
+// Start on the Toast page with the default direction and the desktop properties panel open.
+export async function checkColorPickerEditor(page) {
+  const role = (kind, name) => page.getByRole(kind, { name, exact: true });
+  const navigate = name => role("navigation", "Design system sections").getByRole("button", { name, exact: true }).click();
+  const preview = mode => role("group", mode + " preview");
+  const light = preview("light");
+  const dark = preview("dark");
+  const height = async field => (await field.boundingBox()).height;
+  await navigate("Color Picker");
+  await light.getByRole("searchbox").waitFor();
+  assert.equal(new URL(page.url()).searchParams.get("component"), "color-picker");
+  for (const name of ["Background", "Border", "Text", "Icon"]) {
+    await role("button", name).click();
+    for (const group of [light, dark])
+      assert.equal(await group.getByRole("listbox").getByRole("group").first().getAttribute("aria-label"), name);
+  }
+  const search = light.getByRole("searchbox");
+  await search.fill("icon positive normal");
+  await search.press("Enter");
+  for (const group of [light, dark]) {
+    assert.equal(await group.getByRole("combobox").getAttribute("title"), "icon-positive-normal");
+    assert.ok(await group.getByRole("listbox").isVisible());
+  }
+  assert.equal(await role("button", "Reset color picker").count(), 0);
+  await role("slider", "Trigger height").press("End");
+  for (const group of [light, dark]) assert.equal(await height(group.getByRole("combobox")), 48);
+  assert.equal(await search.inputValue(), "icon positive normal");
+  await search.press("Escape");
+  assert.equal(await search.inputValue(), "");
+  const panel = role("complementary", "Properties");
+  await panel.locator("summary").filter({ hasText: "Menu" }).click();
+  await role("slider", "Menu width").press("End");
+  for (const group of [light, dark]) {
+    const menu = group.locator("[data-pinned]");
+    assert.equal((await menu.boundingBox()).width, 420);
+  }
+  await panel.locator("summary").filter({ hasText: "Colors" }).click();
+  const ink = role("combobox", "Color Picker Text color");
+  assert.equal(await height(ink), 28);
+  await ink.click();
+  await panel.getByRole("searchbox").fill("text positive normal");
+  await panel.getByRole("searchbox").press("Enter");
+  assert.equal(await ink.getAttribute("title"), "text-positive-normal");
+  await navigate("KBD");
+  assert.equal(await height(role("combobox", "KBD Fill color")), 48);
+  await navigate("Color Picker");
+  await role("button", "Reset color picker").click();
+  assert.equal(await height(light.getByRole("combobox")), 28);
+  await role("button", "Live").click();
+  await page.setViewportSize({ width: 375, height: 812 });
+  for (const group of [light, dark]) {
+    const trigger = group.getByRole("combobox");
+    await trigger.click();
+    const box = await group.getByRole("listbox").boundingBox();
+    assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= 375 && box.y + box.height <= 812);
+    await group.getByRole("searchbox").press("Escape");
+    await group.getByRole("listbox").waitFor({ state: "hidden" });
+    assert.ok(await trigger.evaluate(el => el === document.activeElement));
+  }
 }

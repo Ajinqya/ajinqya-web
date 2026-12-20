@@ -11,6 +11,7 @@ import { MenuEditor } from "./menu-design";
 import { ToastEditor, KbdEditor } from "./notice-design";
 import { SliderEditor, TooltipEditor } from "./controls-design";
 import { SelectSettings } from "./select";
+import { ColorPickerEditor } from "./color-picker-design";
 import { ButtonEditor } from "./button-design";
 import { AccordionEditor, NavigationItemEditor, ResizeHandleEditor, ScrollAreaEditor, SectionNavigationEditor } from "./navigation-design";
 import { SidebarEditor } from "./sidebar-design";
@@ -23,7 +24,7 @@ const editors = {
   Accordion: AccordionEditor, "Section navigation": SectionNavigationEditor,
   Button: ButtonEditor, Input: InputEditor, Select: SelectEditor, Menu: MenuEditor,
   Toast: ToastEditor, KBD: KbdEditor, Tooltip: TooltipEditor, Slider: SliderEditor, Sidebar: SidebarEditor,
-  Composer: ComposerEditor, Tabs: TabsEditor,
+  "Color Picker": ColorPickerEditor, Composer: ComposerEditor, Tabs: TabsEditor,
 };
 
 export function ComponentEditor({ theme, draft, change, component }: {
@@ -47,7 +48,7 @@ export function ComponentEditor({ theme, draft, change, component }: {
     "Navigation item": "navigationItem", "Resize handle": "resizeHandle", "Scroll area": "scrollArea",
     Accordion: "accordion", "Section navigation": "sectionNavigation",
     Button: "button", Input: "input", Select: "select", Menu: "menu", Tooltip: "tooltip", Toast: "toast", KBD: "kbd",
-    Slider: "slider", Sidebar: "sidebar", Composer: "composer", Tabs: "tabs",
+    "Color Picker": "colorPicker", Slider: "slider", Sidebar: "sidebar", Composer: "composer", Tabs: "tabs",
   } as const)[component];
   const initial = workbenchDirection.changes[key];
   const customised = component !== "Sidebar" && component !== "Composer" &&

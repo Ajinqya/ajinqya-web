@@ -4,6 +4,8 @@
 
 ## 2026-12-20
 
+- Tune the [Color Picker](../design-system.md#workbench-color-picker) under Components → Form. Pin the menu to compare themes or use Live to test the popover.
+
 - Revised [Studio navigation and scrolling](../../DESIGN.md) and recorded shared rules for type tokens, layout motion, resize handles, editing states and property coverage. The searchable colour picker also uses Scroll area.
 
 - Limited Input hover feedback to resting fields and set Active shadow opacity to 20%. Composer keeps its resting colors during editing.

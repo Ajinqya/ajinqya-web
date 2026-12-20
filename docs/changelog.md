@@ -8,6 +8,8 @@ This is the Workbench-wide log. Use the project histories for changes someone wo
 
 ## 2026-12-20
 
+- Added a [Color Picker editor](design-system.md#workbench-color-picker) with live light and dark previews.
+
 - Added shared scroll areas and separate pointer and keyboard input states to [Workbench](changes/workbench.md) and the [Design System](changes/design-system.md).
 
 - Documented [motion for layout changes](../DESIGN.md#layout-motion) and updated the Studio navigation hierarchy. Added browser checks for Accordion motion and reduced motion.

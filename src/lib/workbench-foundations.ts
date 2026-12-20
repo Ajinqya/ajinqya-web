@@ -235,6 +235,7 @@ export type Changes = {
   navigationItem?: Partial<typeof itemDefaults>;
   resizeHandle?: Partial<typeof resizeDefaults>;
   scrollArea?: Partial<typeof scrollDefaults>;
+  colorPicker?: Partial<typeof colorPickerDefaults>;
   kbd?: Partial<typeof kbdDefaults> & Partial<Record<keyof typeof kbdColors, Role>>;
   tooltip?: TooltipEdits;
   slider?: SliderEdits;
@@ -830,6 +831,42 @@ function validToastOption(key: string, value: unknown) {
     toastChoices[key as keyof typeof toastChoices].some(option => option === value);
 }
 
+export const colorPickerRanges = {
+  height: [24, 48, 1], padding: [2, 20, 1], gap: [2, 16, 1], swatch: [8, 22, 1], icon: [10, 20, 1],
+  width: [220, 420, 4], maxHeight: [160, 480, 4], offset: [0, 16, 1],
+  searchHeight: [24, 52, 1], rowHeight: [24, 48, 1], inset: [4, 24, 1],
+  shadow: [0, 40, 1], blur: [0, 32, 1],
+} as const;
+export const colorPickerColors = {
+  fill: backgrounds, ink: text, heading: quietText, border: choicesFor("border", "border-normal"),
+  highlight: choicesFor("bg", "overlay-hover"),
+};
+export const colorPickerSamples = {
+  Text: text, Background: backgrounds, Icon: choicesFor("icon", "icon-neutral-normal"), Border: borders,
+};
+type PickerColor = keyof typeof colorPickerColors;
+export const colorPickerDefaults: Record<keyof typeof colorPickerRanges, number> &
+  Record<PickerColor, Role> & { text: ComponentText } = {
+  height: 28, padding: 8, gap: 8, swatch: 14, icon: 14,
+  width: 320, maxHeight: 336, offset: 4, searchHeight: 36, rowHeight: 30, inset: 12,
+  shadow: 10, blur: 16, text: { size: "sm", weight: "regular", line: "auto" },
+  fill: "bg-neutral", ink: "text-normal", heading: "text-subtle", border: "border-normal", highlight: "overlay-hover",
+};
+
+export function colorPickerVariables(edits: Changes["colorPicker"], palette?: Record<string, string>) {
+  const recipe = { ...colorPickerDefaults, ...edits };
+  const vars: Record<string, string> = { "--picker-font": edits?.text ? textFont(recipe.text) : "var(--font-sm)" };
+  for (const key of Object.keys(colorPickerRanges) as (keyof typeof colorPickerRanges)[]) {
+    const name = key.replace(/[A-Z]/g, letter => "-" + letter.toLowerCase());
+    vars["--picker-" + name] = recipe[key] + (key === "shadow" ? "%" : "px");
+  }
+  for (const key of Object.keys(colorPickerColors) as PickerColor[]) {
+    const token = "--" + recipe[key];
+    vars["--picker-" + key] = palette?.[token] ?? "var(" + token + ")";
+  }
+  return vars;
+}
+
 export const kbdRanges = {
   height: [14, 32, 1], padding: [0, 12, 1], radius: [0, 16, 1], border: [0, 3, 1],
 } as const;
@@ -950,6 +987,7 @@ export const componentTabs = [
   "Tooltip",
   "Toast",
   "KBD",
+  "Color Picker",
   "Slider",
   "Menu",
   "Sidebar",
@@ -1080,6 +1118,9 @@ export function assignment(part: Part, c: Changes): Role {
 export function usages(role: Role, c: Changes) {
   const tip = tooltipRecipe(c);
   return [
+    ...(Object.keys(colorPickerColors) as PickerColor[])
+      .filter(key => (c.colorPicker?.[key] ?? colorPickerDefaults[key]) === role)
+      .map(key => "Color Picker / " + key),
     ...(Object.keys(toastColors) as (keyof typeof toastColors)[])
       .filter(key => (c.toast?.[key] ?? toastDefaults[key]) === role)
       .map(key => "Toast / " + key.replace(/[A-Z]/g, letter => " " + letter.toLowerCase())),
@@ -1216,6 +1257,7 @@ export function resolveFoundation(
     changes.tabs?.roles, changes.lineTabs?.roles, changes.select?.roles, changes.menu?.roles,
     changes.input?.roles, changes.slider?.roles,
     { fill: changes.kbd?.fill, border: changes.kbd?.borderColor, text: changes.kbd?.textColor },
+    Object.fromEntries(Object.keys(colorPickerColors).map(key => [key, changes.colorPicker?.[key as PickerColor]])),
     Object.fromEntries(Object.keys(toastColors).map(key => [key, changes.toast?.[key as keyof ToastColors]]))]) {
     for (const [part, role] of Object.entries(mapping ?? {})) {
       // Selection has its own dark and legacy fallback through selectionCss.
@@ -2339,6 +2381,10 @@ export function readChanges(raw: string | null, legacy = false): Changes {
     if (c.navigationItem !== undefined && !validSettings(c.navigationItem, itemRanges,
       (key, value) => key === "guide" ? typeof value === "boolean" :
         key === "text" && validComponentText(value as ComponentText))) delete c.navigationItem;
+    if (c.colorPicker !== undefined && !validSettings(c.colorPicker, colorPickerRanges, (key, value) =>
+      key === "text" ? validComponentText(value as ComponentText) :
+        Object.hasOwn(colorPickerColors, key) && colorPickerColors[key as PickerColor].includes(value as Role)
+    )) delete c.colorPicker;
     if (c.tooltip !== undefined && !validTooltip(c.tooltip)) delete c.tooltip;
     if (c.slider !== undefined && !validSlider(c.slider)) delete c.slider;
     if (c.menu !== undefined && !validMenu(c.menu)) delete c.menu;

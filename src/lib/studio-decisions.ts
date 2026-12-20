@@ -1,7 +1,7 @@
 import { scaleSettings, workbenchDirection, type Direction } from "./design-studio";
 import {
   buttonDefaults, buttonMotion, controlHeights, controlSizes, defaultInputSize, defaultMenuSize,
-  defaultSelectSize, selectRecipe, inputGeometry, inputShadowDefaults, navigationRecipes, kbdDefaults, lineTabDefaults, lineTabRecipe, menuDefaults,
+  colorPickerDefaults, defaultSelectSize, selectRecipe, inputGeometry, inputShadowDefaults, navigationRecipes, kbdDefaults, lineTabDefaults, lineTabRecipe, menuDefaults,
   sidebarDefaults, sidebarText, sliderDefaults, tabDefaults, tabRecipe, toastDefaults, tooltipDefaults,
   workspaceTabDefaults, type Changes, type ControlSize, type componentTabs,
 } from "./workbench-foundations";
@@ -12,7 +12,7 @@ export type DecisionEditor = Component | Foundation;
 export type DecisionScope = DecisionEditor | "Global" | "All";
 
 const componentKeys = {
-  Button: ["button"], Tabs: ["tabs", "lineTabs"], Select: ["select"], Input: ["input"],
+  "Color Picker": ["colorPicker"], Button: ["button"], Tabs: ["tabs", "lineTabs"], Select: ["select"], Input: ["input"],
   Tooltip: ["tooltip"], Toast: ["toast"], KBD: ["kbd"], Slider: ["slider"], Menu: ["menu"],
   "Navigation item": ["navigationItem"], "Resize handle": ["resizeHandle"], "Scroll area": ["scrollArea"],
   Accordion: ["accordion"], "Section navigation": ["sectionNavigation"],
@@ -48,6 +48,7 @@ function recipes(c: Changes) {
     sidebarLayout: { ...sidebarDefaults, ...c.sidebarLayout },
     sidebarText: { ...sidebarText, ...c.sidebarText },
     toast: { ...toastDefaults, ...c.toast },
+    colorPicker: { ...colorPickerDefaults, ...c.colorPicker },
     kbd: { ...kbdDefaults, ...c.kbd },
     tooltip: { ...tooltipDefaults, ...c.tooltip },
     slider: { ...sliderDefaults, ...c.slider },

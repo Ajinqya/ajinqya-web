@@ -230,6 +230,12 @@ Save version records the chosen size and icon arrangement for the workspace filt
 
 Check both label states and keyboard focus against the composited result. The active underline shares the divider baseline.
 
+### Workbench Color Picker
+
+Open Components → Form → Color Picker to tune the shared searchable picker. Pinned keeps both menus open while you adjust sizing, type, spacing, colours and shadow. Live uses the same popover as the rest of Studio. Switch between Text, Background, Icon and Border to change which family appears first.
+
+The picker’s own property controls keep their default appearance so you can recover from a low-contrast combination. Other Studio pickers use the draft settings. Searches, preview mode, recommendations and sample selections stay out of saved versions and copied decisions.
+
 ### Workbench single select
 
 Use Select to choose one value from a list, not to run a command. It controls Design System fields for typography, components and semantic mappings. Radix Select handles focus, arrow keys, typeahead, selection, dismissal and positioning. The workspace example remains a Select study. The composer uses a two-option segmented switch.
