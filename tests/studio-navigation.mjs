@@ -263,6 +263,7 @@ export async function checkAccordion(page) {
 export async function checkComponentFields(page) {
   const nav = page.getByRole("navigation", { name: "Design system sections" });
   const panel = page.getByRole("complementary", { name: "Properties" });
+  await nav.getByRole("button", { name: "Toast", exact: true }).waitFor();
   const counts = {
     Button: 7, Accordion: 15, KBD: 4, Toast: 25, Input: 9, Select: 10, "Color Picker": 13, Slider: 5,
     Composer: 3, Sidebar: 13, "Section navigation": 3, "Navigation item": 4, "Resize handle": 3, "Scroll area": 6, Menu: 9, Tooltip: 6, Tabs: 8,
@@ -1000,6 +1001,17 @@ export async function checkColorPickerEditor(page) {
   const preview = mode => role("group", mode + " preview");
   const light = preview("light");
   const dark = preview("dark");
+  const checkEnd = async group => {
+    const visible = await group.getByRole("listbox").evaluate(list => {
+      list.scrollTop = list.scrollHeight;
+      const menu = list.closest("[data-pinned], [popover]");
+      const last = list.querySelectorAll('[role="option"]');
+      const bottom = last[last.length - 1].getBoundingClientRect().bottom;
+      list.scrollTop = 0;
+      return bottom <= menu.getBoundingClientRect().bottom;
+    });
+    assert.ok(visible, "Last color should be reachable below the search field");
+  };
   const height = async field => (await field.boundingBox()).height;
   await navigate("Color Picker");
   await light.getByRole("searchbox").waitFor();
@@ -1028,6 +1040,7 @@ export async function checkColorPickerEditor(page) {
   for (const group of [light, dark]) {
     const menu = group.locator("[data-pinned]");
     assert.equal((await menu.boundingBox()).width, 420);
+    await checkEnd(group);
   }
   await panel.locator("summary").filter({ hasText: "Colors" }).click();
   const ink = role("combobox", "Color Picker Text color");
@@ -1048,6 +1061,7 @@ export async function checkColorPickerEditor(page) {
     await trigger.click();
     const box = await group.getByRole("listbox").boundingBox();
     assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= 375 && box.y + box.height <= 812);
+    await checkEnd(group);
     await group.getByRole("searchbox").press("Escape");
     await group.getByRole("listbox").waitFor({ state: "hidden" });
     assert.ok(await trigger.evaluate(el => el === document.activeElement));

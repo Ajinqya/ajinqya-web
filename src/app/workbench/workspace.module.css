@@ -3222,7 +3222,9 @@ button.pageRow[aria-current]::before {
   font: inherit;
   outline-offset: -2px;
 }
-.tokenMenu [role="listbox"] { padding-bottom: 4px; }
+/* The search field takes up part of the menu's maximum height. */
+.tokenMenu > .optionScroll { display: flex; flex-direction: column; }
+.tokenMenu [role="listbox"] { min-height: 0; padding-bottom: 4px; }
 .tokenHeading { padding: 10px var(--picker-inset) 5px; color: var(--picker-heading); font: var(--font-xs); }
 .tokenMenu [role="option"] { display: flex; align-items: center; gap: var(--picker-gap); min-height: var(--picker-row-height); padding: 4px var(--picker-inset); cursor: pointer; overflow-wrap: anywhere; }
 .tokenMenu [role="option"] svg { margin-left: auto; }
