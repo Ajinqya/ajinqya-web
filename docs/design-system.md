@@ -252,9 +252,16 @@ Compare Inverted and Neutral foreground/background pairs with a minimum text con
 
 ### Workbench toasts
 
-Open Components > Toast to compare Error and Success in light and dark. Pinned keeps the message visible while editing. Live uses the workspace timer, 8 seconds for errors and 3 seconds for confirmations by default. Hover or focus pauses dismissal. Show toast replays a dismissed sample.
+Open Components > Toast to compare Error, Success and Neutral in light and dark. Use Error for failed actions, Success for confirmation and Neutral for information without an outcome. Neutral starts without an icon. Error uses a flag and Success uses a circled check.
 
-Versions retain typography, padding, gap, maximum width, icon size, radius, shadow opacity, entrance time and both timers. Sample messages and preview state stay local.
+Workbench uses medium text-xs, a 15px icon, 8px leading padding and gap, 4px vertical and trailing padding, square corners and an 8% shadow with 12px blur. The neutral background has a subtle border. The default slide travels 12px over 180ms.
+
+- Pick a leading icon or None for each tone. Bind the icon, text, background and border to semantic colours or use the square colour well for a fixed value in both modes. Shadow colour, opacity, horizontal and vertical offsets, blur and spread are shared.
+- Automatic places the toast above the composer or at the top centre when the composer is absent. Six viewport positions have an adjustable edge offset. Choose Slide, Fade, Scale or None. Set easing and entrance and exit times. Reduced motion skips both animations.
+- Pinned keeps the message visible while editing. Live uses the workspace timer, 8 seconds for errors, 3 seconds for confirmations and 4 seconds for neutral updates by default. Hover or keyboard focus keeps the toast visible. Replay starts the preview again.
+- Show 3 toasts switches to Live. Replace keeps the newest message. Queue shows each in order. Stack puts the newest visible message nearest the chosen edge, with a configurable gap and limit. Additional messages wait in order and start their timers when displayed.
+- Compact layers older messages behind the front one. Hover, focus or tap to expand the group. Covered messages wait and expanded groups pause their timers. Visible edge controls how much each card shows. Both stack styles use Glide duration for repositioning, independently of the entrance and exit. Reduced motion and None disable gliding.
+- Versions and Copy decisions retain the recipe. Sample messages, preview state and pending notifications stay local. Use Try in Workbench to test a draft in the workspace.
 
 ### Workbench keyboard shortcuts
 

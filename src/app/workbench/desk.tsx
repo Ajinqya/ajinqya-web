@@ -213,7 +213,7 @@ export function Desk({
   const [collection, setCollection] = useState("");
   const [grouping, setGrouping] = useState<Entry | "new" | null>(null);
   const [busy, setBusy] = useState(false);
-  const { notify, toast } = useToast(theme.components);
+  const { notify, toast } = useToast(theme.components, { composer: !tool });
   const photo = useProfilePhoto(demo, notify);
   const [epoch, setEpoch] = useState(0);
   const recoveryKey = demo ? "workbench:demo-recovery" : "workbench:recovery";

@@ -632,17 +632,55 @@ export function inputRole(part: InputPart, c: Changes): Role {
   return c.input?.roles?.[part] ?? inputParts[part][1][0];
 }
 
+const toastIcons = ["circle-exclamation", "circle-check", "check", "flag", "clock", "microphone", "bookmark", "none"] as const;
+export const toastChoices = {
+  errorIcon: toastIcons, successIcon: toastIcons, neutralIcon: toastIcons,
+  position: ["Automatic", "Top left", "Top center", "Top right", "Bottom left", "Bottom center", "Bottom right"],
+  motion: ["Slide", "Fade", "Scale", "None"],
+  easing: ["ease-out", "ease-in-out", "linear"],
+  behavior: ["Replace", "Queue", "Stack", "Compact"],
+} as const;
+export const toastColors = {
+  errorIconColor: icons, errorBackground: backgrounds, errorBorder: borders, errorText: text,
+  successIconColor: icons, successBackground: backgrounds, successBorder: borders, successText: text,
+  neutralIconColor: icons, neutralBackground: backgrounds, neutralBorder: borders, neutralText: text,
+  shadowColor: eligible("static-black", ...backgrounds),
+};
+type ToastColors = Record<keyof typeof toastColors, Role | `#${string}`>;
 export const toastRanges = {
   padding: [0, 24, 1], vertical: [0, 20, 1], end: [0, 24, 1],
   gap: [0, 20, 1], radius: [0, 32, 1], width: [200, 600, 10],
-  icon: [12, 24, 1], shadow: [0, 40, 1], duration: [0, 500, 10],
+  icon: [12, 24, 1], shadow: [0, 100, 1], duration: [0, 500, 10],
+  shadowX: [-32, 32, 1], shadowY: [-32, 32, 1], blur: [0, 64, 1], spread: [-16, 24, 1],
+  offset: [0, 64, 1], distance: [0, 64, 1], exit: [0, 500, 10],
+  limit: [2, 5, 1], stackGap: [0, 24, 1], peek: [4, 16, 1], glide: [0, 600, 10],
+  neutral: [1000, 15000, 500],
   success: [1000, 15000, 500], error: [1000, 20000, 500],
 } as const;
-export const toastDefaults = {
-  padding: 14, vertical: 8, end: 8, gap: 9, radius: 8, width: 420,
-  icon: 18, shadow: 12, duration: 150, success: 3000, error: 8000,
-  text: { size: "sm", weight: "regular", line: "auto" } as ComponentText,
+type ToastRecipe = ToastColors & Record<keyof typeof toastRanges, number> &
+  { [K in keyof typeof toastChoices]: typeof toastChoices[K][number] } & { text: ComponentText };
+export const toastDefaults: ToastRecipe = {
+  padding: 8, vertical: 4, end: 4, gap: 8, radius: 0, width: 420,
+  icon: 15, shadow: 8, duration: 180, success: 3000, error: 8000, neutral: 4000,
+  text: { size: "xs", weight: "medium", line: "auto" },
+  errorIcon: "flag", successIcon: "circle-check", neutralIcon: "none",
+  errorIconColor: "icon-negative-subtle", errorBackground: "bg-neutral", errorBorder: "border-subtle", errorText: "text-neutral-normal",
+  successIconColor: "icon-positive-subtle", successBackground: "bg-neutral", successBorder: "border-subtle", successText: "text-normal",
+  neutralIconColor: "icon-neutral-normal", neutralBackground: "bg-neutral", neutralBorder: "border-subtle", neutralText: "text-normal",
+  shadowColor: "static-black", shadowX: 0, shadowY: 4, blur: 12, spread: 0,
+  position: "Automatic", offset: 12, motion: "Slide", easing: "ease-out", distance: 12, exit: 120,
+  glide: 280, peek: 8,
+  behavior: "Replace", limit: 3, stackGap: 8,
 };
+
+function validToastOption(key: string, value: unknown) {
+  if (typeof value !== "string") return false;
+  if (Object.hasOwn(toastColors, key)) return /^#[0-9a-f]{6}$/i.test(value) ||
+    toastColors[key as keyof typeof toastColors].includes(value as Role);
+  return Object.hasOwn(toastChoices, key) &&
+    toastChoices[key as keyof typeof toastChoices].some(option => option === value);
+}
+
 export const kbdRanges = {
   height: [14, 32, 1], padding: [0, 12, 1], radius: [0, 16, 1], border: [0, 3, 1],
 } as const;
@@ -651,16 +689,29 @@ export const kbdDefaults = {
   text: { size: "xs", weight: "regular", line: "auto" } as ComponentText,
 };
 
-export function noticeVariables(c: Changes) {
+// Older directions and isolated dark previews have no editable sentiment wall.
+let defaultNoticeColors: Record<string, string> | undefined;
+export function noticeVariables(c: Changes, mode: Mode = "light", palette?: Record<string, string>) {
   const vars: Record<string, string> = {};
   for (const [name, recipe] of [
     ["kbd", { ...kbdDefaults, ...c.kbd }],
     ["toast", { ...toastDefaults, ...c.toast }],
   ] as const) {
     for (const [key, value] of Object.entries(recipe)) {
-      const unit = key === "shadow" ? "%" : ["duration", "success", "error"].includes(key) ? "ms" : "px";
-      vars["--" + name + "-" + key] = typeof value === "number" ? value + unit :
-        c[name]?.text ? textFont(value) : "var(--font-" + value.size + ")";
+      const unit = key === "shadow" ? "%" : key === "limit" ? "" :
+        ["duration", "exit", "success", "error", "neutral", "glide"].includes(key) ? "ms" : "px";
+      const id = "--" + name + "-" + key.replace(/[A-Z]/g, letter => "-" + letter.toLowerCase());
+      if (typeof value === "number") vars[id] = value + unit;
+      else if (typeof value === "string") {
+        // The Studio sentiment ramp is light-only. Use the paired neutral ink in dark specimens.
+        const role = mode === "dark" && value === "text-neutral-normal" ? "text-normal" : value;
+        const token = Object.hasOwn(toastColors, key) && !role.startsWith("#");
+        if (token && palette && !Object.hasOwn(palette, "--" + role)) {
+          defaultNoticeColors ??= resolveColors(defaultColors).values;
+          vars["--" + role] = defaultNoticeColors["--" + role];
+        }
+        vars[id] = token ? "var(--" + role + ")" : role;
+      } else vars[id] = name === "toast" || c[name]?.text ? textFont(value) : "var(--font-" + value.size + ")";
     }
   }
   return vars;
@@ -856,6 +907,9 @@ export function assignment(part: Part, c: Changes): Role {
 export function usages(role: Role, c: Changes) {
   const tip = tooltipRecipe(c);
   return [
+    ...(Object.keys(toastColors) as (keyof typeof toastColors)[])
+      .filter(key => (c.toast?.[key] ?? toastDefaults[key]) === role)
+      .map(key => "Toast / " + key.replace(/[A-Z]/g, letter => " " + letter.toLowerCase())),
     ...(tip.fill === role ? ["Tooltip / Background"] : []),
     ...(tip.ink === role ? ["Tooltip / Text"] : []),
     ...sliderPartIds
@@ -2028,7 +2082,8 @@ export function readChanges(raw: string | null, legacy = false): Changes {
     for (const key of ["toast", "kbd"] as const) {
       const edits = c[key];
       if (edits !== undefined && !validSettings(edits, key === "toast" ? toastRanges : kbdRanges,
-        field => field === "text" && validComponentText(edits.text!))) delete c[key];
+        (field, value) => field === "text" ? validComponentText(edits.text!)
+          : key === "toast" && validToastOption(field, value))) delete c[key];
     }
     if (c.tooltip !== undefined && !validTooltip(c.tooltip)) delete c.tooltip;
     if (c.slider !== undefined && !validSlider(c.slider)) delete c.slider;

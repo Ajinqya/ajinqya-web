@@ -76,18 +76,19 @@ export async function checkStudioProperties(page) {
   const copy = button("Copy decisions");
   await page.setViewportSize({ width: 1440, height: 720 });
   await panel.waitFor();
+  await panel.getByText("Size & type", { exact: true }).click();
   const radius = panel.getByRole("slider", { name: "Corner radius" });
   const before = await copy.boundingBox();
   assert.ok(before.height >= 32);
-  await radius.press("Home");
-  assert.equal(await radius.inputValue(), "0");
+  await radius.press("End");
+  assert.equal(await radius.inputValue(), "32");
   assert.deepEqual(await copy.boundingBox(), before);
   await button("Hide properties").click();
   assert.ok(!await panel.isVisible());
   await button("Properties").click();
-  assert.equal(await radius.inputValue(), "0");
+  assert.equal(await radius.inputValue(), "32");
   await button("Reset toast").click();
-  assert.equal(await radius.inputValue(), "8");
+  assert.equal(await radius.inputValue(), "0");
 
   for (const name of await nav.locator("button").allInnerTexts()) {
     await nav.getByRole("button", { name, exact: true }).click();
@@ -153,4 +154,102 @@ export async function checkStudioSearch(page) {
   await nav.waitFor({ state: "hidden" });
   await page.getByRole("button", { name: "Components / Toast" }).waitFor();
   await page.setViewportSize({ width: 1440, height: 850 });
+}
+
+// Start with the default Toast editor on desktop.
+export async function checkToastPreview(page) {
+  const button = name => page.getByRole("button", { name, exact: true });
+  const panel = page.getByRole("complementary", { name: "Properties" });
+  const group = name => panel.getByText(name, { exact: true }).click();
+  const choose = async (name, value) => {
+    await panel.getByRole("combobox", { name, exact: true }).click();
+    await page.getByRole("option", { name: value, exact: true }).click();
+  };
+  const regions = page.locator("[data-position][data-motion]");
+  const first = regions.first();
+  const items = first.locator("[data-tone]");
+  await first.waitFor();
+  assert.equal(await regions.count(), 2);
+  assert.equal(await first.getAttribute("data-position"), "Composer");
+  assert.equal(await items.evaluate(el => getComputedStyle(el).borderRadius), "0px");
+  await items.locator('svg[data-icon="flag"]').waitFor();
+  await button("circle exclamation").click();
+  await items.locator('svg[data-icon="circle-exclamation"]').waitFor();
+  await panel.getByLabel("Custom background").fill("#334455");
+  assert.equal(await items.evaluate(el => getComputedStyle(el).backgroundColor), "rgb(51, 68, 85)");
+  await choose("Toast Border", "border-negative-normal");
+  await button("Success").click();
+  assert.notEqual(await items.evaluate(el => getComputedStyle(el).backgroundColor), "rgb(51, 68, 85)");
+  await group("Shadow");
+  await panel.getByRole("slider", { name: "Horizontal offset" }).press("Home");
+  assert.match(await items.evaluate(el => getComputedStyle(el).boxShadow), /-32px/);
+  await group("Placement");
+  await choose("Position", "Top right");
+  assert.equal(await first.getAttribute("data-position"), "Top right");
+  await group("Motion");
+  await choose("Animation", "None");
+  assert.equal(await items.evaluate(el => getComputedStyle(el).animationName), "none");
+  await group("Multiple toasts");
+  await button("Show 3 toasts").click();
+  await items.getByText("Couldn't upload attachment").waitFor();
+  assert.equal(await items.count(), 1);
+  await choose("When another toast arrives", "Queue");
+  await page.getByText("2 waiting", { exact: true }).waitFor();
+  assert.equal(await items.count(), 1);
+  await items.getByRole("button").click();
+  await items.getByText("Changes saved").waitFor();
+  await items.getByRole("button").click();
+  await items.getByText("Couldn't upload attachment").waitFor();
+  await choose("When another toast arrives", "Stack");
+  await items.nth(2).waitFor();
+  await button("Add toast").click();
+  await page.getByText("1 waiting", { exact: true }).waitFor();
+  assert.equal(await items.count(), 3);
+  await items.first().getByRole("button").click();
+  assert.equal(await items.count(), 3);
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.ok(await first.evaluate(el => el.scrollWidth <= el.clientWidth));
+}
+
+// Run on a fresh Toast editor. Observe the existing card, independently of its entrance.
+export async function checkToastStack(page) {
+  const button = name => page.getByRole("button", { name, exact: true });
+  const panel = page.getByRole("complementary", { name: "Properties" });
+  const choose = async (name, value) => {
+    await panel.getByRole("combobox", { name, exact: true }).click();
+    await page.getByRole("option", { name: value, exact: true }).click();
+  };
+  const first = page.locator("[data-position][data-motion]").first();
+  const cards = first.locator("[data-tone]");
+  await button("Neutral").click();
+  await first.locator('[data-tone="neutral"]').waitFor();
+  assert.equal(await cards.locator(":scope > svg").count(), 0);
+  await button("Live").click();
+  await first.getByRole("status").waitFor();
+  await panel.getByText("Multiple toasts", { exact: true }).click();
+  await choose("When another toast arrives", "Stack");
+  await panel.getByRole("slider", { name: "Glide duration" }).press("End");
+  await button("Add toast").click();
+  const moving = () => cards.first().evaluate(el => el.parentElement.getAnimations().length);
+  assert.equal(await moving(), 1);
+  await choose("When another toast arrives", "Compact");
+  await button("Show 3 toasts").click();
+  await cards.nth(2).waitFor();
+  const pile = first.locator("[data-compact]");
+  await first.locator("[data-folded]").waitFor();
+  assert.equal(await first.getByRole("button").count(), 1);
+  const height = (await pile.boundingBox()).height;
+  await pile.hover();
+  assert.equal(await first.getByRole("button").count(), 3);
+  assert.ok((await pile.boundingBox()).height > height);
+  await page.mouse.move(1, 1);
+  await first.locator("[data-folded]").waitFor();
+  await pile.focus();
+  assert.equal(await first.getByRole("button").count(), 3);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await panel.getByText("Placement", { exact: true }).click();
+  await choose("Position", "Top left");
+  await cards.nth(2).waitFor();
+  assert.equal(await moving(), 0);
+  assert.equal(await cards.first().evaluate(el => getComputedStyle(el).animationName), "none");
 }

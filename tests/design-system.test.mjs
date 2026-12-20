@@ -2180,12 +2180,12 @@ test("Copy decisions isolates each component and leaves unchanged settings out",
   const draft = {
     ...base, name: "Private label", space: { ...base.space, gap: 12 },
     changes: { ...base.changes,
-      toast: { radius: 0, text: { ...wb.toastDefaults.text, weight: "medium" } },
+      toast: { radius: 8, text: { ...wb.toastDefaults.text, weight: "regular" } },
       kbd: { padding: 0 }, menu: { ...base.changes.menu, icons: false },
       lineTabs: { icons: { Toast: null } },
     },
   };
-  const toast = { radius: 0, text: { weight: "medium" } };
+  const toast = { radius: 8, text: { weight: "regular" } };
   const expected = {
     Toast: { toast }, KBD: { kbd: { padding: 0 } }, Menu: { menu: { icons: false } },
     Tabs: { lineTabs: { icons: { Toast: null } } }, Space: { space: { gap: 12 } },
@@ -2198,7 +2198,7 @@ test("Copy decisions isolates each component and leaves unchanged settings out",
     ...expected.Space, changes: { ...expected.Toast, ...expected.KBD, ...expected.Menu, ...expected.Tabs },
   });
   assert.deepEqual(copyPayload(base, "Toast", false).decisions, { toast: wb.toastDefaults });
-  assert.equal(copyPayload({ ...base, changes: { ...base.changes, toast: { radius: 8 } } }, "Toast", true), undefined);
+  assert.equal(copyPayload({ ...base, changes: { ...base.changes, toast: { radius: 0 } } }, "Toast", true), undefined);
 });
 
 test("Copy decisions handles shared controls, multiple sidebar recipes and deleted overrides", () => {
@@ -2238,4 +2238,33 @@ test("Search, Tooltip and Menu share the Kbd primitive", () => {
     visit(tree);
     assert.ok(hints.includes(value), file);
   }
+});
+
+test("Toast defaults match the approved baseline and every Studio option round-trips", () => {
+  const base = studio.workbenchDirection;
+  const values = { padding: 8, vertical: 4, end: 4, gap: 8, radius: 0, icon: 15, shadow: 8, duration: 180,
+    errorIcon: "flag", errorIconColor: "icon-negative-subtle", errorBackground: "bg-neutral", errorBorder: "border-subtle",
+    errorText: "text-neutral-normal", successIconColor: "icon-positive-subtle", successBackground: "bg-neutral",
+    successBorder: "border-subtle", blur: 12, distance: 12 };
+  assert.match(wb.noticeVariables({})["--toast-text"], /var\(--weight-medium\)/);
+  for (const [key, value] of Object.entries(values)) assert.equal(wb.toastDefaults[key], value);
+  assert.equal(wb.toastDefaults.text.size, "xs");
+  assert.equal(wb.noticeVariables({}, "dark")["--toast-error-text"], "var(--text-normal)");
+  assert.equal(wb.noticeVariables({}, "light")["--toast-error-text"], "var(--text-neutral-normal)");
+  assert.ok(studio.variables(base, studio.resolveDirection(base).pair, "dark")["--icon-negative-subtle"]);
+  for (const [field, choices] of Object.entries({ ...wb.toastChoices, ...wb.toastColors })) {
+    for (const value of [...choices, ...(field in wb.toastColors ? ["#ba2f31"] : [])]) {
+      const changes = { toast: { [field]: value } };
+      assert.deepEqual(wb.readChanges(JSON.stringify(changes)), changes);
+      const payload = copyPayload({ ...base, changes: { ...base.changes, ...changes } }, "Toast", true);
+      assert.deepEqual(payload?.changes, wb.toastDefaults[field] === value ? undefined : changes);
+    }
+    for (const value of ["#bad", "var(--bad)", "unknown", null, 12]) {
+      assert.deepEqual(wb.readChanges(JSON.stringify({ toast: { [field]: value } })), {});
+    }
+  }
+  const toast = { errorBorder: "#112233", successIconColor: "icon-positive-normal", shadowY: -5, limit: 4 };
+  const css = studio.cssExport({ ...base, changes: { ...base.changes, toast } });
+  for (const declaration of ["--toast-error-border: #112233;", "--toast-success-icon-color: var(--icon-positive-normal);",
+    "--toast-shadow-y: -5px;", "--toast-limit: 4;"]) assert.equal(css.split(declaration).length, 3);
 });

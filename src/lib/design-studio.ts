@@ -204,7 +204,7 @@ export function variables(d: Direction, pair: ReturnType<typeof resolveFoundatio
   const vars: Record<string, string> = { ...pair[mode], ...typeVariables(c) };
   for (const [name, value] of Object.entries(staticColors)) vars["--" + name] = value;
   if (d.localFace && validFace(d.localFace)) vars["--face"] = '"' + d.localFace + '", ' + vars["--face"];
-  Object.assign(vars, spaceVariables(d.space, unit), sidebarVariables(c), noticeVariables(c));
+  Object.assign(vars, spaceVariables(d.space, unit), sidebarVariables(c), noticeVariables(c, mode, pair[mode]));
   if (d.corners) {
     const c = cornerValues(d.corners);
     for (const key of ["frame", "panel", "surface", "border"] as const)

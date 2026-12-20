@@ -8,6 +8,7 @@ This is the Workbench-wide log. Use the project histories for changes someone wo
 
 ## 2026-12-20
 
+- Applied the approved [Toast defaults](design-system.md#workbench-toasts) and added Neutral, smooth stack movement and a compact stack to the workspace and Studio.
 - Added the eight [approved design rules](../DESIGN.md) and checks for Studio navigation and shortcut reuse.
 
 ### Workflow updates
