@@ -10,11 +10,21 @@ This is the Workbench-wide log. Use the project histories for changes someone wo
 
 - Added shared scroll areas and separate pointer and keyboard input states to [Workbench](changes/workbench.md) and the [Design System](changes/design-system.md).
 
-- Documented [motion for layout changes](../DESIGN.md#motion) and updated the Studio navigation hierarchy. Added browser checks for Accordion motion and reduced motion.
+- Documented [motion for layout changes](../DESIGN.md#layout-motion) and updated the Studio navigation hierarchy. Added browser checks for Accordion motion and reduced motion.
 - Set Workbench text-xs, sm, md and lg to 10, 12, 14 and 16px. Made the sidebar reveal, including the blur, the default reference for layout motion. Preserved older compact scales and migrated saved midpoint choices to the shared token. See the [Design System log](changes/design-system.md).
 - Added checks for Studio navigation and shortcut reuse.
 
+- Extended the [shared colour picker](design-system.md#studio) to KBD, Typography and the Colors editor.
+
+- [Toast](design-system.md#workbench-toasts) left padding follows the presence of a leading icon in Workbench and Studio.
+- Added searchable component colours with recommendations for each field and a pinned progress slider in [Toast](design-system.md#workbench-toasts).
+- Made Compact the default [Toast](design-system.md#workbench-toasts) behaviour. Added two-line messages, manual dismissal and a countdown fill shared by Studio and Workbench.
+- Applied the approved [Toast defaults](design-system.md#workbench-toasts) and added Neutral, smooth stack movement and a compact stack to the workspace and Studio.
+- Added the eight [approved design rules](../DESIGN.md) and checks for Studio navigation and shortcut reuse.
+
 ### Workflow updates
+
+- Require a visible [learn-taste review before every push](../AGENTS.md#before-every-push), including when there are no new corrections. Added eight [approved design rules](changes/design-system.md#2026-12-20) for Workbench and Studio.
 
 - Added reminders when a request would benefit from a separate Codex thread. Recorded how [per-app themes](design-system.md#per-app-themes) inherit shared defaults.
 - Added [branch and review instructions](../AGENTS.md#starting-a-thread-in-ajinqya-web), a [parallel work guide](parallel-work.md) and separate project histories.

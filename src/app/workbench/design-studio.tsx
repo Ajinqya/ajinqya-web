@@ -242,7 +242,7 @@ export function DesignStudio({ theme, tool, component, draft, setDraft }: {
       </section>
       </details>
       {tool !== "Colors" && tool !== "Components" && <Properties>
-          <StudioControls key={epoch} draft={draft} change={change}
+          <StudioControls key={epoch} palette={pair.light} draft={draft} change={change}
             tab={tool} step={step} choose={choose} narrow={narrow} />
           {blocked && <small role="status">{issues[0]}</small>}
       </Properties>}

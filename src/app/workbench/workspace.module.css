@@ -500,44 +500,204 @@
   margin-top: 6px;
   gap: 8px;
 }
-.toast {
-  position: absolute;
-  inset: auto 0 calc(100% + 12px);
-  z-index: 4;
+.toastRegion {
+  position: fixed;
+  z-index: 5;
+  inset: auto var(--toast-offset);
   display: flex;
+  flex-direction: column-reverse;
   align-items: center;
+  pointer-events: none;
+  --slide: calc(-1 * var(--toast-distance));
+}
+.toastRegion[data-position^="Top"] { top: max(var(--toast-offset), env(safe-area-inset-top)); }
+.toastRegion[data-position^="Bottom"],
+.toastRegion[data-position="Composer"] {
+  flex-direction: column;
+  bottom: max(var(--toast-offset), env(safe-area-inset-bottom));
+  --slide: var(--toast-distance);
+}
+.toastRegion[data-position$="left"] { align-items: flex-start; }
+.toastRegion[data-position$="right"] { align-items: flex-end; }
+.bottom > .toastRegion[data-position="Composer"] {
+  position: absolute;
+  inset: auto 0 calc(100% + var(--toast-offset));
+}
+.toastPile {
+  display: flex;
+  flex-direction: inherit;
+  align-items: inherit;
+  gap: var(--toast-stack-gap);
+  max-width: 100%;
+}
+.toastSlot { max-width: 100%; isolation: isolate; }
+.toastPile[data-compact] { pointer-events: auto; }
+.toastRegion[data-behavior="Compact"] .toastPile { width: min(100%, var(--toast-width)); }
+.toastRegion[data-behavior="Compact"] .toastSlot,
+.toastRegion[data-behavior="Compact"] .toast { width: 100%; }
+.toastPile[data-folded] { display: grid; grid-template-columns: minmax(0, 1fr); }
+.toastPile[data-folded] .toastSlot {
+  grid-area: 1 / 1;
+  align-self: end;
+  margin-bottom: calc(var(--depth) * var(--toast-peek));
+}
+.toastRegion[data-position^="Top"] .toastPile[data-folded] .toastSlot {
+  align-self: start;
+  margin-block: calc(var(--depth) * var(--toast-peek)) 0;
+}
+.toastPile[data-folded] .toastSlot:not(:last-child) .toast {
+  scale: calc(100% - var(--depth) * var(--toast-depth-scale));
+  pointer-events: none;
+}
+.toastPile[data-folded] .toastSlot:not(:last-child) .toast > * { visibility: hidden; opacity: 0; }
+.toastRegion[data-behavior="Compact"] .toast { transform-origin: center top; scale: 100%; }
+.toastRegion[data-behavior="Compact"][data-position^="Top"] .toast { transform-origin: center bottom; }
+.toastRegion[data-behavior="Compact"] .toast > span { flex: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .toastRegion:not([data-motion="None"]) .toast {
+    transition: scale var(--toast-glide) cubic-bezier(.2,.8,.2,1);
+  }
+  /* Let translation clear the card in front before bringing the whole card forward. */
+  .toastRegion:not([data-motion="None"]) .toastPile[data-compact]:not([data-folded]) .toast {
+    transition-duration: calc(var(--toast-glide) * .8);
+    transition-delay: calc(var(--toast-glide) * .2);
+  }
+  .toastRegion:not([data-motion="None"]) .toastPile[data-compact] .toast > :is(svg, span, button) {
+    transition: opacity calc(var(--toast-glide) * .45) ease-out;
+  }
+}
+.toastProgress {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.toastProgress > div {
+  height: 100%;
+  background: var(--toast-progress-color);
+  opacity: var(--toast-progress);
+  transform-origin: left center;
+  animation: toastProgress linear both;
+}
+@keyframes toastProgress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toastProgress > div { animation-timing-function: steps(10, end); }
+}
+.toast {
+  --first-line: max(1lh, var(--toast-icon), var(--control-height-sm));
+  position: relative;
+  isolation: isolate;
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
   gap: var(--toast-gap);
   width: max-content;
   max-width: min(100%, var(--toast-width));
-  margin-inline: auto;
   padding: var(--toast-vertical) var(--toast-end) var(--toast-vertical) var(--toast-padding);
   font: var(--toast-text);
-  color: var(--foreground);
-  background: var(--raised);
-  border: 1px solid var(--border);
+  color: var(--toast-error-text);
+  background: var(--toast-error-background);
+  border: 1px solid var(--toast-error-border);
   border-radius: var(--toast-radius);
-  box-shadow: 0 4px 16px color-mix(in srgb, var(--static-black) var(--toast-shadow), transparent);
+  box-shadow: var(--toast-shadow-x) var(--toast-shadow-y) var(--toast-blur) var(--toast-spread)
+    color-mix(in srgb, var(--toast-shadow-color) var(--toast-shadow), transparent);
   overflow-wrap: anywhere;
 }
-.toast > :is(svg, button) {
-  flex: none;
+.toast:has(> svg) { padding-left: var(--toast-padding-with-icon); }
+.toast[data-tone="neutral"] {
+  color: var(--toast-neutral-text);
+  background: var(--toast-neutral-background);
+  border-color: var(--toast-neutral-border);
 }
+.toast[data-tone="neutral"] > svg { color: var(--toast-neutral-icon-color); }
+.toast[data-tone="success"] {
+  color: var(--toast-success-text);
+  background: var(--toast-success-background);
+  border-color: var(--toast-success-border);
+}
+.toast > svg { color: var(--toast-error-icon-color); }
+.toast[data-tone="success"] > svg { color: var(--toast-success-icon-color); }
+.toast > :is(svg, button) { flex: none; }
+.shell .toast > button.action[data-variant] { color: inherit; }
+.shell .toast > button.action { line-height: inherit; margin-top: calc((var(--first-line) - var(--control-height-sm)) / 2); }
+.toast > svg { margin-top: calc((var(--first-line) - var(--toast-icon)) / 2); }
+.toast > span { min-width: 0; white-space: pre-line; margin-block: calc((var(--first-line) - 1lh) / 2); }
+.toastDetail { display: block; font-weight: var(--weight-regular); margin-top: var(--toast-detail-gap); }
+.toastRegion[data-motion="Slide"] { --origin: translateY(var(--slide)); }
+.toastRegion[data-motion="Scale"] { --origin: scale(.94); }
 @media (prefers-reduced-motion: no-preference) {
-  .toast {
-    animation: toastIn var(--toast-duration) ease-out;
+  .toastRegion:not([data-motion="None"]) .toast {
+    animation: toastIn var(--toast-duration) var(--toast-easing);
+  }
+  .toastRegion:not([data-motion="None"]) .toast[data-leaving] {
+    animation: toastOut var(--toast-exit) var(--toast-easing) forwards;
   }
 }
-.toastSample .toast {
-  position: static;
-}
-.toastSample {
-  display: grid;
-  gap: 12px;
-  justify-items: center;
-  grid-template-columns: minmax(0, 1fr);
-  width: 100%;
+@keyframes toastIn { from { opacity: 0; transform: var(--origin, none); } }
+@keyframes toastOut { to { opacity: 0; transform: var(--origin, none); } }
+.buttonModes > .toastStage {
   min-width: 0;
+  padding: 0;
+  height: auto;
+  align-items: stretch;
+  flex-direction: column;
+  justify-content: flex-start;
+  overflow: hidden;
 }
+.toastStage > div {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin-top: 32px;
+  min-height: 250px;
+  flex: 1;
+}
+.toastStage .toastRegion {
+  position: static;
+  margin: var(--toast-offset);
+}
+.toastStage .toastRegion[data-position^="Bottom"],
+.toastStage .toastRegion[data-position="Composer"] { margin-top: auto; }
+.toastStage .toastRegion[data-position="Composer"] {
+  margin-inline: 12px;
+  margin-bottom: calc(40px + var(--toast-offset));
+}
+.toastComposer {
+  position: absolute;
+  inset: auto 12px 8px;
+  border: 1px solid var(--line);
+  height: 32px;
+  padding: 6px 10px;
+  font: var(--font-xs);
+  color: var(--dim);
+}
+.toastPalette {
+  min-width: min(100%, 168px);
+  flex: 1;
+  max-width: 196px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.toastPalette input[type="color"] { width: 28px; height: 28px; padding: 0; border: none; cursor: pointer; }
+.toastPalette input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.toastPalette input[type="color"]::-webkit-color-swatch { border: 1px solid var(--border); }
+.toastIcons { display: flex; flex-wrap: wrap; gap: 4px; }
+.shell .toastIcons button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--foreground); }
+.toastScrub .slider {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+}
+.buttonEditor .toastScrub .slider { padding-top: 0; }
+.toastDemoActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.toastDemoActions span { font: var(--font-xs); color: var(--dim); }
 .kbdSamples {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -583,9 +743,6 @@
 .kbdSamples kbd {
   flex-shrink: 1;
   min-width: 0;
-}
-.kbdSamples kbd,
-.toastSample kbd {
   max-width: 100%;
   white-space: normal;
   overflow-wrap: anywhere;
@@ -598,12 +755,6 @@
 .command > kbd {
   margin-inline-start: auto;
   --kbd-ink: currentColor;
-}
-@keyframes toastIn {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
 }
 .canvas[data-stream="true"] .content {
   display: flex;
@@ -1374,12 +1525,6 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-}
-.tool > .toast {
-  position: fixed;
-  inset: 12px 12px auto;
-  max-width: min(calc(100% - 24px), var(--toast-width));
-  z-index: 5;
 }
 .tool > header {
   display: flex;
@@ -3009,3 +3154,58 @@ button.pageRow[aria-current]::before {
   .buttonEditor .buttonModes { grid-template-columns: minmax(0, 1fr); }
   .buttonEditor .buttonModes > div { min-width: 0; }
 }
+
+/* Keep the filter in view while the token list scrolls inside the top layer. */
+.shell button.tokenTrigger {
+  min-width: 0;
+  max-width: min(100%, 196px);
+  justify-content: flex-start;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 0;
+  font: var(--font-sm);
+  color: var(--foreground);
+  background: var(--canvas);
+  text-transform: none;
+}
+.shell .setting button.tokenTrigger { flex: 1; }
+.binding:has(.tokenTrigger) { width: min(100%, 196px); }
+.tokenTrigger > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tokenTrigger svg { margin-left: auto; transform: rotate(90deg); }
+.tokenTrigger[aria-expanded="true"] svg { transform: rotate(-90deg); }
+.tokenSwatch { display: block; flex: none; width: 14px; height: 14px; }
+.tokenSwatch[data-empty] { background-image: linear-gradient(135deg, transparent 45%, var(--border-normal) 45% 55%, transparent 55%); }
+.tokenSwatch > span { display: block; height: 100%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 12%); }
+.tokenMenu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  background: var(--canvas);
+  color: var(--foreground);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 10%);
+  font: var(--font-sm);
+  overflow: hidden;
+}
+.tokenMenu:popover-open { display: flex; flex-direction: column; }
+.shell .tokenMenu input[type="search"] {
+  width: 100%;
+  flex: none;
+  height: 36px;
+  padding-inline: 12px;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  outline-offset: -2px;
+}
+.tokenMenu [role="listbox"] { padding-bottom: 4px; }
+.tokenHeading { padding: 10px 12px 5px; color: var(--dim); font: var(--font-xs); }
+.tokenMenu [role="option"] { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 4px 12px; cursor: pointer; overflow-wrap: anywhere; }
+.tokenMenu [role="option"] svg { margin-left: auto; }
+.tokenMenu [role="option"]:hover,
+.tokenMenu [role="listbox"]:not(:has([role="option"]:hover)) [data-active] { background: var(--overlay-hover); }

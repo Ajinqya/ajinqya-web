@@ -1,4 +1,4 @@
-import { createContext, useContext, useLayoutEffect, useRef, type CSSProperties, type ReactElement, type ReactNode, type RefObject } from "react";
+import { createContext, useContext, useLayoutEffect, useRef, type CSSProperties, type HTMLAttributes, type ReactElement, type ReactNode, type RefObject } from "react";
 import * as Radix from "@radix-ui/react-scroll-area";
 import s from "./workspace.module.css";
 
@@ -8,8 +8,9 @@ import { useControlChanges } from "./controls";
 export const ScrollSettings = createContext<Changes["scrollArea"]>(undefined);
 
 // Keep the viewport independent of fixed controls and the draggable thumb.
-export function ScrollArea({ viewport, children, className, thumb = "hidden", settings, wrapViewport }: {
+export function ScrollArea({ viewport, children, className, thumb = "hidden", settings, wrapViewport, viewportProps }: {
   viewport?: RefObject<HTMLDivElement | null>;
+  viewportProps?: Pick<HTMLAttributes<HTMLDivElement>, "id" | "role" | "aria-label">;
   children: ReactNode;
   className?: string;
   thumb?: "hidden" | "auto" | "always";
@@ -52,7 +53,7 @@ export function ScrollArea({ viewport, children, className, thumb = "hidden", se
     };
   }, [ref, recipe.topFade, recipe.bottomFade, thumb]);
 
-  const area = <Radix.Viewport className={s.pageViewport} style={{ overflowY: "auto" }} ref={ref}>{children}</Radix.Viewport>;
+  const area = <Radix.Viewport {...viewportProps} className={s.pageViewport} style={{ overflowY: "auto" }} ref={ref}>{children}</Radix.Viewport>;
   return <Radix.Root type="always" className={[s.pageScroll, className].filter(Boolean).join(" ")}
     style={scrollVariables(recipe) as CSSProperties} data-show-thumb={thumb === "always" || undefined}>
     {wrapViewport ? wrapViewport(area) : area}

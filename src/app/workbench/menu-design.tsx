@@ -69,7 +69,7 @@ export function MenuEditor({ theme }: { theme: Theme }) {
                 <small>{mode}</small>
                 <Menu
                   changes={changes}
-                  style={{ ...theme.style, ...colors, ...noticeVariables(changes, colors) }}
+                  style={{ ...theme.style, ...colors, ...noticeVariables(changes, colors, mode) }}
                   label={mode + " theme actions"}
                   preview={state}
                   actions={labels.map((label, i) => ({

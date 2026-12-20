@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Slider } from "./controls";
 import { Button } from "./button";
+import { ColorPicker } from "./color-picker";
 import { SingleSelect } from "./select";
 import {
   type Direction, type Space, type Style, type Corners, rescale, scaleSettings, options,
@@ -30,12 +31,13 @@ export function Tune({ label, value, min, max, step = 1, change, hue }: {
 }
 
 type Props = {
+  palette: Record<string, string>;
   draft: Direction;
   change: (direction: Direction) => void; narrow: boolean;
   tab: Exclude<Tool, "Colors">; step: Step; choose: (id: Step) => void;
 };
 
-function TypeControls({ draft, change, step, choose }: Props) {
+function TypeControls({ draft, change, step, choose, palette }: Props) {
   const c = draft.changes;
   const [local, setLocal] = useState(draft.localFace ?? "");
   const type = typography(c.typography);
@@ -108,8 +110,13 @@ function TypeControls({ draft, change, step, choose }: Props) {
         <small>Tracking and word gap use em. Line height is a multiple of type size.</small>
         {(Object.keys(labels) as (keyof typeof labels)[]).map(key =>
           <div key={key} className={x.between}>{labels[key]}
-            <SingleSelect<string> label={labels[key]} size="sm" options={options[key]} value={style[key] ?? options[key][0]}
-              change={value => setStyle({ [key]: value })} />
+            {key === "color" ? (
+              <ColorPicker label={labels.color} options={options.color} value={style.color ?? options.color[0]}
+                swatch={role => palette[`--${role}`]} change={color => setStyle({ color })} />
+            ) : (
+              <SingleSelect<string> label={labels[key]} size="sm" options={options[key]} value={style[key] ?? options[key][0]}
+                change={value => setStyle({ [key]: value })} />
+            )}
           </div>)}
         <small>Optical sizing, numerals and ligatures depend on the font. Italics may be simulated.</small>
         <Button variant="outline" onClick={() => change({ ...draft, styles: { ...draft.styles, [step]: undefined } })}>Reset style</Button>

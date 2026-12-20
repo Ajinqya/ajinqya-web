@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 // Run with an isolated Playwright page on the Sidebar demo. No account or saved draft needed.
 export async function checkSidebarMotion(page) {
-  const samples = page.locator("aside[aria-label]");
+  const samples = page.locator("aside[aria-label$='sidebar preview']");
   const workspace = page.locator("main > aside");
   await samples.first().locator("header button").waitFor();
   await page.evaluate(() => document.fonts.ready);
@@ -134,7 +134,7 @@ export async function checkSidebarMotion(page) {
 // Run on the default demo with a fine pointer. Do not invoke any account action.
 export async function checkAccountRow(page) {
   const menu = page.getByRole("menu", { name: "Account" });
-  for (const side of await page.locator("aside[aria-label], main > aside").all()) {
+  for (const side of await page.locator("aside[aria-label$='sidebar preview'], main > aside").all()) {
     const row = side.getByRole("button", { name: "Account", exact: true });
     await row.scrollIntoViewIfNeeded();
     await page.mouse.move(1, 1);

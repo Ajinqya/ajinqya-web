@@ -4,6 +4,8 @@
 
 ## 2026-12-20
 
+- Revised [Studio navigation and scrolling](../../DESIGN.md) and recorded shared rules for type tokens, layout motion, resize handles, editing states and property coverage. The searchable colour picker also uses Scroll area.
+
 - Limited Input hover feedback to resting fields and set Active shadow opacity to 20%. Composer keeps its resting colors during editing.
 
 - Added Scroll area under Layout. Workbench uses 32px fades at both edges and keeps the thumb in the component preview only. Input now uses a strong brand border when active, subtle neutral icons and an adjustable shadow with spread, blur and opacity.
@@ -19,6 +21,15 @@
 - Applied text-sm medium to both Accordion levels with 4px vertical padding, a 24px category indent and a 12px guide inset. Category labels have independent left and right padding, both set to 0px. Accordion and property groups transition on open and close. Added an optional category guide and prevented rapid clicks from selecting navigation labels.
 - Widened Studio navigation from 176px to 263px with 18px side padding and an 8px page indent. The Accordion preview uses the same page rows as search results and the navigation tree. StudioLayout accepts a sidebarWidth in pixels. Section headings, categories and pages use the shared 10px size.
 
+
+- Search the full semantic palette in [KBD](../design-system.md#workbench-keyboard-shortcuts) and Typography. Colors uses the same picker to search hues, ramp steps and preview levels.
+
+- Recorded [rules 9–16](../../DESIGN.md#message-layout) for first-line alignment, colour search, motion, preview controls and decision exports. Extended browser checks for stack proportions, sticky actions and preview-only edits.
+- Tune Toast left padding separately for messages with a leading icon (8px) and without one (12px).
+- Search all component colour tokens inline. Each field recommends its own family first.
+- Scrub pinned Toast progress in light and dark. All three tones share `bg-neutral-subtle`. Tune the colour and opacity without restarting the preview.
+- Preview all three Toast tones together. Compare one or two lines and adjust the detail gap, compact scaling and persistence. The dismiss button stays on the first line.
+- Added per-tone icons and colours, adjustable shadow, placement, motion and multiple-message previews to [Toast](../design-system.md#workbench-toasts). Compare Neutral, Success and Error. Tune the stack glide and the visible edge of compact cards.
 - Tune KBD fill, border and text colors across standalone keys, Search, menus and tooltips in both themes. Keys default to square corners, a subtle neutral fill, a subtle border and text-subtle for the label. Choose Auto to adapt the text to the fill.
 
 - Defined the [per-app theme model](../design-system.md#per-app-themes), including how local choices survive upgrades and how to restore inheritance.
