@@ -2,7 +2,7 @@
 
 ## Web motion
 
-The [shared CSS](../src/app/globals.css) uses interaction timings adapted from [Transitions DS](https://transitions.dev/skill-detail.html?skill=design-system). Link underlines take 120ms to appear and 200ms to settle back. Button presses take up to 80ms and release over the configured duration. Focus rings appear immediately.
+The [shared web theme](../src/lib/workbench-foundations.ts) uses interaction timings adapted from [Transitions DS](https://transitions.dev/skill-detail.html?skill=design-system). Link underlines take 120ms to appear and 200ms to settle back. Button presses take up to 80ms and release over the configured duration. Focus rings appear immediately.
 
 Menu and Select use the configured duration to open. Closing takes 60% of that time, capped at 150ms. Setting the duration to zero skips both. Reduced motion skips spatial feedback. Sidebar and Accordion retain their layout timing.
 

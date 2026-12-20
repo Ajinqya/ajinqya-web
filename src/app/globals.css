@@ -2,22 +2,10 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Interaction timing shared by public pages, Lab and Workbench. */
-:root {
-  --motion-hover-in: 120ms;
-  --motion-hover-out: 200ms;
-  --motion-press: 80ms;
-  --motion-release: 150ms;
-  --motion-press-scale: 0.97;
-  --motion-overlay-exit: 150ms;
-  --motion-slide: 250ms;
-  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
 @media (prefers-reduced-motion: reduce) {
   :root {
-    --motion-press-scale: 1;
-    --motion-slide: 0ms;
+    --reduced-press-scale: 1;
+    --reduced-slide: 0ms;
   }
 }
 

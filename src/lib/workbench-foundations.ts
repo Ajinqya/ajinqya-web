@@ -341,6 +341,16 @@ export type ButtonPart = keyof typeof buttonParts;
 export const buttonPartIds = Object.keys(buttonParts) as ButtonPart[];
 export const motionDurations = { feedback: 150, fade: 120, layout: 250 };
 export const buttonMotion = { duration: motionDurations.feedback, press: 97 };
+export const webMotion = {
+  "--motion-hover-in": motionDurations.fade + "ms",
+  "--motion-hover-out": "200ms",
+  "--motion-press": "80ms",
+  "--motion-release": motionDurations.feedback + "ms",
+  "--motion-press-scale": `var(--reduced-press-scale, ${buttonMotion.press / 100})`,
+  "--motion-overlay-exit": motionDurations.feedback + "ms",
+  "--motion-slide": `var(--reduced-slide, ${motionDurations.layout}ms)`,
+  "--motion-ease": "cubic-bezier(0.22, 1, 0.36, 1)",
+};
 export type ButtonEdits = {
   sizes?: Partial<Record<ControlSize, ButtonGeometry>>;
   roles?: Partial<Record<ButtonPart, Role>>;

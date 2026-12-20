@@ -3,7 +3,7 @@ import { defaultColors, interactionValues, oklch, resolveColors, staticColors, u
 import { defaults, normalize, type Appearance } from "./appearance";
 import {
   type Changes, type ControlSize, type Mode, type Step,
-  accordionEasings, motionDurations, buttonDefaults, colorPickerVariables, composerInputFont, composerRole, controlHeight, controlSizes, controlSizeIssues,
+  accordionEasings, motionDurations, webMotion, buttonDefaults, colorPickerVariables, composerInputFont, composerRole, controlHeight, controlSizes, controlSizeIssues,
   failures, inputRole, inputShadow, inputGeometry, preserveOverrides, readChanges, resolveFoundation, navigationVariables, noticeVariables, sidebarVariables, scale, steps,
   canonicalRole, upgradeColorNames, upgradeTabSizes, tabSizes,
   typeIssues, typeVariables, typography, families, primitives, textRoles, tabRecipe, tabRole, selectionCss, type Role,
@@ -194,6 +194,7 @@ export function variables(d: Direction, pair: ReturnType<typeof resolveFoundatio
   const c = d.changes;
   const vars: Record<string, string> = {
     ...pair[mode], ...typeVariables(c),
+    ...webMotion,
     "--motion-feedback": motionDurations.feedback + "ms ease-out",
     "--motion-fade": motionDurations.fade + "ms ease-out",
     "--motion-layout": motionDurations.layout + "ms " + accordionEasings.Sidebar,

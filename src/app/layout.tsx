@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+import { webMotion } from "@/lib/workbench-foundations";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 
@@ -44,7 +46,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${aspekta.variable} ${aileron.variable}`} suppressHydrationWarning>
+    <html lang="en" style={webMotion as CSSProperties} className={`${aspekta.variable} ${aileron.variable}`} suppressHydrationWarning>
       <head><style>{brandCss() + systemCss(starterSystem, starterPalettes)}</style></head>
       <body>
         <ThemeProvider>{children}</ThemeProvider>
