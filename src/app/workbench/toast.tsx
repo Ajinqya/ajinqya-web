@@ -1,24 +1,19 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Icon } from "@/components/ui/icon";
 import { toastDefaults, type Changes } from "@/lib/workbench-foundations";
 import { Button } from "./button";
 import s from "./workspace.module.css";
 
-export type Notice = { text: string; tone: "success" | "error" | "neutral" };
+type NoticeOptions = { detail?: string; persistent?: boolean };
+export type Notice = NoticeOptions & { text: string; tone: "success" | "error" | "neutral" };
 type Item = Notice & { id: number; leaving?: boolean };
 
-// Only visible notices get a timer. Studio's light and dark views share it.
-function Timer({ item, paused, delay, exit, dismiss, remove }: {
-  item: Item; paused: boolean; delay: number; exit: number;
-  dismiss: (id: number) => void; remove: (id: number) => void;
-}) {
+// The fill is the clock. Only the primary preview completes the shared notice.
+function ExitTimer({ id, exit, remove }: { id: number; exit: number; remove: (id: number) => void }) {
   useEffect(() => {
-    if (!item.leaving && paused) return;
-    const timer = item.leaving
-      ? setTimeout(() => remove(item.id), exit)
-      : setTimeout(() => dismiss(item.id), delay);
+    const timer = setTimeout(() => remove(id), exit);
     return () => clearTimeout(timer);
-  }, [item, paused, delay, exit, dismiss, remove]);
+  }, [id, exit, remove]);
   return null;
 }
 
@@ -72,19 +67,27 @@ function Pile({ children, compact, expanded, duration, top, expand, collapse }: 
   </div>;
 }
 
+function stays(item: Notice, recipe: typeof toastDefaults) {
+  return item.persistent ?? (recipe[`${item.tone}Dismiss`] === "Persistent");
+}
+
 export function useToast(changes: Changes, { composer = false, pinned, initial }: {
-  composer?: boolean; pinned?: Notice; initial?: Notice;
+  composer?: boolean; pinned?: Notice & { progress: number }; initial?: Notice;
 } = {}) {
-  const r = { ...toastDefaults, ...changes.toast };
+  const r = useMemo(() => ({ ...toastDefaults, ...changes.toast }), [changes.toast]);
   const next = useRef(0);
   const [items, setItems] = useState<Item[]>(() => initial ? [{ ...initial, id: 0 }] : []);
   const [expanded, expand] = useState(false);
   const [hovered, hover] = useState<number>();
   const [focused, focus] = useState<number>();
-  const notify = useCallback((text: string, tone: Notice["tone"] = "success") => {
-    const item = { text, tone, id: ++next.current };
-    setItems(previous => r.behavior === "Replace" ? [item] : [...previous, item]);
-  }, [r.behavior]);
+  const notify = useCallback((text: string, tone: Notice["tone"] = "success", options: NoticeOptions = {}) => {
+    const item = { ...options, text, tone, id: ++next.current };
+    setItems(previous => {
+      // Replace can supersede a timed message, never an outstanding manual notice.
+      const keep = r.behavior === "Replace" ? previous.filter(old => stays(old, r)) : previous;
+      return [...keep, item];
+    });
+  }, [r]);
   const remove = useCallback((id: number) => setItems(list => list.filter(item => item.id !== id)), []);
   const dismiss = useCallback((id: number) => {
     if (r.motion === "None" || !r.exit || matchMedia("(prefers-reduced-motion: reduce)").matches)
@@ -104,20 +107,27 @@ export function useToast(changes: Changes, { composer = false, pinned, initial }
           expand={() => expand(true)} collapse={() => expand(false)}>
           {visible.map((item, index) => {
             const { id, leaving } = item;
-            const { tone, text } = pinned ?? item;
+            const { tone, text, detail } = pinned ?? item;
             const icon = r[`${tone}Icon`];
             const depth = visible.length - index - 1;
-            const paused = !!pinned || hovered === id || focused === id || (compact && (expanded || depth > 0));
+            const timed = !stays(pinned ?? item, r);
+            const paused = leaving || hovered === id || focused === id || (compact && (expanded || depth > 0));
             return (
               <div key={id} className={s.toastSlot} style={{ "--depth": depth } as React.CSSProperties}>
-                {!mirror && <Timer item={item} paused={paused} delay={r[tone]} exit={r.exit}
-                  dismiss={dismiss} remove={remove} />}
+                {!mirror && leaving && <ExitTimer id={id} exit={r.exit} remove={remove} />}
                 <div className={s.toast} data-tone={tone} data-leaving={leaving || undefined}
                   onMouseEnter={() => hover(id)} onMouseLeave={() => hover(undefined)}
                   onFocus={() => focus(id)} onBlur={() => focus(undefined)}>
+                  {timed && <div aria-hidden="true" className={s.toastProgress}>
+                    <div style={pinned
+                      ? { animation: "none", transform: `scaleX(${pinned.progress / 100})` }
+                      : { animationDuration: r[tone] + "ms", animationPlayState: paused ? "paused" : "running" }}
+                      onAnimationEnd={pinned || mirror ? undefined : () => dismiss(id)} />
+                  </div>}
                   {icon !== "none" && <Icon name={icon} size={r.icon} />}
                   <span className="text-pretty" role={pinned || mirror ? undefined : tone === "error" ? "alert" : "status"}>
                     {text}
+                    {detail && <span className={s.toastDetail}>{detail}</span>}
                   </span>
                   <Button size="sm" aria-label="Dismiss notification" leading={<Icon name="x" size={16} />}
                     onClick={() => dismiss(id)} />

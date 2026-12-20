@@ -4,6 +4,10 @@
 
 ## 2026-12-20
 
+- Tune Toast left padding separately for messages with a leading icon (8px) and without one (12px).
+- Search all component colour tokens inline. Each field recommends its own family first.
+- Scrub pinned Toast progress in light and dark. All three tones share `bg-neutral-subtle`. Tune the colour and opacity without restarting the preview.
+- Preview all three Toast tones together. Compare one or two lines and adjust the detail gap, compact scaling and persistence. The dismiss button stays on the first line.
 - Added per-tone icons and colours, adjustable shadow, placement, motion and multiple-message previews to [Toast](../design-system.md#workbench-toasts). Compare Neutral, Success and Error. Tune the stack glide and the visible edge of compact cards.
 - Defined the [per-app theme model](../design-system.md#per-app-themes), including how local choices survive upgrades and how to restore inheritance.
 - Recorded [eight design rules](../../DESIGN.md) and extended checks for square navigation, overlay scrolling and shared shortcut hints.

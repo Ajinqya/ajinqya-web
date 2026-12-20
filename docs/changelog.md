@@ -8,6 +8,9 @@ This is the Workbench-wide log. Use the project histories for changes someone wo
 
 ## 2026-12-20
 
+- [Toast](design-system.md#workbench-toasts) left padding follows the presence of a leading icon in Workbench and Studio.
+- Added searchable component colours with recommendations for each field and a pinned progress slider in [Toast](design-system.md#workbench-toasts).
+- Made Compact the default [Toast](design-system.md#workbench-toasts) behaviour. Added two-line messages, manual dismissal and a countdown fill shared by Studio and Workbench.
 - Applied the approved [Toast defaults](design-system.md#workbench-toasts) and added Neutral, smooth stack movement and a compact stack to the workspace and Studio.
 - Added the eight [approved design rules](../DESIGN.md) and checks for Studio navigation and shortcut reuse.
 

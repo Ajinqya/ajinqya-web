@@ -1,5 +1,5 @@
 import { Properties, PropertyGroups } from "./studio-properties";
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useState, type CSSProperties, type ReactNode } from "react";
 import {
   kbdDefaults, kbdRanges, modes, noticeVariables, toastChoices, toastColors, toastDefaults, toastRanges, type Role,
 } from "@/lib/workbench-foundations";
@@ -11,6 +11,7 @@ import { Input } from "./input";
 import { Tabs } from "./tabs";
 import { Icon } from "@/components/ui/icon";
 import { hex } from "@/lib/design-studio";
+import { ColorPicker } from "./color-picker";
 import { SingleSelect } from "./select";
 import { useToast, type Notice } from "./toast";
 import s from "./workspace.module.css";
@@ -30,10 +31,11 @@ function Samples({ theme, children }: { theme: Theme; children: ReactNode }) {
 
 const labels = {
   padding: "Horizontal padding", height: "Minimum height", radius: "Corner radius", border: "Border width",
-  vertical: "Vertical padding", end: "Right padding", gap: "Gap", width: "Maximum width",
+  paddingWithIcon: "Left padding with icon", detailGap: "Detail gap", vertical: "Vertical padding",
+  end: "Right padding", gap: "Gap", width: "Maximum width",
   icon: "Icon size", shadow: "Opacity", duration: "Entrance", success: "Success duration", error: "Error duration",
   shadowX: "Horizontal offset", shadowY: "Vertical offset", spread: "Spread", blur: "Blur",
-  neutral: "Neutral duration", peek: "Visible edge", glide: "Glide duration",
+  progress: "Progress opacity", neutral: "Neutral duration", peek: "Visible edge", depthScale: "Scale step", glide: "Glide duration",
   offset: "Edge offset", exit: "Exit", distance: "Slide distance", limit: "Visible toasts", stackGap: "Stack gap",
 };
 
@@ -69,18 +71,24 @@ type Recipe = typeof toastDefaults;
 type ColorKey = keyof typeof toastColors;
 type Tone = Notice["tone"];
 
-function ToastPreview({ theme, notice, pinned, burst, play }: {
-  theme: Theme; notice: Notice; pinned: boolean; burst: boolean; play: (burst: boolean) => void;
+const tones = ["error", "success", "neutral"] as const;
+
+function ToastPreview({ theme, notice, samples, pinned, progress, scrub, burst, play }: {
+  progress: number; scrub: (value: number) => void;
+  theme: Theme; notice: Notice; samples: Record<Tone, Notice>; pinned: boolean; burst: boolean; play: (burst: boolean) => void;
 }) {
+  // Keep the tone being edited at the front after the burst.
+  const [order] = useState(() => [...tones.filter(t => t !== notice.tone), notice.tone]);
   const { notify, toast, mirror, waiting } = useToast(theme.changes, {
-    composer: true, initial: notice, pinned: pinned ? notice : undefined,
+    composer: true, initial: burst ? samples[order[0]] : notice, pinned: pinned ? { ...notice, progress } : undefined,
   });
+  const send = useEffectEvent((tone: Tone) => notify(samples[tone].text, tone, { detail: samples[tone].detail }));
   useEffect(() => {
     if (!burst) return;
-    const second = setTimeout(() => notify("Changes saved"), 450);
-    const third = setTimeout(() => notify("Couldn't upload attachment", "error"), 900);
+    const second = setTimeout(() => send(order[1]), 450);
+    const third = setTimeout(() => send(order[2]), 900);
     return () => { clearTimeout(second); clearTimeout(third); };
-  }, [burst, notify]);
+  }, [burst, order]);
   const r = { ...toastDefaults, ...theme.changes.toast };
   return <>
     <div className={s.buttonModes}>
@@ -95,10 +103,15 @@ function ToastPreview({ theme, notice, pinned, burst, play }: {
         </div>
       ))}
     </div>
+    {pinned && r[`${notice.tone}Dismiss`] === "Auto hide" && (
+      <div className={s.toastScrub}>
+        <Range name="Preview progress" range={[0, 100, 1]} unit="%" value={progress} edit={scrub} />
+      </div>
+    )}
     <div className={s.toastDemoActions}>
       <Button variant="outline" onClick={() => play(false)}>{toast ? "Replay" : "Show toast"}</Button>
       <Button variant="outline" onClick={() => play(true)}>Show 3 toasts</Button>
-      {!pinned && <Button onClick={() => notify(notice.text, notice.tone)}>Add toast</Button>}
+      {!pinned && <Button onClick={() => notify(notice.text, notice.tone, { detail: notice.detail })}>Add toast</Button>}
       {waiting > 0 && <span>{waiting} waiting</span>}
     </div>
   </>;
@@ -107,13 +120,12 @@ function ToastPreview({ theme, notice, pinned, burst, play }: {
 function ToastColor({ theme, label, field, value, update }: {
   theme: Theme; label: string; field: ColorKey; value: Recipe[ColorKey]; update: (patch: Partial<Recipe>) => void;
 }) {
-  const options: readonly Recipe[ColorKey][] = value.startsWith("#") ? [value, ...toastColors[field]] : toastColors[field];
-  const swatch = (choice: Recipe[ColorKey]) => choice.startsWith("#") ? choice :
-    theme.pair.light[`--${choice as Role}`];
+  const swatch = (color: Recipe[ColorKey]) =>
+    color.startsWith("#") ? color : theme.pair.light[`--${color as Role}`];
   return <div className={s.setting}>
     {label}
     <div className={s.toastPalette}>
-      <SingleSelect label={"Toast " + label} value={value} options={options} swatch={swatch}
+      <ColorPicker label={"Toast " + label} value={value} options={toastColors[field]} swatch={swatch}
         change={color => update({ [field]: color })} />
       <input type="color" aria-label={"Custom " + label.toLowerCase()}
         value={hex(swatch(value)).slice(0, 7)} onChange={event => update({ [field]: event.target.value })} />
@@ -126,7 +138,16 @@ export function ToastEditor({ theme }: { theme: Theme }) {
   const r = { ...toastDefaults, ...changes.toast };
   const update = (patch: Partial<Recipe>) => stage({ ...changes, toast: { ...changes.toast, ...patch } });
   const [messages, setMessages] = useState({ error: "Sign in to Workbench to use dictation.", success: "Draft saved", neutral: "Working offline" });
+  const [details, setDetails] = useState({
+    error: "Your draft is still here.", success: "Find it in Library.", neutral: "Changes will sync when you reconnect.",
+  });
+  const [lines, setLines] = useState("One line");
+  const sample = (tone: Tone): Notice => ({
+    tone, text: messages[tone], detail: lines === "Two lines" ? details[tone] : undefined,
+  });
+  const samples = { error: sample("error"), success: sample("success"), neutral: sample("neutral") };
   const [tone, setTone] = useState<Tone>("error");
+  const [progress, setProgress] = useState(50);
   const [state, setState] = useState("Pinned");
   const [run, replay] = useState({ id: 0, burst: false });
   const play = (burst: boolean) => {
@@ -134,14 +155,14 @@ export function ToastEditor({ theme }: { theme: Theme }) {
     replay({ id: run.id + 1, burst });
   };
   const range = (key: keyof typeof toastRanges) => (
-    <Range key={key} name={key === "padding" ? "Left padding" : labels[key]} value={r[key]}
-      range={toastRanges[key]} unit={key === "shadow" ? "%" : key === "limit" ? "" :
+    <Range key={key} name={key === "padding" ? "Left padding without icon" : labels[key]} value={r[key]}
+      range={toastRanges[key]} unit={["shadow", "depthScale", "progress"].includes(key) ? "%" : key === "limit" ? "" :
         ["success", "error", "neutral", "duration", "exit", "glide"].includes(key) ? "ms" : "px"}
       edit={v => update({ [key]: v })} />
   );
   const color = (field: ColorKey, label: string) =>
     <ToastColor field={field} theme={theme} value={r[field]} label={label} update={update} />;
-  const choice = (key: "position" | "motion" | "easing" | "behavior", label: string) => (
+  const choice = (key: Exclude<keyof typeof toastChoices, `${Tone}Icon`>, label: string) => (
     <div className={s.setting}>
       {label}
       <SingleSelect label={label} value={r[key]} options={toastChoices[key]}
@@ -156,12 +177,13 @@ export function ToastEditor({ theme }: { theme: Theme }) {
         <div className={s.buttonOptions}>
           <Tabs label="Toast type" options={["Error", "Success", "Neutral"] as const} value={type}
             change={v => { setTone(v.toLowerCase() as Tone); play(false); }} />
+          <Tabs label="Message layout" options={["One line", "Two lines"]} value={lines} change={setLines} />
           <Tabs label="Toast preview" options={["Pinned", "Live"]} value={state}
             change={v => { setState(v); play(false); }} />
         </div>
-        <ToastPreview key={[tone, state, run.id, r.behavior, r.motion, r.position].join("-")}
-          theme={theme} notice={{ tone, text: messages[tone] }} pinned={state === "Pinned"}
-          burst={run.burst} play={play} />
+        <ToastPreview key={[tone, state, lines, run.id, r.behavior, r.motion, r.position].join("-")}
+          theme={theme} notice={samples[tone]} samples={samples} pinned={state === "Pinned"}
+          progress={progress} scrub={setProgress} burst={run.burst} play={play} />
       </div>
       <Properties>
         <PropertyGroups labels={["Icon & colors", "Size & type", "Shadow", "Placement", "Motion", "Timing", "Multiple toasts"]}>
@@ -184,6 +206,8 @@ export function ToastEditor({ theme }: { theme: Theme }) {
                 {color(`${tone}Background`, "Background")}
                 {color(`${tone}Border`, "Border")}
                 {color(`${tone}Text`, "Text color")}
+                {color("progressColor", "Progress color")}
+                {range("progress")}
               </>;
               case "Size & type": return <>
                 <label className={s.setting}>
@@ -191,8 +215,16 @@ export function ToastEditor({ theme }: { theme: Theme }) {
                   <Input changes={changes} value={messages[tone]} maxLength={240}
                     onChange={e => setMessages({ ...messages, [tone]: e.target.value })} />
                 </label>
+                {lines === "Two lines" && <label className={s.setting}>
+                  Detail
+                  <Input changes={changes} value={details[tone]} maxLength={240}
+                    onChange={e => setDetails({ ...details, [tone]: e.target.value })} />
+                </label>}
+                {lines === "Two lines" && range("detailGap")}
                 <TextChoice label="Text" text={r.text} edit={patch => update({ text: { ...r.text, ...patch } })} />
-                {(["width", "padding", "end", "vertical", "gap", "icon", "radius"] as const).map(range)}
+                {range("width")}
+                {range(r[iconKey] === "none" ? "padding" : "paddingWithIcon")}
+                {(["end", "vertical", "gap", "icon", "radius"] as const).map(range)}
               </>;
               case "Shadow": return <>
                 {color("shadowColor", "Shadow color")}
@@ -211,18 +243,25 @@ export function ToastEditor({ theme }: { theme: Theme }) {
                   {range("duration")}{range("exit")}
                 </>}
               </>;
-              case "Timing": return <>{range("success")}{range("error")}{range("neutral")}</>;
+              case "Timing": return <>
+                {tones.map(id => (
+                  <div key={id}>
+                    {choice(`${id}Dismiss`, id[0].toUpperCase() + id.slice(1))}
+                    {r[`${id}Dismiss`] === "Auto hide" && range(id)}
+                  </div>
+                ))}
+              </>;
               case "Multiple toasts": return <>
                 {choice("behavior", "When another toast arrives")}
                 <p>{{
-                  Replace: "Only the newest toast stays visible.",
+                  Replace: "New messages replace timed toasts. Persistent toasts stay until dismissed.",
                   Queue: "Show one at a time, in order.",
                   Stack: "Show several together. The rest wait for an opening.",
                   Compact: "Layer older toasts behind the latest. Hover, focus or tap to expand.",
                 }[r.behavior]}</p>
                 {(r.behavior === "Stack" || r.behavior === "Compact") && <>
                   {range("limit")}{range("stackGap")}
-                  {r.behavior === "Compact" && range("peek")}
+                  {r.behavior === "Compact" && <>{range("peek")}{range("depthScale")}</>}
                   {r.motion !== "None" && range("glide")}
                 </>}
               </>;

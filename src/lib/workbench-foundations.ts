@@ -1,6 +1,6 @@
 import Color from "colorjs.io";
 import {
-  defaultColors, interactionValues, resolveColors, semanticColors, staticColors, type SemanticColor,
+  applications, defaultColors, interactionValues, resolveColors, semanticColors, staticColors, type Application, type SemanticColor,
 } from "./studio-colors";
 import { compositeColor, contrastRatio } from "./color-foundations";
 import { appearanceVariables, type SavedTheme } from "./appearance";
@@ -219,7 +219,7 @@ export const bindings = {
   "text-on-brand": ["contrast-0", "contrast-1000"],
 } as const;
 type BoundRole = keyof typeof bindings;
-export type Role = BoundRole | SemanticColor | "overlay-selected" | "overlay-inverted-selected";
+export type Role = BoundRole | SemanticColor | "overlay-inverted-hover" | "overlay-selected" | "overlay-inverted-selected";
 export const roleIds = Object.keys(bindings) as BoundRole[];
 export type Changes = {
   heights?: Partial<Record<ControlSize, number>>;
@@ -257,13 +257,20 @@ export type Changes = {
 function eligible(...roles: Role[]) {
   return [...new Set(roles)];
 }
-const backgrounds = eligible("bg-neutral", "bg-inverted", ...semanticColors("bg"));
-const borders = eligible("border-subtle", "border-normal", ...semanticColors("border"));
+// Recipe defaults and picker recommendations are independent. An icon may
+// already use a text alias, but its picker should still recommend icon tokens.
+const componentTokens = eligible(...applications.flatMap(semanticColors), ...roleIds,
+  "overlay-selected", "overlay-inverted-hover", "overlay-inverted-selected");
+function choicesFor(family: Application, initial: Role) {
+  return Object.assign(eligible(initial, ...componentTokens), { family });
+}
+const backgrounds = choicesFor("bg", "bg-neutral");
+const borders = choicesFor("border", "border-subtle");
 export const textRoles = eligible("text-normal", "text-subtle", "text-strong", "text-inverted", "text-on-brand", ...semanticColors("text"));
-const text = textRoles;
-const quietText = eligible("text-subtle", ...text);
-const icons = eligible("text-subtle", ...semanticColors("icon"), ...text);
-const selections = eligible("bg-neutral-strong", "overlay-selected", "overlay-inverted-selected", ...backgrounds);
+const text = choicesFor("text", "text-normal");
+const quietText = choicesFor("text", "text-subtle");
+const icons = choicesFor("icon", "text-subtle");
+const selections = choicesFor("bg", "bg-neutral-strong");
 export const buttonVariants = ["solid", "soft", "outline", "ghost"] as const;
 export type ButtonVariant = (typeof buttonVariants)[number];
 export const controlSizes = ["sm", "md", "lg"] as const;
@@ -306,7 +313,7 @@ export const buttonDefaults: Record<ControlSize, ButtonGeometry> = {
   },
 };
 export const buttonParts = {
-  fill: ["Soft fill", eligible("bg-neutral-strong", ...backgrounds)],
+  fill: ["Soft fill", choicesFor("bg", "bg-neutral-strong")],
   border: ["Outline border", borders],
   soft: ["Soft label", text],
   outline: ["Outline label", text],
@@ -433,33 +440,33 @@ export function sidebarVariables(changes: Changes) {
 }
 
 export const sidebar = {
-  background: ["Background", eligible("bg-neutral-subtle", ...backgrounds)],
+  background: ["Background", choicesFor("bg", "bg-neutral-subtle")],
   divider: ["Divider", borders],
   title: ["Title", text],
   label: ["Label", text],
   count: ["Search shortcut", quietText],
   shortcutBorder: ["Shortcut border", borders],
-  avatarFill: ["Avatar fill", eligible("bg-neutral-strong", ...backgrounds)],
+  avatarFill: ["Avatar fill", choicesFor("bg", "bg-neutral-strong")],
   avatarInk: ["Avatar ink", text],
   active: ["Active label", text],
   selection: ["Selection", selections],
   hover: ["Hover", ["overlay-hover"]],
   pressed: ["Pressed", ["overlay-pressed"]],
-  focus: ["Focus", eligible("ring-focus", ...borders)],
+  focus: ["Focus", choicesFor("border", "ring-focus")],
 } as const satisfies Record<string, readonly [string, readonly Role[]]>;
 export const composer = {
-  background: ["Background", eligible("bg-neutral-normal", ...backgrounds)],
-  border: ["Border", eligible("border-normal", ...borders)],
+  background: ["Background", choicesFor("bg", "bg-neutral-normal")],
+  border: ["Border", choicesFor("border", "border-normal")],
   input: ["Input", text],
   placeholder: ["Placeholder", quietText],
   controls: ["Controls", icons],
-  active: ["Active control", eligible("text-normal", ...icons)],
+  active: ["Active control", choicesFor("icon", "text-normal")],
   selection: ["Selected tool", selections],
   hover: sidebar.hover,
   pressed: sidebar.pressed,
   focus: sidebar.focus,
   action: ["Send", ["bg-inverted"]],
-  icon: ["Send icon", eligible("text-inverted", ...icons)],
+  icon: ["Send icon", choicesFor("icon", "text-inverted")],
 } as const satisfies Record<string, readonly [string, readonly Role[]]>;
 export type ComposerPart = keyof typeof composer;
 export const tabParts = {
@@ -593,7 +600,7 @@ export const inputVariants = ["outline", "soft"] as const;
 export const inputParts = {
   fill: ["Soft fill", composer.background[1]],
   border: selectParts.border,
-  value: ["Value", eligible("text-strong", ...text)],
+  value: ["Value", choicesFor("text", "text-strong")],
   placeholder: composer.placeholder,
   icon: ["Icons", icons],
 } as const;
@@ -633,7 +640,9 @@ export function inputRole(part: InputPart, c: Changes): Role {
 }
 
 const toastIcons = ["circle-exclamation", "circle-check", "check", "flag", "clock", "microphone", "bookmark", "none"] as const;
+const dismissModes = ["Auto hide", "Persistent"] as const;
 export const toastChoices = {
+  errorDismiss: dismissModes, successDismiss: dismissModes, neutralDismiss: dismissModes,
   errorIcon: toastIcons, successIcon: toastIcons, neutralIcon: toastIcons,
   position: ["Automatic", "Top left", "Top center", "Top right", "Bottom left", "Bottom center", "Bottom right"],
   motion: ["Slide", "Fade", "Scale", "None"],
@@ -641,42 +650,45 @@ export const toastChoices = {
   behavior: ["Replace", "Queue", "Stack", "Compact"],
 } as const;
 export const toastColors = {
+  progressColor: backgrounds,
   errorIconColor: icons, errorBackground: backgrounds, errorBorder: borders, errorText: text,
   successIconColor: icons, successBackground: backgrounds, successBorder: borders, successText: text,
   neutralIconColor: icons, neutralBackground: backgrounds, neutralBorder: borders, neutralText: text,
-  shadowColor: eligible("static-black", ...backgrounds),
+  shadowColor: choicesFor("bg", "static-black"),
 };
 type ToastColors = Record<keyof typeof toastColors, Role | `#${string}`>;
 export const toastRanges = {
-  padding: [0, 24, 1], vertical: [0, 20, 1], end: [0, 24, 1],
-  gap: [0, 20, 1], radius: [0, 32, 1], width: [200, 600, 10],
+  padding: [0, 24, 1], paddingWithIcon: [0, 24, 1], vertical: [0, 20, 1], end: [0, 24, 1],
+  gap: [0, 20, 1], detailGap: [0, 20, 1], radius: [0, 32, 1], width: [200, 600, 10],
   icon: [12, 24, 1], shadow: [0, 100, 1], duration: [0, 500, 10],
   shadowX: [-32, 32, 1], shadowY: [-32, 32, 1], blur: [0, 64, 1], spread: [-16, 24, 1],
   offset: [0, 64, 1], distance: [0, 64, 1], exit: [0, 500, 10],
-  limit: [2, 5, 1], stackGap: [0, 24, 1], peek: [4, 16, 1], glide: [0, 600, 10],
-  neutral: [1000, 15000, 500],
+  limit: [2, 5, 1], stackGap: [0, 24, 1], peek: [4, 16, 1], depthScale: [0, 10, 1], glide: [0, 600, 10],
+  neutral: [1000, 15000, 500], progress: [0, 100, 1],
   success: [1000, 15000, 500], error: [1000, 20000, 500],
 } as const;
 type ToastRecipe = ToastColors & Record<keyof typeof toastRanges, number> &
   { [K in keyof typeof toastChoices]: typeof toastChoices[K][number] } & { text: ComponentText };
 export const toastDefaults: ToastRecipe = {
-  padding: 8, vertical: 4, end: 4, gap: 8, radius: 0, width: 420,
+  padding: 12, paddingWithIcon: 8, vertical: 4, end: 4, gap: 8, detailGap: 2, radius: 0, width: 420,
   icon: 15, shadow: 8, duration: 180, success: 3000, error: 8000, neutral: 4000,
   text: { size: "xs", weight: "medium", line: "auto" },
+  progressColor: "bg-neutral-subtle",
   errorIcon: "flag", successIcon: "circle-check", neutralIcon: "none",
   errorIconColor: "icon-negative-subtle", errorBackground: "bg-neutral", errorBorder: "border-subtle", errorText: "text-neutral-normal",
   successIconColor: "icon-positive-subtle", successBackground: "bg-neutral", successBorder: "border-subtle", successText: "text-normal",
   neutralIconColor: "icon-neutral-normal", neutralBackground: "bg-neutral", neutralBorder: "border-subtle", neutralText: "text-normal",
   shadowColor: "static-black", shadowX: 0, shadowY: 4, blur: 12, spread: 0,
   position: "Automatic", offset: 12, motion: "Slide", easing: "ease-out", distance: 12, exit: 120,
-  glide: 280, peek: 8,
-  behavior: "Replace", limit: 3, stackGap: 8,
+  glide: 280, peek: 8, depthScale: 5, progress: 100,
+  errorDismiss: "Auto hide", successDismiss: "Auto hide", neutralDismiss: "Auto hide",
+  behavior: "Compact", limit: 3, stackGap: 8,
 };
 
 function validToastOption(key: string, value: unknown) {
   if (typeof value !== "string") return false;
   if (Object.hasOwn(toastColors, key)) return /^#[0-9a-f]{6}$/i.test(value) ||
-    toastColors[key as keyof typeof toastColors].includes(value as Role);
+    toastColors[key as keyof typeof toastColors].some(option => option === value);
   return Object.hasOwn(toastChoices, key) &&
     toastChoices[key as keyof typeof toastChoices].some(option => option === value);
 }
@@ -698,7 +710,7 @@ export function noticeVariables(c: Changes, mode: Mode = "light", palette?: Reco
     ["toast", { ...toastDefaults, ...c.toast }],
   ] as const) {
     for (const [key, value] of Object.entries(recipe)) {
-      const unit = key === "shadow" ? "%" : key === "limit" ? "" :
+      const unit = ["shadow", "depthScale", "progress"].includes(key) ? "%" : key === "limit" ? "" :
         ["duration", "exit", "success", "error", "neutral", "glide"].includes(key) ? "ms" : "px";
       const id = "--" + name + "-" + key.replace(/[A-Z]/g, letter => "-" + letter.toLowerCase());
       if (typeof value === "number") vars[id] = value + unit;
@@ -707,7 +719,10 @@ export function noticeVariables(c: Changes, mode: Mode = "light", palette?: Reco
         const role = mode === "dark" && value === "text-neutral-normal" ? "text-normal" : value;
         const token = Object.hasOwn(toastColors, key) && !role.startsWith("#");
         if (token && palette && !Object.hasOwn(palette, "--" + role)) {
-          defaultNoticeColors ??= resolveColors(defaultColors).values;
+          if (!defaultNoticeColors) {
+            const fallback = resolveColors(defaultColors);
+            defaultNoticeColors = { ...fallback.values, ...interactionValues(fallback.interactions) };
+          }
           vars["--" + role] = defaultNoticeColors["--" + role];
         }
         vars[id] = token ? "var(--" + role + ")" : role;
@@ -752,9 +767,9 @@ export const sliderRanges = {
   growth: [0, 4, 1],
   duration: tabRanges.duration,
 } as const;
-const sliderInk = eligible("text-strong", ...text, ...backgrounds);
+const sliderInk = choicesFor("bg", "text-strong");
 export const sliderParts = {
-  rail: ["Track", eligible("border-normal", ...borders, ...backgrounds)],
+  rail: ["Track", choicesFor("border", "border-normal")],
   fill: ["Fill", sliderInk],
   handle: ["Thumb", sliderInk],
 } as const;
@@ -802,7 +817,7 @@ export const lineTabRanges = {
 export const lineTabParts = {
   label: tabParts.label,
   active: ["Active label", text],
-  indicator: ["Indicator", eligible(...text, ...borders)],
+  indicator: ["Indicator", choicesFor("border", "text-normal")],
 } as const;
 export type LineTabPart = keyof typeof lineTabParts;
 export type LineTabEdits = {
@@ -1036,9 +1051,12 @@ export function resolveFoundation(
   };
   for (const mapping of [changes.sidebar, changes.composer, changes.button?.roles,
     changes.tabs?.roles, changes.lineTabs?.roles, changes.select?.roles, changes.menu?.roles,
-    changes.input?.roles, changes.slider?.roles]) {
-    for (const role of Object.values(mapping ?? {})) {
-      if (!role || Object.hasOwn(bindings, role) || role === "overlay-selected") continue;
+    changes.input?.roles, changes.slider?.roles,
+    Object.fromEntries(Object.keys(toastColors).map(key => [key, changes.toast?.[key as keyof ToastColors]]))]) {
+    for (const [part, role] of Object.entries(mapping ?? {})) {
+      // Selection has its own dark and legacy fallback through selectionCss.
+      if (!role || role.startsWith("#") || Object.hasOwn(bindings, role)) continue;
+      if (part === "selection" && role === "overlay-selected") continue;
       const key = "--" + role;
       if (Object.hasOwn(extra, key)) continue;
       if (!semantic) {
@@ -1055,6 +1073,8 @@ export function resolveFoundation(
       colors[`--${role}`] =
         (index === 0 ? lightRoles?.[role] : undefined) ??
         palette[(changes.roles?.[role] ?? bindings[role])[index]];
+    if (index === 1 && colors["--overlay-selected"])
+      colors["--overlay-selected"] = colors["--bg-neutral-strong"];
     for (const slot of slotIds) {
       const role = roleFor(slot, changes);
       colors[slot] = colors[`--${role}`];
@@ -2045,7 +2065,7 @@ export function readChanges(raw: string | null, legacy = false): Changes {
       }
     }
     if (c.composer?.action === "bg-brand-strong") delete c.composer.action;
-    if (c.composer?.icon === "text-on-brand") delete c.composer.icon;
+    if (legacy && c.composer?.icon === "text-on-brand") delete c.composer.icon;
     if (c.surfaces?.["--primary"] === "bg-brand-strong")
       delete c.surfaces["--primary"];
     if (c.surfaces?.["--primary-foreground"] === "text-on-brand")
@@ -2079,6 +2099,11 @@ export function readChanges(raw: string | null, legacy = false): Changes {
       delete c.lineTabs;
     if (c.select !== undefined && !validSelect(c.select)) delete c.select;
     if (c.input !== undefined && !validInput(c.input)) delete c.input;
+    // Retire the previous Studio experiments without losing unrelated edits.
+    if (c.toast && typeof c.toast === "object") {
+      for (const key of ["closePosition", "errorProgress", "successProgress", "neutralProgress"])
+        Reflect.deleteProperty(c.toast, key);
+    }
     for (const key of ["toast", "kbd"] as const) {
       const edits = c[key];
       if (edits !== undefined && !validSettings(edits, key === "toast" ? toastRanges : kbdRanges,

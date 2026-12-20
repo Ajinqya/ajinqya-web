@@ -11,6 +11,7 @@ import {
   type Role,
 } from "@/lib/workbench-foundations";
 import type { Theme } from "./appearance";
+import { ColorPicker } from "./color-picker";
 import { Button } from "./button";
 import { SingleSelect } from "./select";
 import { Slider, SliderRow } from "./controls";
@@ -93,7 +94,7 @@ export function ColorChoice({
         {options.length === 1 ? (
           <code>{current}</code>
         ) : (
-          <SingleSelect
+          <ColorPicker
             label={component + " " + label}
             value={current}
             options={options}

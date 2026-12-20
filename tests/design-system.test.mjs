@@ -150,7 +150,7 @@ test("Corner drafts preserve links, independent controls and square overrides", 
   assert.equal(save().corners, undefined);
 });
 
-test("Colour fields include eligible semantic, inverted and fixed colours without mixing roles", () => {
+test("Component colour fields recommend their own family and accept every semantic token", () => {
   for (const [app, list] of [
     ["bg", wb.tabParts.selection[1]], ["text", studio.options.color],
     ["border", wb.buttonParts.border[1]], ["icon", wb.inputParts.icon[1]],
@@ -158,8 +158,28 @@ test("Colour fields include eligible semantic, inverted and fixed colours withou
     for (const role of colors.semanticColors(app)) assert.ok(list.includes(role), role);
     assert.equal(new Set(list).size, list.length);
   }
-  assert.ok(!wb.tabParts.selection[1].includes("text-negative-normal"));
-  assert.ok(!wb.inputParts.border[1].includes("bg-brand-normal"));
+  const tokens = new Set([...wb.roleIds, ...colors.applications.flatMap(colors.semanticColors),
+    "overlay-inverted-hover", "overlay-selected", "overlay-inverted-selected"]);
+  const { pair: baseline } = studio.resolveDirection(studio.workbenchDirection);
+  for (const name of tokens) assert.ok(baseline.light["--" + name], name);
+  for (const [field, list] of Object.entries(wb.toastColors)) {
+    assert.deepEqual(new Set(list), tokens);
+    assert.equal(list.family, field.endsWith("Text") ? "text" : field.endsWith("IconColor") ? "icon" :
+      field.endsWith("Border") ? "border" : "bg");
+  }
+  for (const parts of [wb.tabParts, wb.buttonParts, wb.selectParts, wb.menuParts, wb.inputParts,
+    wb.sliderParts, wb.lineTabParts, wb.sidebar, wb.composer]) {
+    for (const [, list] of Object.values(parts)) if (list.length > 1) assert.deepEqual(new Set(list), tokens);
+  }
+  const mixed = { input: { roles: { border: "bg-brand-normal" } }, tabs: { roles: { selection: "text-negative-normal" } },
+    composer: { icon: "text-on-brand" }, toast: { progressColor: "overlay-inverted-hover" } };
+  assert.deepEqual(wb.readChanges(JSON.stringify(mixed)), mixed);
+  const direction = structuredClone(studio.workbenchDirection);
+  direction.changes = mixed;
+  direction.colors.interactions.invertedHover = 12;
+  const { pair: preview } = studio.resolveDirection(direction);
+  assert.equal(preview.dark["--overlay-inverted-hover"], preview.light["--overlay-inverted-hover"]);
+  assert.match(studio.cssExport(direction), /--toast-progress-color: var\(--overlay-inverted-hover\)/);
   const changes = {
     tabs: { roles: { track: "bg-neutral", selection: "bg-positive-strong", active: "text-inverted-strong" } },
     input: { roles: { icon: "icon-warning-strong", border: "border-accent-normal" } },
@@ -836,7 +856,7 @@ test("Select shares control heights and saves independent geometry and menu deci
   assert.equal(wb.selectRecipe(read({}), "sm").radius, wb.buttonDefaults.sm.radius);
   assert.equal(wb.selectRecipe(read({})).menu.duration, 0);
   assert.ok(wb.usages("text-strong", read({})).includes("Select / Selected label"));
-  for (const invalid of [{variant:"solid"}, {size:"xl"}, {menu:{inset:99}}, {roles:{label:"bg-neutral"}},
+  for (const invalid of [{variant:"solid"}, {size:"xl"}, {menu:{inset:99}}, {roles:{label:"bg-unknown"}},
     {sizes:{lg:null}}, {icons:{All:"home"}}, {sizes:{md:{...wb.buttonDefaults.md, gap:33}}}]) {
     assert.deepEqual(read(invalid), other);
   }
@@ -914,7 +934,7 @@ test("Menu inherits the Select popup until overridden without changing Select", 
   assert.ok(wb.usages("text-normal",read({})).includes("Menu / Label"));
   assert.deepEqual(wb.controlSizeIssues(read({})),[]);
   assert.ok(wb.controlSizeIssues(read({icons:true})).some(s=>s.includes("Menu sm")));
-  for(const patch of [{size:"xl"},{surface:{offset:60}},{roles:{item:"border-normal"}},{icons:0},{sizes:{sm:null}}])
+  for(const patch of [{size:"xl"},{surface:{offset:60}},{roles:{item:"border-unknown"}},{icons:0},{sizes:{sm:null}}])
     assert.deepEqual(read(patch),{select});
 });
 
@@ -943,7 +963,7 @@ test("Tooltip and Slider settings validate independently and preserve neighborin
   assert.ok(wb.usages("text-strong",read({})).includes("Tooltip / Text"));
   for(const entry of [null,[],{delay:-1},{variant:"Light"},{text:null},{padding:17},{duration:7}])
     assert.deepEqual(read({tooltip:entry}),{input,slider});
-  for(const entry of [null,[],{thumb:30},{track:0},{roles:{rail:"text-strong"}},{roles:{bad:"text-normal"}}])
+  for(const entry of [null,[],{thumb:30},{track:0},{roles:{rail:"text-unknown"}},{roles:{bad:"text-normal"}}])
     assert.deepEqual(read({slider:entry}),{input,tooltip});
 });
 
@@ -975,7 +995,7 @@ test("Input saves geometry by size and drops invalid edits without losing other 
   assert.equal(r.duration,0);
   assert.equal(wb.inputRecipe(read({}),"sm").radius,0);
   assert.ok(wb.usages("text-strong",read({})).includes("Input / Value"));
-  for (const patch of [{variant:"ghost"},{size:"xl"},{duration:-1},{roles:{value:"border-subtle"}},
+  for (const patch of [{variant:"ghost"},{size:"xl"},{duration:-1},{roles:{value:"border-unknown"}},
     {sizes:{md:{...md,radius:42}}},{sizes:{md:null}}])
     assert.deepEqual(read(patch),other);
   const large = read({sizes:{sm:{...md,icon:24}}});
@@ -1033,7 +1053,7 @@ test("Line tab geometry and bindings persist independently of segmented tabs", (
   assert.equal(wb.lineTabRecipe(read({})).gap, 24);
   assert.equal(wb.tabRecipe(read({})).gap, 3);
   assert.equal(wb.lineTabRole("indicator",read({})), "text-strong");
-  for (const patch of [{thickness:0},{roles:{indicator:"bg-neutral"}},{sizes:{md:null}},{duration:-1}])
+  for (const patch of [{thickness:0},{roles:{indicator:"bg-unknown"}},{sizes:{md:null}},{duration:-1}])
     assert.deepEqual(read(patch), {tabs});
   const pair = resolve(read({}));
   for (const mode of wb.modes) {
@@ -1063,7 +1083,7 @@ test("Workbench tabs preserve valid design decisions and reject invalid edits in
   assert.deepEqual(read(tabs), { tabs, curve: 20 });
   assert.ok(wb.usages("bg-neutral-strong", { tabs }).includes("Tabs / Selection"));
   for (const invalid of [{ padding: 60 }, { inset: -1 }, { duration: 15 }, { text: { size: "xxl" } },
-    { roles: { track: "text-normal" } }, { roles: { label: "grey-100" } }, { unknown: 1 }]) {
+    { roles: { track: "text-unknown" } }, { roles: { label: "grey-100" } }, { unknown: 1 }]) {
     assert.deepEqual(read(invalid), { curve: 20 });
   }
 });
@@ -1355,7 +1375,7 @@ test("sidebar decisions reference roles directly and retain saved assignments", 
   const pair = resolve(shared);
   assert.equal(pair.dark["--canvas"], pair.palette["grey-950"]);
   assert.equal(pair.dark["--" + wb.assignment("background", shared)], pair.dark["--canvas"]);
-  assert.deepEqual(wb.readChanges('{"sidebar":{"label":"bg-neutral-normal"}}'), {});
+  assert.deepEqual(wb.readChanges('{"sidebar":{"label":"bg-unknown"}}'), {});
 });
 
 test("Sidebar shortcut ink follows its role on both Search surfaces", () => {
@@ -2242,13 +2262,24 @@ test("Search, Tooltip and Menu share the Kbd primitive", () => {
 
 test("Toast defaults match the approved baseline and every Studio option round-trips", () => {
   const base = studio.workbenchDirection;
-  const values = { padding: 8, vertical: 4, end: 4, gap: 8, radius: 0, icon: 15, shadow: 8, duration: 180,
+  const values = { padding: 12, paddingWithIcon: 8, vertical: 4, end: 4, gap: 8, radius: 0, icon: 15, shadow: 8, duration: 180,
     errorIcon: "flag", errorIconColor: "icon-negative-subtle", errorBackground: "bg-neutral", errorBorder: "border-subtle",
     errorText: "text-neutral-normal", successIconColor: "icon-positive-subtle", successBackground: "bg-neutral",
-    successBorder: "border-subtle", blur: 12, distance: 12 };
+    successBorder: "border-subtle", blur: 12, distance: 12, behavior: "Compact" };
   assert.match(wb.noticeVariables({})["--toast-text"], /var\(--weight-medium\)/);
   for (const [key, value] of Object.entries(values)) assert.equal(wb.toastDefaults[key], value);
   assert.equal(wb.toastDefaults.text.size, "xs");
+  const vars = wb.noticeVariables({});
+  assert.equal(vars["--toast-padding"], "12px");
+  assert.equal(vars["--toast-padding-with-icon"], "8px");
+  const spacing = { toast: { padding: 6, paddingWithIcon: 14 } };
+  assert.deepEqual(wb.readChanges(JSON.stringify(spacing)), spacing);
+  assert.deepEqual(copyPayload({ ...base, changes: { ...base.changes, ...spacing } }, "Toast", true).changes, spacing);
+  assert.equal(vars["--toast-progress-color"], "var(--bg-neutral-subtle)");
+  assert.equal(vars["--toast-progress"], "100%");
+  assert.deepEqual(wb.readChanges(JSON.stringify({ toast: { closePosition: "Top right", errorProgress: "Match icon",
+    successProgress: "#123456", neutralProgress: "text-subtle", detailGap: 4 } })), { toast: { detailGap: 4 } });
+  assert.equal(vars["--toast-detail-gap"], "2px");
   assert.equal(wb.noticeVariables({}, "dark")["--toast-error-text"], "var(--text-normal)");
   assert.equal(wb.noticeVariables({}, "light")["--toast-error-text"], "var(--text-neutral-normal)");
   assert.ok(studio.variables(base, studio.resolveDirection(base).pair, "dark")["--icon-negative-subtle"]);
@@ -2263,8 +2294,8 @@ test("Toast defaults match the approved baseline and every Studio option round-t
       assert.deepEqual(wb.readChanges(JSON.stringify({ toast: { [field]: value } })), {});
     }
   }
-  const toast = { errorBorder: "#112233", successIconColor: "icon-positive-normal", shadowY: -5, limit: 4 };
+  const toast = { errorBorder: "#112233", successIconColor: "icon-positive-normal", shadowY: -5, limit: 4, depthScale: 6, progress: 11 };
   const css = studio.cssExport({ ...base, changes: { ...base.changes, toast } });
   for (const declaration of ["--toast-error-border: #112233;", "--toast-success-icon-color: var(--icon-positive-normal);",
-    "--toast-shadow-y: -5px;", "--toast-limit: 4;"]) assert.equal(css.split(declaration).length, 3);
+    "--toast-shadow-y: -5px;", "--toast-limit: 4;", "--toast-depth-scale: 6%;", "--toast-progress: 11%;", "--toast-progress-color: var(--bg-neutral-subtle);"]) assert.equal(css.split(declaration).length, 3);
 });

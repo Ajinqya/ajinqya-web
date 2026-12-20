@@ -190,16 +190,17 @@ export async function checkToastPreview(page) {
   await choose("Animation", "None");
   assert.equal(await items.evaluate(el => getComputedStyle(el).animationName), "none");
   await group("Multiple toasts");
+  await choose("When another toast arrives", "Replace");
   await button("Show 3 toasts").click();
-  await items.getByText("Couldn't upload attachment").waitFor();
+  await items.getByText("Draft saved").waitFor();
   assert.equal(await items.count(), 1);
   await choose("When another toast arrives", "Queue");
   await page.getByText("2 waiting", { exact: true }).waitFor();
   assert.equal(await items.count(), 1);
   await items.getByRole("button").click();
-  await items.getByText("Changes saved").waitFor();
+  await items.getByText("Working offline").waitFor();
   await items.getByRole("button").click();
-  await items.getByText("Couldn't upload attachment").waitFor();
+  await items.getByText("Draft saved").waitFor();
   await choose("When another toast arrives", "Stack");
   await items.nth(2).waitFor();
   await button("Add toast").click();
@@ -221,6 +222,7 @@ export async function checkToastStack(page) {
   };
   const first = page.locator("[data-position][data-motion]").first();
   const cards = first.locator("[data-tone]");
+  assert.equal(await first.getAttribute("data-behavior"), "Compact");
   await button("Neutral").click();
   await first.locator('[data-tone="neutral"]').waitFor();
   assert.equal(await cards.locator(":scope > svg").count(), 0);
@@ -235,6 +237,8 @@ export async function checkToastStack(page) {
   await choose("When another toast arrives", "Compact");
   await button("Show 3 toasts").click();
   await cards.nth(2).waitFor();
+  assert.deepEqual(await cards.evaluateAll(nodes => nodes.map(node => node.dataset.tone)), ["error", "success", "neutral"]);
+  assert.deepEqual(await cards.evaluateAll(nodes => nodes.map(node => getComputedStyle(node).paddingLeft)), ["8px", "8px", "12px"]);
   const pile = first.locator("[data-compact]");
   await first.locator("[data-folded]").waitFor();
   assert.equal(await first.getByRole("button").count(), 1);
@@ -252,4 +256,191 @@ export async function checkToastStack(page) {
   await cards.nth(2).waitFor();
   assert.equal(await moving(), 0);
   assert.equal(await cards.first().evaluate(el => getComputedStyle(el).animationName), "none");
+}
+
+// Start on the default Toast editor with no user preferences saved.
+export async function checkToastCountdown(page) {
+  const button = name => page.getByRole("button", { name, exact: true });
+  const panel = page.getByRole("complementary", { name: "Properties" });
+  const choose = async (label, name) => {
+    await panel.getByRole("combobox", { name: label, exact: true }).click();
+    await page.getByRole("option", { name, exact: true }).click();
+  };
+  const region = page.locator("[data-position][data-motion]").first();
+  const toast = region.locator("[data-tone]");
+  const progress = toast.locator('div[aria-hidden="true"] > div');
+  await button("Two lines").click();
+  await toast.getByText("Your draft is still here.").waitFor();
+  const fill = () => progress.evaluate(el => {
+    const frame = el.parentElement.getBoundingClientRect();
+    const paint = el.getBoundingClientRect();
+    return { left: paint.left - frame.left, fraction: paint.width / frame.width };
+  });
+  const slider = page.getByRole("slider", { name: "Preview progress", exact: true });
+  assert.equal(await slider.inputValue(), "50");
+  assert.equal(await progress.evaluate(el => getComputedStyle(el).animationName), "none");
+  assert.ok(Math.abs((await fill()).fraction - .5) < .01);
+  for (const [key, expected] of [["Home", 0], ["End", 1], ["ArrowLeft", .99]]) {
+    await slider.press(key);
+    assert.ok(Math.abs((await fill()).fraction - expected) < .01);
+  }
+  await panel.getByRole("slider", { name: "Progress opacity" }).press("ArrowLeft");
+  assert.equal(await progress.evaluate(el => getComputedStyle(el).opacity), "0.99");
+  await page.getByLabel("Custom progress color").fill("#336633");
+  await button("Neutral").click();
+  assert.equal(await slider.inputValue(), "99");
+  assert.equal(await progress.evaluate(el => getComputedStyle(el).backgroundColor), "rgb(51, 102, 51)");
+  await button("Error").click();
+  await panel.getByText("Timing", { exact: true }).click();
+  await panel.getByRole("slider", { name: "Error duration" }).press("Home");
+  await button("Live").click();
+  await progress.waitFor();
+  assert.equal(await slider.count(), 0);
+  await page.waitForTimeout(330);
+  await toast.hover();
+  await page.waitForTimeout(80);
+  const reading = await fill();
+  assert.ok(Math.abs(reading.left) < .5);
+  assert.ok(reading.fraction > .2 && reading.fraction < .9);
+  await page.waitForTimeout(1100);
+  assert.ok(Math.abs((await fill()).fraction - reading.fraction) < .01);
+  await page.mouse.move(1, 1);
+  await toast.waitFor({ state: "detached", timeout: 1500 });
+  await choose("Error", "Persistent");
+  await button("Show toast").click();
+  await toast.waitFor();
+  assert.equal(await progress.count(), 0);
+  await page.waitForTimeout(1200);
+  assert.ok(await toast.isVisible());
+  await toast.getByRole("button").click();
+  await toast.waitFor({ state: "detached" });
+  await button("Pinned").click();
+  assert.equal(await slider.count(), 0);
+  assert.equal(await progress.count(), 0);
+}
+
+// Measure the first line independently of the optional detail and dismiss button.
+export async function checkToastLayout(page) {
+  const button = name => page.getByRole("button", { name, exact: true });
+  const panel = page.getByRole("complementary", { name: "Properties" });
+  const cards = page.locator("[data-tone]");
+  const measure = () => cards.evaluateAll(nodes => nodes.map(el => {
+    const rect = el.getBoundingClientRect();
+    const px = n => Math.round(n * 100) / 100;
+    const text = el.querySelector(":scope > span");
+    const detail = text.querySelector("span");
+    const icon = el.querySelector(":scope > svg")?.getBoundingClientRect();
+    const close = el.querySelector("button").getBoundingClientRect();
+    const line = parseFloat(getComputedStyle(text).lineHeight);
+    const top = text.getBoundingClientRect().top;
+    return {
+      icon: icon ? px(icon.top + icon.height / 2 - rect.top) : null,
+      padding: parseFloat(getComputedStyle(el).paddingLeft),
+      title: px(top + line / 2 - rect.top),
+      gap: detail && px(detail.getBoundingClientRect().top - top - line),
+      close: px(close.top - rect.top), right: px(rect.right - close.right),
+      center: px(close.top + close.height / 2 - rect.top),
+      overflow: el.scrollWidth - el.clientWidth,
+    };
+  }));
+  await cards.first().waitFor();
+  await panel.getByText("Size & type", { exact: true }).click();
+  for (const tone of ["Error", "Success", "Neutral"]) {
+    await button(tone).click();
+    await button("One line").click();
+    const one = await measure();
+    assert.equal(one.length, 2);
+    for (const row of one) {
+      assert.equal(row.padding, row.icon === null ? 12 : 8);
+      if (row.icon !== null) assert.ok(Math.abs(row.icon - row.title) < 1);
+      assert.ok(Math.abs(row.center - row.title) < 1);
+      assert.equal(row.close, 5);
+      assert.equal(row.right, 5);
+      assert.equal(row.overflow, 0);
+    }
+    await button("Two lines").click();
+    const gap = panel.getByRole("slider", { name: "Detail gap" });
+    for (const [key, expected] of [["End", 20], ["Home", 0]]) {
+      await gap.press(key);
+      assert.deepEqual(await measure(), one.map(row => ({ ...row, gap: expected })));
+    }
+    const fills = await cards.evaluateAll(nodes => nodes.map(node => {
+      const fill = node.querySelector("div[aria-hidden] > div");
+      const token = getComputedStyle(node).getPropertyValue("--bg-neutral-subtle");
+      const actual = getComputedStyle(fill).backgroundColor;
+      fill.style.backgroundColor = token;
+      const expected = getComputedStyle(fill).backgroundColor;
+      fill.style.removeProperty("background-color");
+      return { actual, expected };
+    }));
+    for (const { actual, expected } of fills) assert.equal(actual, expected);
+  }
+  const left = panel.getByRole("slider", { name: "Left padding" });
+  assert.equal(await left.inputValue(), "12");
+  await button("microphone").click();
+  assert.equal(await left.inputValue(), "8");
+  await left.press("ArrowRight");
+  assert.deepEqual((await measure()).map(row => row.padding), [9, 9]);
+  await button("none").click();
+  assert.deepEqual((await measure()).map(row => row.padding), [12, 12]);
+  await button("microphone").click();
+  assert.equal(await left.inputValue(), "9");
+  await left.press("ArrowLeft");
+  await panel.getByLabel("Custom icon color").fill("#224466");
+  assert.equal(await panel.getByRole("combobox", { name: "Toast Progress color" }).getAttribute("title"), "bg-neutral-subtle");
+  await page.setViewportSize({ width: 375, height: 812 });
+  await panel.waitFor({ state: "hidden" });
+  await button("One line").click();
+  const small = await measure();
+  await button("Two lines").click();
+  for (const [index, row] of (await measure()).entries()) {
+    assert.equal(row.padding, 8);
+    assert.equal(row.close, small[index].close);
+    assert.equal(row.right, small[index].right);
+    assert.equal(row.overflow, 0);
+    assert.ok(Math.abs(row.center - row.title) < 1 && Math.abs(row.icon - row.title) < 1);
+  }
+}
+
+export async function checkToastColors(page) {
+  const picker = name => page.getByRole("combobox", { name: "Toast " + name, exact: true });
+  const search = page.getByRole("searchbox", { name: "Search colors" });
+  const options = page.getByRole("option");
+  let catalog;
+  for (const [field, prefix] of [["Icon color", "icon"], ["Text color", "text"], ["Border", "border"],
+    ["Background", "bg"], ["Progress color", "bg"]]) {
+    await picker(field).click();
+    await search.waitFor();
+    const names = await options.allTextContents();
+    catalog ??= new Set(names);
+    assert.equal(names.length, catalog.size);
+    assert.deepEqual(new Set(names), catalog);
+    assert.ok(names[0].startsWith(prefix + "-"));
+    const count = names.filter(name => name.startsWith(prefix + "-")).length;
+    assert.ok(names.slice(0, count).every(name => name.startsWith(prefix + "-")));
+    await search.fill("nothing here");
+    await page.getByText("No matching colors").waitFor();
+    await search.press("Escape");
+    assert.ok(await picker(field).evaluate(el => document.activeElement === el));
+  }
+  await picker("Border").press("ArrowDown");
+  await search.fill("ICON positive");
+  await search.press("ArrowDown");
+  await search.press("Enter");
+  assert.equal(await picker("Border").getAttribute("title"), "icon-positive-normal");
+  await picker("Border").click();
+  await search.waitFor();
+  assert.equal(await search.inputValue(), "");
+  assert.match(await options.first().textContent(), /^border-/);
+  await search.fill("border subtle");
+  await page.getByRole("option", { name: "border-subtle", exact: true }).click();
+  assert.equal(await picker("Border").getAttribute("title"), "border-subtle");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Properties", exact: true }).click();
+  await picker("Progress color").click();
+  await search.fill("overlay inverted");
+  const rect = await page.getByRole("listbox").boundingBox();
+  assert.ok(rect.x >= 0 && rect.y >= 0 && rect.x + rect.width <= 390 && rect.y + rect.height <= 844);
+  await search.press("Escape");
+  assert.ok(await picker("Progress color").isVisible());
 }
