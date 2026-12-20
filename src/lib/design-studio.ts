@@ -4,7 +4,7 @@ import { defaults, normalize, type Appearance } from "./appearance";
 import {
   type Changes, type ControlSize, type Mode, type Step,
   buttonDefaults, composerInputFont, composerRole, controlHeight, controlSizes, controlSizeIssues,
-  failures, inputGeometry, preserveTypeOverrides, readChanges, resolveFoundation, noticeVariables, sidebarVariables, steps,
+  failures, inputRole, inputShadow, inputGeometry, preserveOverrides, readChanges, resolveFoundation, navigationVariables, noticeVariables, sidebarVariables, scale, steps,
   typeIssues, typeVariables, typography, families, primitives, textRoles, tabRecipe, tabRole, selectionCss, type Role,
 } from "./workbench-foundations";
 
@@ -102,7 +102,7 @@ const brand = oklch(defaultColors.bases[defaultColors.ramps.brand]);
 export const workbenchDirection: Direction = {
   name: "Graphite light", value: { ...defaults, mode: "light" },
   changes: {
-    ...sizeGroup({}, "md", { radius: 1 }),
+    ...sizeGroup({ input: { roles: { active: "border-brand-strong", icon: "icon-neutral-subtle" } } }, "md", { radius: 1 }),
     tabs: { radius: 0, sizes: { sm: { radius: 0 } }, roles: { selection: "bg-neutral", track: "bg-neutral-normal" } },
     kbd: { fill: "bg-neutral-subtle", borderColor: "border-subtle", textColor: "text-subtle" },
     tooltip: { variant: "Inverted", radius: 0, delay: 150, duration: 120 },
@@ -194,7 +194,7 @@ export function sizeGroup(c: Changes, id: ControlSize, edit: {
 
 export function generatedScale(base: number, ratio: number) {
   // Keep compact control labels independent of the display ratio.
-  const sizes: Partial<Record<Step, number>> = { xs: 11, sm: base - 2, md: base, lg: base + 1 };
+  const sizes: Partial<Record<Step, number>> = { xs: scale.xs[0], sm: Math.max(scale.xs[0] + 1, base - 2), md: base, lg: base + 1 };
   for (const [i, step] of steps.slice(4).entries())
     sizes[step] = Math.round((base + 1) * ratio ** (i + 1));
   return sizes;
@@ -205,7 +205,7 @@ export function variables(d: Direction, pair: ReturnType<typeof resolveFoundatio
   const vars: Record<string, string> = { ...pair[mode], ...typeVariables(c) };
   for (const [name, value] of Object.entries(staticColors)) vars["--" + name] = value;
   if (d.localFace && validFace(d.localFace)) vars["--face"] = '"' + d.localFace + '", ' + vars["--face"];
-  Object.assign(vars, spaceVariables(d.space, unit), sidebarVariables(c), noticeVariables(c, pair[mode]));
+  Object.assign(vars, spaceVariables(d.space, unit), sidebarVariables(c), navigationVariables(c), noticeVariables(c, pair[mode]));
   if (d.corners) {
     const c = cornerValues(d.corners);
     for (const key of ["frame", "panel", "surface", "border"] as const)
@@ -217,6 +217,9 @@ export function variables(d: Direction, pair: ReturnType<typeof resolveFoundatio
   vars["--tab-selection"] = selectionCss(c.tabs?.roles?.selection);
   vars["--composer-background"] = "var(--" + composerRole("background", c) + ")";
   vars["--composer-border"] = "var(--" + composerRole("border", c) + ")";
+  vars["--input-active-shadow"] = inputShadow(c);
+  vars["--input-icon"] = "var(--" + inputRole("icon", c) + ")";
+  vars["--input-active"] = "var(--" + inputRole("active", c) + ")";
   vars["--composer-input-font"] = composerInputFont(c);
   vars["--tab-track"] = "var(--" + tabRole("track", c) + ")";
   for (const id of primitives) {
@@ -460,7 +463,7 @@ export function revisions(raw: string | null): Revision[] {
   for (const v of list) {
     const d = v.direction;
     if (d.colors) upgradeColors(d.colors);
-    preserveTypeOverrides(d.changes);
+    preserveOverrides(d.changes);
     if (v.schema !== 1 || typeof v.id !== "string" || typeof v.created !== "string" ||
         typeof v.rationale !== "string" || typeof d.name !== "string" ||
         !validOptions(d) || !Number.isFinite(d.narrow) || d.narrow < 60 || d.narrow > 100 ||

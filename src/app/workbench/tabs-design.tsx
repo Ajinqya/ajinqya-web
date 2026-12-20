@@ -27,7 +27,7 @@ import {
 import type { Theme } from "./appearance";
 import {
   ColorChoice,
-  Range,
+  MetricFields,
   SharedHeight,
   TextChoice,
 } from "./component-fields";
@@ -44,17 +44,7 @@ import { IconPicker, type Glyph } from "./icon-picker";
 import { Button } from "./button";
 import s from "./workspace.module.css";
 
-const fields = {
-  padding: "Horizontal padding",
-  icon: "Icon size",
-  iconGap: "Icon gap",
-  inset: "Track inset",
-  gap: "Gap",
-  radius: "Corner radius",
-  duration: "Transition",
-  thickness: "Line thickness",
-  lineGap: "Extra line gap",
-};
+const { icon, iconGap, ...segmentedRanges } = tabRanges;
 
 type Placement = (typeof tabLayouts)[number];
 function TabIconFields<T extends string>({
@@ -100,15 +90,7 @@ function TabIconFields<T extends string>({
           }
         />
       </div>
-      {(["icon", "iconGap"] as const).map((key) => (
-        <Range
-          key={key}
-          name={fields[key]}
-          value={recipe[key]}
-          range={tabRanges[key]}
-          edit={(n) => resize({ [key]: n })}
-        />
-      ))}
+      <MetricFields ranges={{ icon, iconGap }} values={recipe} edit={(key, value) => resize({ [key]: value })} />
     </>
   );
 }
@@ -173,8 +155,8 @@ export function LineTabsEditor({ theme }: { theme: Theme }) {
       <Properties>
         <PropertyGroups labels={["Size & type", "Icons", "Colors", "Motion"]}>
           {panel => <>
-            <div className={s.buttonOptions}>
-              {panel === "Size & type" && (
+            {panel === "Size & type" && (
+              <div className={s.buttonOptions}>
                 <Button
                   size="sm"
                   disabled={!edits?.sizes?.[size]}
@@ -184,8 +166,8 @@ export function LineTabsEditor({ theme }: { theme: Theme }) {
                 >
                   Reset size
                 </Button>
-              )}
-            </div>
+              </div>
+            )}
             {panel === "Size & type" && (
               <>
                 <TextChoice
@@ -194,21 +176,6 @@ export function LineTabsEditor({ theme }: { theme: Theme }) {
                   edit={(patch) => resize({ text: { ...text, ...patch } })}
                 />
                 <SharedHeight theme={theme} size={size} />
-                {(["padding", "gap", "lineGap"] as const).map((key) => (
-                  <Range
-                    key={key}
-                    name={key === "gap" ? "Tab gap" : fields[key]}
-                    range={lineTabRanges[key]}
-                    value={recipe[key]}
-                    edit={(n) => resize({ [key]: n })}
-                  />
-                ))}
-                <Range
-                  name={fields.thickness}
-                  range={lineTabRanges.thickness}
-                  value={recipe.thickness}
-                  edit={(thickness) => update({ thickness })}
-                />
               </>
             )}
             {panel === "Icons" && (
@@ -222,14 +189,11 @@ export function LineTabsEditor({ theme }: { theme: Theme }) {
                 resize={resize}
               />
             )}
-            {panel === "Motion" && (
-              <Range
-                name={fields.duration}
-                range={lineTabRanges.duration}
-                value={recipe.duration}
-                unit="ms"
-                edit={(duration) => update({ duration })}
-              />
+            {(panel === "Size & type" || panel === "Motion") && (
+              <MetricFields ranges={lineTabRanges} values={recipe} labels={{ gap: "Tab gap" }}
+                group={panel === "Motion" ? "motion" : "primary"}
+                edit={(key, value) => key === "thickness" || key === "duration"
+                  ? update({ [key]: value }) : resize({ [key]: value })} />
             )}
             {panel === "Colors" &&
               lineTabPartIds.map((part) => (
@@ -333,8 +297,8 @@ export function TabsEditor({ theme }: { theme: Theme }) {
       <Properties>
         <PropertyGroups labels={["Size & type", "Icons", "Colors", "Motion"]}>
           {panel => <>
-            <div className={s.buttonOptions}>
-              {panel === "Size & type" && (
+            {panel === "Size & type" && (
+              <div className={s.buttonOptions}>
                 <Button
                   size="sm"
                   onClick={reset}
@@ -342,8 +306,8 @@ export function TabsEditor({ theme }: { theme: Theme }) {
                 >
                   Reset size
                 </Button>
-              )}
-            </div>
+              </div>
+            )}
             {panel === "Icons" ? (
               <TabIconFields
                 name="Workspace tabs"
@@ -380,25 +344,9 @@ export function TabsEditor({ theme }: { theme: Theme }) {
                 {panel === "Size & type" && (
                   <SharedHeight theme={theme} size={size} />
                 )}
-                {(Object.keys(tabRanges) as (keyof typeof tabRanges)[]).map(
-                  (key) =>
-                    key !== "icon" &&
-                    key !== "iconGap" &&
-                    (key === "duration") === (panel === "Motion") && (
-                      <Range
-                        key={key}
-                        name={fields[key]}
-                        value={recipe[key]}
-                        range={tabRanges[key]}
-                        unit={key === "duration" ? "ms" : "px"}
-                        edit={(value) =>
-                          key === "duration"
-                            ? update({ duration: value })
-                            : resize({ [key]: value })
-                        }
-                      />
-                    ),
-                )}
+                <MetricFields ranges={segmentedRanges} values={recipe} labels={{ inset: "Track inset" }}
+                  group={panel === "Motion" ? "motion" : "primary"}
+                  edit={(key, value) => key === "duration" ? update({ duration: value }) : resize({ [key]: value })} />
               </>
             )}
           </>}

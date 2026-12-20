@@ -17,6 +17,7 @@ import { glyph, type Glyph } from "./icon-picker";
 import { Button } from "./button";
 import { Kbd, Tooltip } from "./controls";
 import s from "./workspace.module.css";
+import { ScrollArea } from "./scroll-area";
 
 export type MenuAction = {
   label: string;
@@ -129,7 +130,7 @@ export function Menu({
           align="end"
           collisionPadding={8}
         >
-          {rows(true)}
+          <ScrollArea className={s.optionScroll}>{rows(true)}</ScrollArea>
         </Dropdown.Content>
       </Dropdown.Portal>
     </Dropdown.Root>

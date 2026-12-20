@@ -1,7 +1,7 @@
 import { scaleSettings, workbenchDirection, type Direction } from "./design-studio";
 import {
   buttonDefaults, buttonMotion, controlHeights, controlSizes, defaultInputSize, defaultMenuSize,
-  defaultSelectSize, inputGeometry, kbdDefaults, lineTabDefaults, lineTabRecipe, menuDefaults,
+  defaultSelectSize, selectRecipe, inputGeometry, inputShadowDefaults, navigationRecipes, kbdDefaults, lineTabDefaults, lineTabRecipe, menuDefaults,
   sidebarDefaults, sidebarText, sliderDefaults, tabDefaults, tabRecipe, toastDefaults, tooltipDefaults,
   workspaceTabDefaults, type Changes, type ControlSize, type componentTabs,
 } from "./workbench-foundations";
@@ -14,6 +14,8 @@ export type DecisionScope = DecisionEditor | "Global" | "All";
 const componentKeys = {
   Button: ["button"], Tabs: ["tabs", "lineTabs"], Select: ["select"], Input: ["input"],
   Tooltip: ["tooltip"], Toast: ["toast"], KBD: ["kbd"], Slider: ["slider"], Menu: ["menu"],
+  "Navigation item": ["navigationItem"], "Resize handle": ["resizeHandle"], "Scroll area": ["scrollArea"],
+  Accordion: ["accordion"], "Section navigation": ["sectionNavigation"],
   Sidebar: ["sidebar", "sidebarLayout", "sidebarOptions", "sidebarText"],
   Composer: ["composer", "composerText"],
 } satisfies Record<Component, (keyof Changes)[]>;
@@ -27,12 +29,15 @@ function sizes<T>(resolve: (id: ControlSize) => T) {
 function recipes(c: Changes) {
   return {
     ...c,
+    ...navigationRecipes(c),
     heights: { ...controlHeights, ...c.heights },
     button: { motion: buttonMotion, ...c.button, sizes: sizes(id => c.button?.sizes?.[id] ?? buttonDefaults[id]) },
     input: { size: defaultInputSize, variant: "outline", duration: 150, ...c.input,
+      activeShadow: { ...inputShadowDefaults, ...c.input?.activeShadow },
       sizes: sizes(id => c.input?.sizes?.[id] ?? inputGeometry(id)) },
     select: { size: defaultSelectSize, variant: "outline", ...c.select,
-      menu: { ...menuDefaults, ...c.select?.menu }, sizes: sizes(id => c.select?.sizes?.[id] ?? buttonDefaults[id]) },
+      menu: { ...menuDefaults, ...c.select?.menu },
+      sizes: sizes(id => ({ ...(c.select?.sizes?.[id] ?? buttonDefaults[id]), triggerGap: selectRecipe(c, id).triggerGap })) },
     menu: { size: defaultMenuSize, icons: true, ...c.menu,
       surface: { ...menuDefaults, ...c.menu?.surface }, sizes: sizes(id => c.menu?.sizes?.[id] ?? inputGeometry(id)) },
     tabs: { ...tabDefaults, ...workspaceTabDefaults, ...c.tabs,

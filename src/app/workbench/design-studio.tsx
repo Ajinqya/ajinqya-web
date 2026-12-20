@@ -21,6 +21,7 @@ import type { ComponentName } from "./system-navigation";
 import { ComponentEditor } from "./component-editor";
 import { IconPlayground } from "./icon-playground";
 import x from "./studio.module.css";
+import { ScrollArea } from "./scroll-area";
 
 function library() {
   try {
@@ -38,11 +39,12 @@ function exportFile(name: string, data: string) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-export function DesignStudio({ theme, tool, component }: { component?: ComponentName; theme: WorkbenchTheme; tool: Tool | "Components" | "Icons" | null }) {
+export function DesignStudio({ theme, tool, component, draft, setDraft }: {
+  draft: Direction; setDraft: (direction: Direction) => void;
+  component?: ComponentName; theme: WorkbenchTheme; tool: Tool | "Components" | "Icons" | null }) {
   const { show: tune } = useProperties();
   const [saved, setSaved] = useState(library);
   const current = workbenchDirection;
-  const [draft, setDraft] = useState(() => theme.trial ?? current);
   const isColor = tool === "Colors";
   const [baseline, pin] = useState<Direction | null>(null);
   const [parent, setParent] = useState<string | null>(theme.study?.parent ?? null);
@@ -194,7 +196,7 @@ export function DesignStudio({ theme, tool, component }: { component?: Component
         <details className={x.issues}>
           <summary>{blocked ? issues[0] : issues.length + (issues.length === 1 ? " colour warning" : " colour warnings") + " · " + draft.name}</summary>
           {!blocked && <small>These checks use the current component recipes. You can save and preview the draft.</small>}
-          <ul>{issues.map((issue, i) => <li key={i}>{issue}</li>)}</ul>
+          <ScrollArea className={x.issueList}><ul>{issues.map((issue, i) => <li key={i}>{issue}</li>)}</ul></ScrollArea>
         </details>
       )}
       <details className={x.versions} key={tool}>

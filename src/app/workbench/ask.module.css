@@ -24,7 +24,6 @@
 }
 .list {
   max-height: min(30dvh, 260px);
-  overflow-y: auto;
   border-block: 1px solid var(--line);
 }
 .list li {

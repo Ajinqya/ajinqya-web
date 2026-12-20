@@ -4,11 +4,11 @@ export type ComponentName = (typeof componentTabs)[number];
 export const foundations = ["Typography", "Colors", "Space", "Corners", "Icons", "Sounds", "Writing"] as const;
 export const componentGroups = {
   Actions: ["Button"],
-  "Displaying data": ["KBD"],
+  "Displaying data": ["Accordion", "KBD"],
   Feedback: ["Toast"],
   Form: ["Input", "Select", "Slider", "Composer"],
-  Layout: ["Sidebar"],
-  Navigation: ["Tabs"],
+  Layout: ["Sidebar", "Section navigation", "Resize handle", "Scroll area"],
+  Navigation: ["Navigation item", "Tabs"],
   Overlays: ["Menu", "Tooltip"],
 } as const satisfies Record<string, readonly ComponentName[]>;
 
@@ -46,6 +46,11 @@ const keywords: Partial<Record<Destination, string>> = {
   Menu: "context dropdown",
   Select: "dropdown",
   Sidebar: "side nav",
+  "Navigation item": "page label row",
+  "Scroll area": "scrollbar thumb overflow gradient fade",
+  "Resize handle": "drag divider panel width splitter",
+  Accordion: "disclosure expand collapse nested",
+  "Section navigation": "studio contents",
   Composer: "message dictation",
   Tabs: "segmented line",
 };

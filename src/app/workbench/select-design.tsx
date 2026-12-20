@@ -4,12 +4,10 @@ import { workbenchDirection } from "@/lib/design-studio";
 import {
   buttonDefaults,
   composerRole,
-  controlRanges,
   controlSizes,
   defaultSelectSize,
   triggerGapRange,
   destinations,
-  menuRanges,
   modes,
   selectChecks,
   selectPartIds,
@@ -23,27 +21,15 @@ import type { Theme } from "./appearance";
 import { Button } from "./button";
 import {
   ColorChoice,
-  Range,
-  SharedHeight,
-  TextChoice,
+  ControlFields,
+  MetricFields,
+  MenuFields,
 } from "./component-fields";
 import { IconPicker } from "./icon-picker";
 import { destinationIcons, WorkspaceSelect } from "./select";
 import { Tabs } from "./tabs";
 import s from "./workspace.module.css";
 
-const fields = {
-  padding: "Horizontal padding",
-  radius: "Corner radius",
-  icon: "Icon size",
-  gap: "Icon gap",
-};
-const menuFields = {
-  inset: "Menu inset",
-  radius: "Menu radius",
-  offset: "Distance from trigger",
-  duration: "Transition",
-};
 
 export function SelectEditor({ theme }: { theme: Theme }) {
   const { changes, pair, stage } = theme;
@@ -115,10 +101,10 @@ export function SelectEditor({ theme }: { theme: Theme }) {
         </div>
       </div>
       <Properties>
-        <PropertyGroups labels={["Size & type", "Menu", "Icons", "Colors"]} onOpen={next => { if (next === "Menu") setState("Open"); }}>
+        <PropertyGroups labels={["Size & type", "Surface", "Icons", "Colors", "Motion"]} onOpen={next => { if (next === "Surface" || next === "Motion") setState("Open"); }}>
           {panel => <>
-            <div className={s.buttonOptions}>
-              {panel === "Size & type" && (
+            {panel === "Size & type" && (
+              <div className={s.buttonOptions}>
                 <Button
                   size="sm"
                   disabled={JSON.stringify(edits?.sizes?.[size]) === JSON.stringify(initialSize)}
@@ -128,8 +114,8 @@ export function SelectEditor({ theme }: { theme: Theme }) {
                 >
                   Reset size
                 </Button>
-              )}
-            </div>
+              </div>
+            )}
             {panel === "Size & type" && (
               <>
                 <div className={s.setting}>
@@ -141,18 +127,6 @@ export function SelectEditor({ theme }: { theme: Theme }) {
                     change={(variant) => update({ variant })}
                   />
                 </div>
-                <TextChoice
-                  label="Label"
-                  text={recipe.text}
-                  edit={(patch) => resize({ text: { ...recipe.text, ...patch } })}
-                />
-                <SharedHeight theme={theme} size={size} />
-                <Range
-                  name="Trigger icon gap"
-                  value={recipe.triggerGap}
-                  range={triggerGapRange}
-                  edit={(triggerGap) => resize({ triggerGap })}
-                />
               </>
             )}
             {panel === "Icons" && (
@@ -162,31 +136,11 @@ export function SelectEditor({ theme }: { theme: Theme }) {
                 change={(icons) => update({ icons })}
               />
             )}
-            {(panel === "Icons"
-              ? (["icon", "gap"] as const)
-              : panel === "Size & type"
-                ? (["padding", "radius"] as const)
-                : []
-            ).map((key) => (
-              <Range
-                key={key}
-                name={fields[key]}
-                value={recipe[key]}
-                range={controlRanges[key]}
-                edit={(n) => resize({ [key]: n })}
-              />
-            ))}
-            {panel === "Menu" &&
-              (Object.keys(menuRanges) as (keyof typeof menuRanges)[]).map((key) => (
-                <Range
-                  key={key}
-                  name={menuFields[key]}
-                  value={recipe.menu[key]}
-                  range={menuRanges[key]}
-                  unit={key === "duration" ? "ms" : "px"}
-                  edit={(n) => update({ menu: { ...edits?.menu, [key]: n } })}
-                />
-              ))}
+            <ControlFields panel={panel} theme={theme} size={size} recipe={recipe} resize={resize} />
+            {panel === "Icons" && <MetricFields ranges={{ triggerGap: triggerGapRange }} values={recipe}
+              edit={(_, triggerGap) => resize({ triggerGap })} />}
+            <MenuFields panel={panel} values={recipe.menu}
+              edit={(key, value) => update({ menu: { ...edits?.menu, [key]: value } })} />
             {panel === "Colors" &&
               selectPartIds.map((part) =>
                 part === "fill" && recipe.variant !== "soft" ? null : (

@@ -11,7 +11,6 @@ import {
   buttonVariants,
   buttonDefaults,
   controlSizes,
-  controlRanges,
   modes,
   type ButtonEdits,
   type ControlSize,
@@ -22,21 +21,14 @@ import { Button, ButtonRules } from "./button";
 import { Input } from "./input";
 import { Tabs } from "./tabs";
 import {
-  TextChoice,
   ColorChoice,
-  Range,
-  SharedHeight,
+  ControlFields,
+  MetricFields,
 } from "./component-fields";
 import s from "./workspace.module.css";
 
-const dimensions = {
-  padding: "Horizontal padding",
-  gap: "Icon gap",
-  radius: "Corner radius",
-  icon: "Icon size",
-};
 const states = ["Rest", "Hover", "Pressed", "Focus", "Disabled"] as const;
-const panels = ["Size & type", "Colors", "Motion"] as const;
+const panels = ["Size & type", "Icons", "Colors", "Motion"] as const;
 const sides = ["Leading", "Trailing"] as const;
 type Side = (typeof sides)[number];
 type Icons = Record<Side, Glyph | null>;
@@ -138,28 +130,10 @@ export function ButtonEditor({ theme }: { theme: Theme }) {
         </div>
       </div>
       <Properties>
-        <div className={s.sampleContent}>
-          <Input
-            changes={theme.components}
-            aria-label="Sample label"
-            placeholder="Sample label"
-            maxLength={120}
-            value={label}
-            onChange={(e) => setLabel(e.target.value)}
-          />
-          <IconPicker sides={sides} icons={icons} change={setIcons} />
-        </div>
-        <div className={s.buttonOptions}>
-          <Button size="sm" onClick={() => setLabel("Save changes")}>Short label</Button>
-          <Button size="sm" onClick={() => setLabel("Save this version and return to the workspace")}>Long label</Button>
-          <Button size="sm" onClick={() => setLabel("बदल जतन करा")}>Marathi</Button>
-          <Button size="sm" onClick={() => { setIcons({ Leading: "check", Trailing: null }); setLabel(""); }}>Icon only</Button>
-          <Button size="sm" onClick={() => setSize(size === "lg" ? "sm" : "lg")}>Replay resize</Button>
-        </div>
         <PropertyGroups labels={panels}>
           {panel => <>
-            <div className={s.buttonOptions}>
-              {panel === "Size & type" && (
+            {panel === "Size & type" && (
+              <div className={s.buttonOptions}>
                 <Button
                   size="sm"
                   disabled={JSON.stringify(edits?.sizes?.[size]) === JSON.stringify(initialSize)}
@@ -169,29 +143,30 @@ export function ButtonEditor({ theme }: { theme: Theme }) {
                 >
                   Reset size
                 </Button>
-              )}
-            </div>
-            {panel === "Size & type" ? (
-              <>
-                <TextChoice
-                  label="Label"
-                  text={recipe.text}
-                  edit={(patch) => resize({ text: { ...recipe.text, ...patch } })}
+              </div>
+            )}
+            {panel === "Size & type" && <>
+              <div className={s.sampleContent}>
+                <Input
+                  changes={theme.components}
+                  aria-label="Sample label"
+                  placeholder="Sample label"
+                  maxLength={120}
+                  value={label}
+                  onChange={(e) => setLabel(e.target.value)}
                 />
-                <SharedHeight theme={theme} size={size} />
-                {(Object.keys(controlRanges) as (keyof typeof controlRanges)[]).map(
-                  (key) => (
-                    <Range
-                      key={key}
-                      range={controlRanges[key]}
-                      name={dimensions[key]}
-                      value={recipe[key]}
-                      edit={(value) => resize({ [key]: value })}
-                    />
-                  ),
-                )}
-              </>
-            ) : panel === "Colors" ? (
+              </div>
+              <div className={s.buttonOptions}>
+                <Button size="sm" onClick={() => setLabel("Save changes")}>Short label</Button>
+                <Button size="sm" onClick={() => setLabel("Save this version and return to the workspace")}>Long label</Button>
+                <Button size="sm" onClick={() => setLabel("बदल जतन करा")}>Marathi</Button>
+                <Button size="sm" onClick={() => { setIcons({ Leading: "check", Trailing: null }); setLabel(""); }}>Icon only</Button>
+                <Button size="sm" onClick={() => setSize(size === "lg" ? "sm" : "lg")}>Replay resize</Button>
+              </div>
+            </>}
+            {panel === "Icons" && <IconPicker sides={sides} icons={icons} change={setIcons} />}
+            <ControlFields panel={panel} theme={theme} size={size} recipe={recipe} resize={resize} />
+            {panel === "Colors" && (
               <>
                 <ColorChoice
                   component="Button"
@@ -230,23 +205,10 @@ export function ButtonEditor({ theme }: { theme: Theme }) {
                   />
                 ))}
               </>
-            ) : (
-              <>
-                <Range
-                  name="Transition"
-                  unit="ms"
-                  range={[0, 300, 10]}
-                  value={motion.duration}
-                  edit={(duration) => update({ motion: { ...motion, duration } })}
-                />
-                <Range
-                  name="Pressed scale"
-                  unit="%"
-                  range={[94, 100, 1]}
-                  value={motion.press}
-                  edit={(press) => update({ motion: { ...motion, press } })}
-                />
-              </>
+            )}
+            {panel === "Motion" && (
+              <MetricFields ranges={{ duration: [0, 300, 10], press: [94, 100, 1] }} values={motion}
+                edit={(key, value) => update({ motion: { ...motion, [key]: value } })} />
             )}
           </>}
         </PropertyGroups>

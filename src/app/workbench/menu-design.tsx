@@ -2,7 +2,6 @@ import { Properties, PropertyGroups } from "./studio-properties";
 import { useState, type CSSProperties } from "react";
 import {
   controlSizes,
-  controlRanges,
   defaultMenuSize,
   inputGeometry,
   noticeVariables,
@@ -11,7 +10,6 @@ import {
   menuPartIds,
   menuRecipe,
   menuRole,
-  menuRanges,
   modes,
   type MenuEdits,
 } from "@/lib/workbench-foundations";
@@ -20,26 +18,13 @@ import { Button } from "./button";
 import { Tabs } from "./tabs";
 import {
   ColorChoice,
-  Range,
-  SharedHeight,
-  TextChoice,
+  ControlFields,
+  MenuFields,
 } from "./component-fields";
 import { IconPicker, type Glyph } from "./icon-picker";
 import { Menu, menuStates } from "./menu";
 import s from "./workspace.module.css";
 
-const fields = {
-  padding: "Horizontal padding",
-  radius: "Item radius",
-  icon: "Icon size",
-  gap: "Icon gap",
-};
-const surfaceFields = {
-  inset: "Menu inset",
-  radius: "Menu radius",
-  offset: "Distance from trigger",
-  duration: "Transition",
-};
 const labels = ["Make a copy", "Export JSON", "Export CSS"] as const;
 export function MenuEditor({ theme }: { theme: Theme }) {
   const { changes, pair, stage } = theme;
@@ -112,8 +97,8 @@ export function MenuEditor({ theme }: { theme: Theme }) {
           else if (state === "Live") setState("Open");
         }}>
           {panel => <>
-            <div className={s.buttonOptions}>
-              {panel === "Size & type" && (
+            {panel === "Size & type" && (
+              <div className={s.buttonOptions}>
                 <Button
                   size="sm"
                   disabled={!edits?.sizes?.[size]}
@@ -123,17 +108,7 @@ export function MenuEditor({ theme }: { theme: Theme }) {
                 >
                   Reset size
                 </Button>
-              )}
-            </div>
-            {panel === "Size & type" && (
-              <>
-                <TextChoice
-                  label="Label"
-                  text={r.text}
-                  edit={(patch) => resize({ text: { ...r.text, ...patch } })}
-                />
-                <SharedHeight theme={theme} size={size} />
-              </>
+              </div>
             )}
             {panel === "Icons" && (
               <>
@@ -153,35 +128,9 @@ export function MenuEditor({ theme }: { theme: Theme }) {
                 )}
               </>
             )}
-            {(panel === "Icons" && r.icons
-              ? (["icon", "gap"] as const)
-              : panel === "Size & type"
-                ? (["padding", "radius"] as const)
-                : []
-            ).map((key) => (
-              <Range
-                key={key}
-                name={fields[key]}
-                range={controlRanges[key]}
-                value={r[key]}
-                edit={(n) => resize({ [key]: n })}
-              />
-            ))}
-            {(panel === "Surface"
-              ? (["inset", "radius", "offset"] as const)
-              : panel === "Motion"
-                ? (["duration"] as const)
-                : []
-            ).map((key) => (
-              <Range
-                key={key}
-                name={surfaceFields[key]}
-                range={menuRanges[key]}
-                value={r.surface[key]}
-                unit={key === "duration" ? "ms" : "px"}
-                edit={(n) => update({ surface: { ...edits?.surface, [key]: n } })}
-              />
-            ))}
+            <ControlFields panel={panel} theme={theme} size={size} recipe={r} item icons={r.icons} resize={resize} />
+            <MenuFields panel={panel} values={r.surface}
+              edit={(key, value) => update({ surface: { ...edits?.surface, [key]: value } })} />
             {panel === "Colors" &&
               menuPartIds.map((part) =>
                 part === "icon" && !r.icons ? null : (

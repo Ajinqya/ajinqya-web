@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { contextLimit, personalText, staleSelection, textLimit } from "@/lib/personal-context";
 import type { Changes } from "@/lib/workbench-foundations";
 import { Button } from "./button";
+import { ScrollArea } from "./scroll-area";
 import { Input } from "./input";
 import { cloud, type Entry } from "./store";
 import s from "./ask.module.css";
@@ -106,7 +107,7 @@ function Question({ entries, changes, demo }: Props) {
           "Each question starts fresh. Groq receives your question and only the entries listed below, including update times and queue status. Answers aren’t saved."}
       </small>
       {!!selected.length && (
-        <ol className={s.list} aria-label="Selected entries">
+        <ScrollArea className={s.list}><ol aria-label="Selected entries">
           {selected.map((entry, index) => (
             <li key={entry.id}>
               <small>[{index + 1}]</small>
@@ -117,7 +118,7 @@ function Question({ entries, changes, demo }: Props) {
                 onClick={() => select(selected.filter(item => item !== entry))}>Remove</Button>
             </li>
           ))}
-        </ol>
+        </ol></ScrollArea>
       )}
       <div className={s.row}>
         <Button size="sm" variant="outline" aria-expanded={choosing} disabled={busy}
@@ -133,7 +134,7 @@ function Question({ entries, changes, demo }: Props) {
             onChange={event => setSearch(event.target.value)} />
           <small>Up to {contextLimit} entries and 24,000 characters. Drafts, replies and entries with files stay private.</small>
           {matches.length ? (
-            <ul className={s.list} aria-label="Available Personal entries">
+            <ScrollArea className={s.list}><ul aria-label="Available Personal entries">
               {matches.map((entry, index) => (
                 <li key={entry.id}>
                   <span>{entry.body}</span>
@@ -142,7 +143,7 @@ function Question({ entries, changes, demo }: Props) {
                     onClick={() => select([...selected, entry])}>Add</Button>
                 </li>
               ))}
-            </ul>
+            </ul></ScrollArea>
           ) : <small>No other Personal entries match</small>}
         </>
       )}

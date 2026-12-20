@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import type { Editor } from "@tiptap/react";
+import { ScrollArea } from "./scroll-area";
 import styles from "./workspace.module.css";
 
 // The top layer keeps the tools inside the composer's theme but outside its scroll clip.
@@ -42,5 +43,5 @@ export function EditorPopover({ editor, children }: { editor: Editor; children: 
       el.hidePopover();
     };
   }, [editor]);
-  return <div ref={panel} popover="manual" className={styles.editorPopover}>{children}</div>;
+  return <div ref={panel} popover="manual" className={styles.editorPopover}><ScrollArea>{children}</ScrollArea></div>;
 }

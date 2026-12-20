@@ -18,7 +18,7 @@ const foundations = loadSource("../src/lib/color-foundations.ts", { "@/lib/brand
 const appearance = loadSource("../src/lib/appearance.ts", { "./brand": brand, "./color-foundations": foundations });
 
 const colors = loadSource("../src/lib/studio-colors.ts");
-const wb = loadSource("../src/lib/workbench-foundations.ts", { "./studio-colors": colors, "./appearance": appearance, "./brand": brand, "./color-foundations": foundations });
+const wb = loadSource("../src/lib/workbench-foundations.ts", { "./icon-drawings": { iconNames: Object.keys(require("../src/lib/icon-paths.json")) }, "./studio-colors": colors, "./appearance": appearance, "./brand": brand, "./color-foundations": foundations });
 const resolve = (changes, item = appearance.builtins[0]) => wb.resolveFoundation(item, ["#7565ea","#9484ec"],changes);
 const studio = loadSource("../src/lib/design-studio.ts", {
   "./studio-colors": colors,
@@ -273,7 +273,7 @@ test("The Workbench default uses the reviewed Graphite light decisions with advi
   assert.ok(wb.failures({ name: draft.name, value: draft.value }, pair).length > 0);
   assert.ok(studio.resolveDirection({ ...draft, changes: { heights: { md: 32 } } }).blocked);
   const light = studio.variables(draft, pair, "light");
-  assert.deepEqual(wb.steps.map(step => light["--text-" + step]), ["11px","14px","16px","18px","20px","24px","32px","40px"]);
+  assert.deepEqual(wb.steps.map(step => light["--text-" + step]), ["10px","12px","14px","16px","20px","24px","32px","40px"]);
   assert.equal(light["--canvas"], "#ffffff");
   assert.equal(light["--foreground"], palette.ramps.grey["80"]);
   assert.equal(light["--dim"], palette.ramps.grey["60"]);
@@ -584,9 +584,9 @@ test("Studio restores version ancestry and rationale and rejects renamed depende
 });
 
 test("Studio exports both modes and scales display type independently of control labels", () => {
-  for (const base of [14, 17]) for (const ratio of [1.12, 1.27]) {
+  for (const base of [14, 15, 16, 17]) for (const ratio of [1.12, 1.27]) {
     const sizes = studio.generatedScale(base, ratio);
-    assert.equal(sizes.xs, 11);
+    assert.equal(sizes.xs, 10);
     assert.deepEqual(wb.typeIssues({ sizes }), []);
   }
   const linen = historicalPreset(direction, "Linen");
@@ -614,7 +614,7 @@ test("Studio starts with the curated shared scale and only xl linked", () => {
   const draft = studio.rescale(direction, defaults);
   assert.deepEqual(wb.steps.map(wb.typography(draft.changes.typography).size), wb.steps.map(wb.typography().size));
   const changed = studio.rescale(direction, { ...defaults, base: 16 });
-  assert.deepEqual(wb.steps.map(wb.typography(changed.changes.typography).size), [11,14,16,18,21,24,32,40]);
+  assert.deepEqual(wb.steps.map(wb.typography(changed.changes.typography).size), [10,12,14,16,21,24,32,40]);
   for (const mode of ["light", "dark"]) {
     const vars = studio.variables(direction, studio.resolveDirection(direction).pair, mode);
     assert.equal(vars["--text-4xl-color"], "var(--text-normal)");
@@ -631,7 +631,7 @@ test("Studio links sizes without erasing manual or legacy exceptions", () => {
   const a = studio.rescale(input, { ...settings, base: 17, fixed: ["xl"] });
   assert.equal(a.changes.typography.sizes.xl, 24);
   assert.equal(a.changes.typography.sizes.md, 17);
-  assert.equal(a.changes.typography.sizes.xs, 11);
+  assert.equal(a.changes.typography.sizes.xs, 10);
   const b = studio.rescale(a, { ...a.scale, ratio: 1.2, fixed: [] });
   assert.equal(b.changes.typography.sizes.xl, 22);
   assert.ok(b.changes.typography.sizes["4xl"] < a.changes.typography.sizes["4xl"]);
@@ -975,7 +975,8 @@ test("Input saves geometry by size and drops invalid edits without losing other 
   assert.equal(r.duration,0);
   assert.equal(wb.inputRecipe(read({}),"sm").radius,0);
   assert.ok(wb.usages("text-strong",read({})).includes("Input / Value"));
-  for (const patch of [{variant:"ghost"},{size:"xl"},{duration:-1},{roles:{value:"border-subtle"}},
+  for (const patch of [{activeShadow:{spread:-1}}, {activeShadow:{opacity:101}}, {activeShadow:{blur:25}},
+    {variant:"ghost"},{size:"xl"},{duration:-1},{roles:{value:"border-subtle"}},
     {sizes:{md:{...md,radius:42}}},{sizes:{md:null}}])
     assert.deepEqual(read(patch),other);
   const large = read({sizes:{sm:{...md,icon:24}}});
@@ -1184,7 +1185,7 @@ test("applied Workbench settings seed new libraries without duplicating saved Br
   brown.value.tint = 30;
   assert.deepEqual(appearance.themeLibrary(JSON.stringify(library),null,null),library);
   assert.equal(wb.defaultCurve,25);
-  assert.deepEqual(wb.steps.map(wb.typography().size), [11,14,16,18,20,24,32,40]);
+  assert.deepEqual(wb.steps.map(wb.typography().size), [10,12,14,16,20,24,32,40]);
   assert.deepEqual(wb.leading, { tight: 1.15, normal: 1.4, relaxed: 1.5 });
   assert.deepEqual(wb.weights, { regular:300, medium:400, strong:470 });
   assert.deepEqual(wb.sidebarText.rows, {size:"xs",weight:"regular",line:"tight"});
@@ -1221,9 +1222,9 @@ test("Workbench text sizes carry default leading with independent weight and lin
   assert.match(wb.textFont({ ...loaded.sidebarText.rows, line: "tight" }), /var\(--leading-tight\)/);
 });
 
-test("Workbench defaults xs to 11px but allows smaller positive overrides", () => {
-  assert.equal(wb.typeVariables({})["--text-xs"], "11px");
-  for (const xs of [1, 9, 10.5, 11, 11.5, 13]) {
+test("Workbench defaults xs to 10px but allows smaller positive overrides", () => {
+  assert.equal(wb.typeVariables({})["--text-xs"], "10px");
+  for (const xs of [1, 9, 10.5, 11, 11.5]) {
     const edits = { typography: { sizes: { xs } } };
     assert.deepEqual(wb.readChanges(JSON.stringify(edits)), edits);
   }
@@ -1236,7 +1237,7 @@ test("Older sparse edits that collide with new defaults survive applied settings
   const changes = { family: "Aspekta", typography: { sizes: { xl: 25 }, leading: { normal: 1.52 } } };
   const loaded = wb.readChanges(JSON.stringify(changes));
   assert.equal(loaded.family, "Aspekta");
-  assert.deepEqual(wb.steps.map(wb.typography(loaded.typography).size), [11,14,16,17,25,28,36,48]);
+  assert.deepEqual(wb.steps.map(wb.typography(loaded.typography).size), [10,12,14,17,25,28,36,48]);
   assert.deepEqual(wb.typography(loaded.typography).leading, { tight: 1.15, normal: 1.52, relaxed: 1.55 });
   const v = { schema: 1, id: "saved", created: "2026-12-18", rationale: "", direction: { ...direction, changes } };
   assert.deepEqual(studio.revisions(JSON.stringify([v]))[0].direction.changes, loaded);
@@ -2085,7 +2086,7 @@ test("control fit checks use the exact line height exported for automatic labels
   const md = wb.buttonDefaults.md;
   const auto = { ...md, text: { ...md.text, line: "auto" } };
   const draft = { ...base, styles: { sm: { leading: 2 } },
-    changes: { ...base.changes, button: { sizes: { md: auto } } } };
+    changes: { ...base.changes, typography: { sizes: { sm: 14, md: 16, lg: 18 } }, button: { sizes: { md: auto } } } };
   const result = studio.resolveDirection(draft);
   const vars = studio.variables(draft, result.pair, "light");
   assert.equal(vars["--text-sm-leading"], "2");
@@ -2285,5 +2286,183 @@ test("Search, Tooltip and Menu share the Kbd primitive", () => {
     }
     visit(tree);
     assert.ok(hints.includes(value), file);
+  }
+});
+
+test("Accordion and section navigation save, export and copy only their own settings", () => {
+  const base = studio.workbenchDirection;
+  const accordion = {
+    section: { horizontal: 10, vertical: 0, text: { size: "md", weight: "strong", line: "tight" } },
+    category: { left: 3, text: { size: "sm", weight: "regular", line: "auto" } },
+  };
+  const sectionNavigation = { width: 260, inset: 0 };
+  const navigationItem = { vertical: 3, guide: false };
+  const resizeHandle = { target: 20, step: 2, appearance: "Line", hover: "text-subtle" };
+  const draft = { ...base, changes: { ...base.changes, accordion, sectionNavigation, navigationItem, resizeHandle } };
+  const version = { schema: 1, id: "navigation", created: "", rationale: "", direction: draft };
+  assert.deepEqual(studio.revisions(JSON.stringify([version]))[0].direction.changes, draft.changes);
+  const css = studio.cssExport(draft);
+  for (const line of ["--accordion-section-horizontal: 10px;", "--accordion-category-left: 3px;", "--accordion-category-right: 0px;",
+    "--accordion-section-vertical: 0px;", "--resize-appearance: Line;", "--resize-hover: var(--text-subtle);", "--section-nav-width: 260px;", "--section-nav-inset: 0px;"])
+    assert.equal(css.split(line).length, 3, line);
+  assert.deepEqual(copyPayload(draft, "Accordion", true).changes, {
+    accordion: { section: accordion.section, category: { left: 3, text: { weight: "regular" } } },
+  });
+  assert.deepEqual(copyPayload(draft, "Navigation item", true).changes, { navigationItem });
+  assert.deepEqual(copyPayload(draft, "Resize handle", true).changes, { resizeHandle });
+  assert.deepEqual(copyPayload(draft, "Section navigation", true).changes, { sectionNavigation });
+  assert.equal(copyPayload(draft, "Sidebar", true), undefined);
+  assert.equal(copyPayload(draft, "Accordion", false).decisions.accordion.category.vertical, 4);
+});
+
+test("Select copies only the edited field when the editor fills in its inherited trigger gap", () => {
+  const base = studio.workbenchDirection;
+  const md = base.changes.select.sizes.md;
+  const size = { ...md, triggerGap: md.gap, padding: 18 };
+  const draft = { ...base, changes: { ...base.changes, select: { sizes: { md: size } } } };
+  assert.deepEqual(copyPayload(draft, "Select", true).changes, { select: { sizes: { md: { padding: 18 } } } });
+  size.triggerGap = 0;
+  assert.deepEqual(copyPayload(draft, "Select", true).changes,
+    { select: { sizes: { md: { padding: 18, triggerGap: 0 } } } });
+});
+
+test("Navigation validates both levels independently of the workspace recipe", () => {
+  const read = changes => wb.readChanges(JSON.stringify(changes));
+  const other = { sidebarLayout: { width: 240 } };
+  for (const [ranges, wrap] of [
+    [wb.itemRanges, patch => ({ navigationItem: patch })],
+    [wb.resizeRanges, patch => ({ resizeHandle: patch })],
+    [wb.scrollRanges, patch => ({ scrollArea: patch })],
+    [wb.sectionRanges, patch => ({ sectionNavigation: patch })],
+    ...["section", "category"].map(level => [wb.accordionRanges[level], patch => ({ accordion: { [level]: patch } })]),
+  ]) {
+    for (const [key, [min, max, step]] of Object.entries(ranges)) {
+      for (let n = min; n <= max; n += step) {
+        const changes = wrap({ [key]: n });
+        assert.deepEqual(read(changes), changes);
+      }
+      for (const n of [min - 1, max + 1, null, "12", 1.5])
+        assert.deepEqual(read({ ...other, ...wrap({ [key]: n }) }), other);
+    }
+    for (const patch of [null, [], { text: {} }, { unknown: 1 }])
+      assert.deepEqual(read({ ...other, ...wrap(patch) }), other);
+  }
+  assert.deepEqual(read({ accordion: { third: {} } }), {});
+  assert.deepEqual(read({ sectionNavigation: { guide: "false" } }), {});
+  const defaults = wb.navigationRecipes({});
+  assert.equal(defaults.accordion.section.text.size, "sm");
+  assert.equal(defaults.accordion.category.text.size, "sm");
+  assert.equal(defaults.accordion.category.text.weight, "medium");
+  assert.equal(defaults.navigationItem.text.size, "sm");
+  assert.equal(defaults.sectionNavigation.width, 300);
+  assert.equal(defaults.resizeHandle.thickness, 1);
+  for (const appearance of wb.resizeStyles) {
+    const patch = { resizeHandle: { appearance } };
+    assert.deepEqual(read(patch), patch);
+  }
+  for (const key of ["rest", "hover", "dragging"]) {
+    for (const role of wb.resizeColors) {
+      const patch = { resizeHandle: { [key]: role } };
+      assert.deepEqual(read(patch), patch);
+    }
+    assert.deepEqual(read({ resizeHandle: { [key]: "#eee" } }), {});
+  }
+  assert.deepEqual(read({ resizeHandle: { appearance: "unknown" } }), {});
+  assert.equal(defaults.accordion.section.vertical, 4);
+  assert.equal(defaults.accordion.category.indent, 24);
+  assert.equal(defaults.accordion.category.left, 0);
+  assert.equal(defaults.resizeHandle.appearance, "Gradient");
+  assert.equal(defaults.resizeHandle.rest, "border-neutral-subtle");
+  assert.equal(defaults.resizeHandle.hover, "border-accent-normal");
+  assert.equal(defaults.resizeHandle.dragging, "border-accent-strong");
+  assert.deepEqual(read({ resizeHandle: defaults.resizeHandle }), { resizeHandle: defaults.resizeHandle });
+  assert.equal(defaults.accordion.category.guide, true);
+});
+
+test("Old Accordion midpoints and compact scales survive Studio restore", () => {
+  for (const sm of [11.5, 12, 13]) {
+    const changes = { typography: { sizes: { sm } }, accordion: {
+      section: { text: { size: "xs-sm", weight: "medium", line: "auto" } },
+      category: { text: { size: "xs-sm", weight: "regular", line: "tight" }, indent: 9, horizontal: 6 },
+    } };
+    const saved = { schema: 1, id: "old", created: "", rationale: "", direction: { ...direction, changes } };
+    const restored = studio.revisions(JSON.stringify([saved]))[0].direction;
+    assert.deepEqual(restored.changes, wb.readChanges(JSON.stringify(changes)));
+    assert.equal(wb.typography(restored.changes.typography).size("xs"), 10);
+    assert.equal(restored.changes.accordion.category.indent, 9);
+    assert.equal(restored.changes.accordion.category.left, 6);
+    assert.equal(restored.changes.accordion.category.right, 6);
+    assert.ok(!("horizontal" in restored.changes.accordion.category));
+    for (const level of ["section", "category"]) assert.equal(restored.changes.accordion[level].text.size, "xs");
+    assert.doesNotMatch(studio.cssExport(restored), /xs-sm/);
+  }
+});
+
+test("Saved section rows migrate without overwriting independent navigation settings", () => {
+  const changes = {
+    sectionNavigation: { width: 255, indent: 4, horizontal: 0, vertical: 2, guide: false },
+    navigationItem: { indent: 7 },
+  };
+  const expected = {
+    sectionNavigation: { width: 255 }, navigationItem: { indent: 7, horizontal: 0, vertical: 2 },
+    accordion: { category: { guide: false } },
+  };
+  const saved = { schema: 1, id: "rows", created: "", rationale: "", direction: { ...direction, changes } };
+  const versions = studio.revisions(JSON.stringify([saved]));
+  assert.deepEqual(versions[0].direction.changes, expected);
+  assert.deepEqual(studio.revisions(JSON.stringify(versions)), versions);
+  assert.deepEqual(wb.readChanges(JSON.stringify(changes)), expected);
+});
+
+test("Accordion choices survive exports and unknown settings cannot enter the recipe", () => {
+  for (const level of wb.accordionLevels) {
+    const wrap = patch => ({ accordion: { [level]: patch } });
+    const patch = { glyph: "plus", placement: "Start", duration: 340, blur: 5,
+      easing: "Linear", expanded: false, exclusive: true };
+    const draft = { ...studio.workbenchDirection, changes: wrap(patch) };
+    assert.deepEqual(wb.readChanges(JSON.stringify(draft.changes)), draft.changes);
+    assert.deepEqual(copyPayload(draft, "Accordion", true).changes, draft.changes);
+    const vars = wb.navigationVariables(draft.changes);
+    assert.equal(vars["--accordion-" + level + "-duration"], "340ms");
+    assert.equal(vars["--accordion-" + level + "-blur"], "5px");
+    assert.equal(vars["--accordion-" + level + "-easing"], "linear");
+    for (const bad of [{ glyph: "unknown-drawing" }, { placement: "Top" }, { expanded: 1 },
+      { exclusive: "true" }, { easing: "unknown" }])
+      assert.deepEqual(wb.readChanges(JSON.stringify(wrap(bad))), {});
+  }
+});
+
+test("Compact type defaults preserve prior scale overrides that would collide", () => {
+  for (const sizes of [{ xs: 13 }, { sm: 15 }, { md: 17 }]) {
+    const prior = wb.readChanges(JSON.stringify({ typography: { sizes } }));
+    assert.deepEqual(prior.typography.sizes, { xs: 12, sm: 14, md: 16, lg: 18, ...sizes });
+  }
+});
+
+test("Scroll area and active input borders round-trip independently in both themes", () => {
+  const base = studio.workbenchDirection;
+  const scrollArea = { thickness: 6, inset: 0, opacity: 50, color: "icon-accent-normal",
+    hover: "border-accent-strong", topFade: 0, bottomFade: 36, fadeStrength: 75 };
+  assert.equal(wb.inputRecipe(base.changes).activeShadow.opacity, 20);
+  assert.equal(wb.inputRole("active", base.changes), "border-brand-strong");
+  assert.equal(wb.inputRole("icon", base.changes), "icon-neutral-subtle");
+  const input = { roles: { active: "border-accent-normal" }, activeShadow: { spread: 4, blur: 6, opacity: 30 } };
+  const draft = { ...base, changes: { ...base.changes, scrollArea, input: { ...base.changes.input, ...input, roles: { ...base.changes.input.roles, ...input.roles } } } };
+  const saved = { schema: 1, id: "scroll", created: "", rationale: "", direction: draft };
+  assert.deepEqual(studio.revisions(JSON.stringify([saved]))[0].direction.changes, draft.changes);
+  assert.deepEqual(copyPayload(draft, "Scroll area", true).changes, { scrollArea });
+  assert.deepEqual(copyPayload(draft, "Input", true).changes, { input });
+  const css = studio.cssExport(draft);
+  for (const line of ["--scroll-thickness: 6px;", "--scroll-inset: 0px;", "--scroll-top: 0px;",
+    "--scroll-bottom: 36px;", "--scroll-fade: 75%;", "--scroll-opacity: 50%;",
+    "--scroll-color: var(--icon-accent-normal);", "--input-active: var(--border-accent-normal);",
+    "--input-active-shadow: 0 0 6px 4px color-mix(in srgb, var(--input-active) 30%, transparent);"])
+    assert.equal(css.split(line).length, 3, line);
+  for (const key of ["color", "hover"]) {
+    assert.deepEqual(wb.readChanges(JSON.stringify({ scrollArea: { [key]: "#fff" } })), {});
+    for (const role of wb.scrollColors) {
+      const patch = { scrollArea: { [key]: role } };
+      assert.deepEqual(wb.readChanges(JSON.stringify(patch)), patch);
+    }
   }
 });

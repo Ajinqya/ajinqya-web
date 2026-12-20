@@ -10,6 +10,7 @@ import {
 } from "@/lib/icon-transforms";
 import type { Theme } from "./appearance";
 import s from "./icon-editor.module.css";
+import { ScrollArea } from "./scroll-area";
 
 const labels: Partial<Record<DrawingName, string[]>> = {
   "arrow-down-tray": ["Shaft", "Arrowhead", "Tray"],
@@ -308,7 +309,7 @@ export function IconEditor({ name, size, theme, mode, note, close }: Props) {
           <Comparison name={name} size={size} path={after} theme={theme} />
         </div>
 
-        <div className={s.tools}>
+        <ScrollArea><div className={s.tools}>
           <div>
             <div className={s.row}>
               <strong>Paths</strong>
@@ -383,14 +384,14 @@ export function IconEditor({ name, size, theme, mode, note, close }: Props) {
                   }}>{px}px</button>)}
             </div>
             {frame.from !== size && <p>Scaled from {frame.from}px. The original {frame.from}px drawing stays unchanged.</p>}
-            {note && <p className={s.note}>Note: {note}</p>}
+            {note && <ScrollArea className={s.note}><p>Note: {note}</p></ScrollArea>}
             <label className={s.reason}>Why this change?
               <textarea rows={2} maxLength={500} value={reason} onChange={e => explain(e.target.value)}
                 placeholder="What should carry over to similar icons?" />
             </label>
             <p>Applying saves the paths and your reason in the local project.</p>
           </div>
-        </div>
+        </div></ScrollArea>
       </div>
 
       <footer className={s.footer}>

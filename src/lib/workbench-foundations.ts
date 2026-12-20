@@ -1,3 +1,4 @@
+import { iconNames, type DrawingName } from "./icon-drawings";
 import Color from "colorjs.io";
 import {
   defaultColors, interactionValues, resolveColors, semanticColors, staticColors, type SemanticColor,
@@ -18,10 +19,10 @@ export const families = {
 export const weights = { regular: 300, medium: 400, strong: 470 };
 export const leading = { tight: 1.15, normal: 1.4, relaxed: 1.5 };
 export const scale = {
-  xs: [11, "relaxed", "Last updated"],
-  sm: [14, "relaxed", "Captures"],
-  md: [16, "relaxed", "Review the latest changes"],
-  lg: [18, "normal", "What makes an interface feel expensive?"],
+  xs: [10, "relaxed", "Last updated"],
+  sm: [12, "relaxed", "Captures"],
+  md: [14, "relaxed", "Review the latest changes"],
+  lg: [16, "normal", "What makes an interface feel expensive?"],
   xl: [20, "normal", "Design principles"],
   "2xl": [24, "tight", "Appearance"],
   "3xl": [32, "tight", "Today"],
@@ -229,6 +230,11 @@ export type Changes = {
   select?: SelectEdits;
   input?: InputEdits;
   toast?: Partial<typeof toastDefaults>;
+  accordion?: { [L in AccordionLevel]?: Partial<AccordionSettings<L>> };
+  sectionNavigation?: Partial<typeof sectionDefaults>;
+  navigationItem?: Partial<typeof itemDefaults>;
+  resizeHandle?: Partial<typeof resizeDefaults>;
+  scrollArea?: Partial<typeof scrollDefaults>;
   kbd?: Partial<typeof kbdDefaults> & Partial<Record<keyof typeof kbdColors, Role>>;
   tooltip?: TooltipEdits;
   slider?: SliderEdits;
@@ -593,13 +599,19 @@ export const inputVariants = ["outline", "soft"] as const;
 export const inputParts = {
   fill: ["Soft fill", composer.background[1]],
   border: selectParts.border,
+  active: ["Active border", eligible("text-subtle", ...borders, ...icons)],
   value: ["Value", eligible("text-strong", ...text)],
   placeholder: composer.placeholder,
   icon: ["Icons", icons],
 } as const;
 type InputPart = keyof typeof inputParts;
 export const inputPartIds = Object.keys(inputParts) as InputPart[];
+export const inputShadowRanges = {
+  spread: [0, 12, 1], blur: [0, 24, 1], opacity: [0, 100, 1],
+} as const;
+export const inputShadowDefaults = { spread: 2, blur: 0, opacity: 20 };
 export type InputEdits = {
+  activeShadow?: Partial<typeof inputShadowDefaults>;
   size?: ControlSize;
   sizes?: ButtonEdits["sizes"];
   variant?: (typeof inputVariants)[number];
@@ -626,7 +638,12 @@ export function inputRecipe(
     height: controlHeight(c, size),
     variant: c.input?.variant ?? "outline",
     duration: c.input?.duration ?? 150,
+    activeShadow: { ...inputShadowDefaults, ...c.input?.activeShadow },
   };
+}
+export function inputShadow(c: Changes) {
+  const { spread, blur, opacity } = inputRecipe(c).activeShadow;
+  return "0 0 " + blur + "px " + spread + "px color-mix(in srgb, var(--input-active) " + opacity + "%, transparent)";
 }
 export function inputRole(part: InputPart, c: Changes): Role {
   return c.input?.roles?.[part] ?? inputParts[part][1][0];
@@ -643,6 +660,128 @@ export const toastDefaults = {
   icon: 18, shadow: 12, duration: 150, success: 3000, error: 8000,
   text: { size: "sm", weight: "regular", line: "auto" } as ComponentText,
 };
+export const accordionLevels = ["section", "category"] as const;
+export type AccordionLevel = (typeof accordionLevels)[number];
+export const accordionEasings = {
+  Sidebar: "cubic-bezier(0.2, 0.7, 0.2, 1)", "Ease out": "ease-out", "Ease in out": "ease-in-out", Linear: "linear",
+};
+const sharedAccordionRanges = {
+  vertical: [0, 20, 1], indent: [0, 24, 1], gap: [0, 24, 1], icon: [10, 24, 1], duration: [0, 600, 10], blur: [0, 8, 1],
+} as const;
+export const accordionRanges = {
+  section: { horizontal: [0, 24, 1], ...sharedAccordionRanges },
+  category: { left: [0, 24, 1], right: [0, 24, 1], ...sharedAccordionRanges },
+} as const;
+type AccordionSettings<L extends AccordionLevel> = Record<keyof typeof accordionRanges[L], number> & {
+  text: ComponentText;
+  glyph: DrawingName | null;
+  placement: "Start" | "End";
+  easing: keyof typeof accordionEasings;
+  expanded: boolean;
+  exclusive: boolean;
+  guide: boolean;
+};
+const sharedAccordion = {
+  vertical: 4, gap: 8, icon: 14, duration: 250, blur: 3, easing: "Sidebar",
+  glyph: "chevron-right", placement: "End", expanded: true, exclusive: false,
+} as const;
+const accordionDefaults: { [L in AccordionLevel]: AccordionSettings<L> } = {
+  section: { ...sharedAccordion, text: { size: "sm", weight: "medium", line: "auto" },
+    horizontal: 0, indent: 0, guide: false },
+  category: { ...sharedAccordion, text: { size: "sm", weight: "medium", line: "auto" },
+    left: 0, right: 0, indent: 24, guide: true },
+};
+export const sectionRanges = {
+  width: [192, 360, 1], inset: [0, 32, 1], mobileInset: [0, 24, 1],
+} as const;
+export const sectionDefaults = { width: 300, inset: 18, mobileInset: 12 };
+export const itemRanges = {
+  indent: [0, 32, 1], horizontal: [0, 24, 1], vertical: [0, 16, 1], indicator: [1, 4, 1],
+} as const;
+export const itemDefaults = {
+  indent: 8, horizontal: 12, vertical: 6, indicator: 1, guide: true,
+  text: { size: "sm", weight: "regular", line: "auto" } as ComponentText,
+};
+export const scrollRanges = {
+  thickness: [1, 10, 1], inset: [0, 16, 1], opacity: [10, 100, 1],
+  topFade: [0, 80, 1], bottomFade: [0, 80, 1], fadeStrength: [0, 100, 1],
+} as const;
+export const scrollColors = eligible("text-normal", "text-subtle", ...borders, ...icons, ...backgrounds);
+export const scrollDefaults = {
+  thickness: 2, inset: 3, opacity: 30, color: "text-normal" as Role, hover: "text-subtle" as Role,
+  topFade: 32, bottomFade: 32, fadeStrength: 100,
+};
+
+export function scrollVariables(r: typeof scrollDefaults) {
+  return {
+    "--scroll-thickness": r.thickness + "px",
+    "--scroll-inset": r.inset + "px",
+    "--scroll-opacity": r.opacity + "%",
+    "--scroll-color": "var(--" + r.color + ")",
+    "--scroll-hover": "var(--" + r.hover + ")",
+    "--scroll-top": r.topFade + "px",
+    "--scroll-bottom": r.bottomFade + "px",
+    "--scroll-fade": r.fadeStrength + "%",
+  };
+}
+
+export const resizeStyles = ["Line", "Grip", "Dots", "Gradient"] as const;
+export const resizeColors = eligible("border-subtle", "border-normal", "text-subtle", "ring-focus",
+  "bg-brand-strong", ...borders, ...icons, ...backgrounds);
+export const resizeRanges = {
+  thickness: [1, 4, 1], target: [10, 32, 1], step: [1, 24, 1],
+} as const;
+export const resizeDefaults = {
+  appearance: "Gradient" as (typeof resizeStyles)[number],
+  rest: "border-neutral-subtle" as Role,
+  hover: "border-accent-normal" as Role,
+  dragging: "border-accent-strong" as Role,
+  thickness: 1, target: 16, step: 8,
+};
+
+export function resizeVariables(r: typeof resizeDefaults) {
+  return {
+    "--resize-appearance": r.appearance,
+    "--resize-rest": "var(--" + r.rest + ")",
+    "--resize-hover": "var(--" + r.hover + ")",
+    "--resize-dragging": "var(--" + r.dragging + ")",
+    "--resize-thickness": r.thickness + "px",
+    "--resize-target": r.target + "px",
+    "--resize-step": String(r.step),
+  };
+}
+
+export function navigationRecipes(c: Changes) {
+  return {
+    accordion: {
+      section: { ...accordionDefaults.section, ...c.accordion?.section },
+      category: { ...accordionDefaults.category, ...c.accordion?.category },
+    },
+    sectionNavigation: { ...sectionDefaults, ...c.sectionNavigation },
+    navigationItem: { ...itemDefaults, ...c.navigationItem },
+    resizeHandle: { ...resizeDefaults, ...c.resizeHandle },
+    scrollArea: { ...scrollDefaults, ...c.scrollArea },
+  };
+}
+
+export function navigationVariables(c: Changes) {
+  const { accordion, sectionNavigation, navigationItem, resizeHandle, scrollArea } = navigationRecipes(c);
+  const vars: Record<string, string> = {};
+  for (const [prefix, recipe] of Object.entries({
+    "accordion-section": accordion.section, "accordion-category": accordion.category,
+    "section-nav": sectionNavigation, "nav-item": navigationItem,
+  })) {
+    for (const [key, value] of Object.entries(recipe)) {
+      const name = "--" + prefix + "-" + key;
+      if (typeof value === "number") vars[name] = value + (key === "duration" ? "ms" : "px");
+      if (key === "guide") vars[name] = value ? "var(--line)" : "transparent";
+    }
+    if ("text" in recipe) vars["--" + prefix + "-font"] = textFont(recipe.text);
+    if ("easing" in recipe) vars["--" + prefix + "-easing"] = accordionEasings[recipe.easing];
+  }
+  return { ...vars, ...resizeVariables(resizeHandle), ...scrollVariables(scrollArea) };
+}
+
 export const kbdRanges = {
   height: [14, 32, 1], padding: [0, 12, 1], radius: [0, 16, 1], border: [0, 3, 1],
 } as const;
@@ -750,6 +889,11 @@ export const componentTabs = [
   "Slider",
   "Menu",
   "Sidebar",
+  "Accordion",
+  "Section navigation",
+  "Navigation item",
+  "Resize handle",
+  "Scroll area",
   "Composer",
 ] as const;
 export const lineTabDefaults = {
@@ -952,6 +1096,9 @@ const sourceIds = Object.keys(sources) as Source[];
 
 export const defaultCurve = 25;
 
+const defaultWall = resolveColors(defaultColors);
+const defaultSemantic: Record<string, string> = { ...defaultWall.values, ...interactionValues(defaultWall.interactions) };
+
 export function resolveFoundation(
   item: SavedTheme,
   brands: string[],
@@ -996,7 +1143,9 @@ export function resolveFoundation(
     "--static-white": staticColors["static-white"],
     "--static-black": staticColors["static-black"],
   };
-  for (const mapping of [changes.sidebar, changes.composer, changes.button?.roles,
+  const { rest, hover, dragging } = { ...resizeDefaults, ...changes.resizeHandle };
+  for (const mapping of [{ rest, hover, dragging },
+    { color: changes.scrollArea?.color, hover: changes.scrollArea?.hover }, changes.sidebar, changes.composer, changes.button?.roles,
     changes.tabs?.roles, changes.lineTabs?.roles, changes.select?.roles, changes.menu?.roles,
     changes.input?.roles, changes.slider?.roles,
     { fill: changes.kbd?.fill, border: changes.kbd?.borderColor, text: changes.kbd?.textColor }]) {
@@ -1004,12 +1153,7 @@ export function resolveFoundation(
       if (!role || Object.hasOwn(bindings, role) || role === "overlay-selected") continue;
       const key = "--" + role;
       if (Object.hasOwn(extra, key)) continue;
-      if (!semantic) {
-        // A standalone component or older direction may not supply a Studio wall.
-        const fallback = resolveColors(defaultColors);
-        semantic = { ...fallback.values, ...interactionValues(fallback.interactions) };
-      }
-      extra[key] = semantic[key];
+      extra[key] = (semantic ?? defaultSemantic)[key];
     }
   }
   function resolve(index: number) {
@@ -1018,6 +1162,13 @@ export function resolveFoundation(
       colors[`--${role}`] =
         (index === 0 ? lightRoles?.[role] : undefined) ??
         palette[(changes.roles?.[role] ?? bindings[role])[index]];
+    // The editable color wall is light-only. Keep the dark divider on its own
+    // neutral border and the default accent until dark accent ramps are available.
+    if (index === 1) {
+      colors["--border-neutral-subtle"] = colors["--border-subtle"];
+      colors["--border-accent-normal"] = defaultSemantic["--border-accent-normal"];
+      colors["--border-accent-strong"] = defaultSemantic["--border-accent-strong"];
+    }
     for (const slot of slotIds) {
       const role = roleFor(slot, changes);
       colors[slot] = colors[`--${role}`];
@@ -1393,11 +1544,8 @@ export function inputChecks(colors: ResolvedColors, c: Changes) {
       ? colors[`--${inputRole("fill", c)}`]
       : colors["--canvas"];
   const checks = [];
-  for (const state of ["rest", "hover", "pressed"] as const) {
-    const bg =
-      state === "rest"
-        ? base
-        : compositeColor(colors[`--overlay-${state}`], base);
+  for (const state of ["rest", "hover", "active"] as const) {
+    const bg = state === "hover" ? compositeColor(colors["--overlay-hover"], base) : base;
     for (const part of ["value", "placeholder", "icon"] as const) {
       const role = inputRole(part, c);
       checks.push({
@@ -1632,6 +1780,7 @@ function migrateFoundations(c: Changes) {
   const t = c.typography;
   if (t && typeIssues(t).length) {
     t.sizes = {
+      xs: 11,
       sm: 14,
       md: 15,
       lg: 16,
@@ -1883,6 +2032,7 @@ function validInput(edits: InputEdits) {
     !validControlSizes(edits.sizes) ||
     (edits.size !== undefined && !controlSizes.includes(edits.size)) ||
     (edits.variant !== undefined && !inputVariants.includes(edits.variant)) ||
+    (edits.activeShadow !== undefined && !validSettings(edits.activeShadow, inputShadowRanges, () => false)) ||
     (edits.duration !== undefined &&
       !inRange(edits.duration, tabRanges.duration))
   )
@@ -1977,9 +2127,42 @@ function validButton(edits: ButtonEdits) {
 
 // A previously valid sparse edit can now cross a neighbouring default.
 // Keep the former values only for the affected scale, then validate normally.
-export function preserveTypeOverrides(c: Changes) {
+export function preserveOverrides(c: Changes) {
+  // Split the original navigation recipe without losing saved row overrides.
+  const nav = c.sectionNavigation;
+  if (nav && typeof nav === "object" && !Array.isArray(nav)) {
+    for (const key of ["text", "indent", "horizontal", "vertical"] as const) {
+      if (!Object.hasOwn(nav, key)) continue;
+      c.navigationItem ??= {};
+      if (!Object.hasOwn(c.navigationItem, key)) Object.assign(c.navigationItem, { [key]: Reflect.get(nav, key) });
+      Reflect.deleteProperty(nav, key);
+    }
+    if ("guide" in nav && typeof nav.guide === "boolean") {
+      c.accordion ??= {};
+      c.accordion.category ??= {};
+      c.accordion.category.guide ??= nav.guide;
+      delete nav.guide;
+    }
+    if (!Object.keys(nav).length) delete c.sectionNavigation;
+  }
+  // Early Accordion drafts stored a midpoint that has since become text-xs.
+  for (const level of accordionLevels) {
+    const text = c.accordion?.[level]?.text;
+    if (text && String(text.size) === "xs-sm") text.size = "xs";
+  }
+  const category = c.accordion?.category;
+  if (category && typeof category === "object" && "horizontal" in category && typeof category.horizontal === "number") {
+    category.left ??= category.horizontal;
+    category.right ??= category.horizontal;
+    delete category.horizontal;
+  }
   const t = c.typography;
   if (!t) return;
+  if (t.sizes && typeIssues({ sizes: t.sizes }).length) {
+    const prior = { xs: 12, sm: 14, md: 16, lg: 18, ...t.sizes };
+    if (prior.sm <= prior.xs && t.sizes.xs === undefined) prior.xs = 11;
+    if (!typeIssues({ sizes: prior }).length) t.sizes = prior;
+  }
   if (t.sizes && typeIssues({ sizes: t.sizes }).length)
     t.sizes = { lg: 17, xl: 22, "2xl": 28, "3xl": 36, "4xl": 48, ...t.sizes };
   if (t.leading && typeIssues({ leading: t.leading }).length)
@@ -1998,7 +2181,7 @@ export function readChanges(raw: string | null, legacy = false): Changes {
     )
       return {};
     if (legacy) migrateFoundations(c);
-    else preserveTypeOverrides(c);
+    else preserveOverrides(c);
     // Retire the state role before validation without overriding the strong ramp.
     const retired: string = "bg-neutral-selected";
     if (c.roles) Reflect.deleteProperty(c.roles, retired);
@@ -2056,6 +2239,27 @@ export function readChanges(raw: string | null, legacy = false): Changes {
           ? kbdColors[field].includes(value as Role)
           : field === "text" && validComponentText(edits.text!))) delete c[key];
     }
+    if (c.accordion !== undefined && !validSettings(c.accordion, {}, (level, settings) =>
+      accordionLevels.includes(level as AccordionLevel) && validSettings(settings as object, accordionRanges[level as AccordionLevel],
+        (key, value) => {
+          if (key === "glyph") return value === null || iconNames.includes(value as DrawingName);
+          if (key === "placement") return value === "Start" || value === "End";
+          if (key === "easing") return typeof value === "string" && Object.hasOwn(accordionEasings, value);
+          if (["expanded", "exclusive", "guide"].includes(key)) return typeof value === "boolean";
+          return key === "text" && validComponentText(value as ComponentText);
+        }))) delete c.accordion;
+    if (c.sectionNavigation !== undefined && !validSettings(c.sectionNavigation, sectionRanges, () => false))
+      delete c.sectionNavigation;
+    if (c.scrollArea !== undefined && !validSettings(c.scrollArea, scrollRanges,
+      (key, value) => (key === "color" || key === "hover") && scrollColors.includes(value as Role)))
+      delete c.scrollArea;
+    if (c.resizeHandle !== undefined && !validSettings(c.resizeHandle, resizeRanges,
+      (key, value) => key === "appearance" ? resizeStyles.some(style => style === value) :
+        ["rest", "hover", "dragging"].includes(key) && resizeColors.includes(value as Role)))
+      delete c.resizeHandle;
+    if (c.navigationItem !== undefined && !validSettings(c.navigationItem, itemRanges,
+      (key, value) => key === "guide" ? typeof value === "boolean" :
+        key === "text" && validComponentText(value as ComponentText))) delete c.navigationItem;
     if (c.tooltip !== undefined && !validTooltip(c.tooltip)) delete c.tooltip;
     if (c.slider !== undefined && !validSlider(c.slider)) delete c.slider;
     if (c.menu !== undefined && !validMenu(c.menu)) delete c.menu;

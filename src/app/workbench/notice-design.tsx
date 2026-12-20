@@ -5,7 +5,7 @@ import {
 } from "@/lib/workbench-foundations";
 import type { Theme } from "./appearance";
 import { Button } from "./button";
-import { Range, TextChoice } from "./component-fields";
+import { MetricFields, TextChoice } from "./component-fields";
 import { Kbd, searchShortcut, tooltipStyle } from "./controls";
 import { Input } from "./input";
 import { Icon } from "@/components/ui/icon";
@@ -27,12 +27,6 @@ function Samples({ theme, children }: { theme: Theme; children: ReactNode }) {
     </div>
   );
 }
-
-const labels = {
-  padding: "Horizontal padding", height: "Minimum height", radius: "Corner radius", border: "Border width",
-  vertical: "Vertical padding", end: "Right padding", gap: "Gap", width: "Maximum width",
-  icon: "Icon size", shadow: "Shadow opacity", duration: "Entrance", success: "Success duration", error: "Error duration",
-};
 
 export function KbdEditor({ theme }: { theme: Theme }) {
   const { changes, stage } = theme;
@@ -73,29 +67,32 @@ export function KbdEditor({ theme }: { theme: Theme }) {
         </div>
       </div>
       <Properties>
-        <label className={s.setting}>
-          Shortcut
-          <Input changes={changes} value={keys} maxLength={16} onChange={e => setKeys(e.target.value)} />
-        </label>
-        {(["fill", "borderColor", "textColor"] as const).map(key => {
-          const label = { fill: "Fill color", borderColor: "Border color", textColor: "Text color" }[key];
-          const fallback = key === "fill" ? "Transparent" : "Auto";
-          return (
-            <div className={s.setting} key={key}>
-              {label}
-              <div className={s.binding}>
-                <SingleSelect label={"KBD " + label} options={[fallback, ...kbdColors[key]]}
-                  value={changes.kbd?.[key] ?? fallback}
-                  swatch={role => role === "Transparent" || role === "Auto" ? "transparent" : theme.pair.light[`--${role}`]}
-                  change={role => update({ [key]: role === fallback ? undefined : role })} />
-              </div>
-            </div>
-          );
-        })}
-        <TextChoice label="Text" text={r.text} edit={patch => update({ text: { ...r.text, ...patch } })} />
-        {(Object.keys(kbdRanges) as (keyof typeof kbdRanges)[]).map(key => (
-          <Range key={key} name={labels[key]} value={r[key]} range={kbdRanges[key]} edit={v => update({ [key]: v })} />
-        ))}
+        <PropertyGroups labels={["Size & type", "Colors"]}>
+          {panel => panel === "Colors" ? <>
+            {(["fill", "borderColor", "textColor"] as const).map(key => {
+              const label = { fill: "Fill color", borderColor: "Border color", textColor: "Text color" }[key];
+              const fallback = key === "fill" ? "Transparent" : "Auto";
+              return (
+                <div className={s.setting} key={key}>
+                  {label}
+                  <div className={s.binding}>
+                    <SingleSelect label={"KBD " + label} options={[fallback, ...kbdColors[key]]}
+                      value={changes.kbd?.[key] ?? fallback}
+                      swatch={role => role === "Transparent" || role === "Auto" ? "transparent" : theme.pair.light[`--${role}`]}
+                      change={role => update({ [key]: role === fallback ? undefined : role })} />
+                  </div>
+                </div>
+              );
+            })}
+          </> : <>
+            <label className={s.setting}>
+              Shortcut
+              <Input changes={changes} value={keys} maxLength={16} onChange={e => setKeys(e.target.value)} />
+            </label>
+            <TextChoice label="Text" text={r.text} edit={patch => update({ text: { ...r.text, ...patch } })} />
+            <MetricFields ranges={kbdRanges} values={r} edit={(key, value) => update({ [key]: value })} />
+          </>}
+        </PropertyGroups>
       </Properties>
     </div>
   );
@@ -132,21 +129,19 @@ export function ToastEditor({ theme }: { theme: Theme }) {
       </div>
       <Properties>
         <PropertyGroups labels={["Size & type", "Timing"]}>
-          {panel => panel === "Timing" ? (["duration", "success", "error"] as const).map(key => (
-            <Range key={key} name={labels[key]} value={r[key]} range={toastRanges[key]} unit="ms"
-              edit={v => update({ [key]: v })} />
-          )) : <>
-            <label className={s.setting}>
-              Message
-              <Input changes={changes} value={messages[tone]} maxLength={240}
-                onChange={e => setMessages({ ...messages, [tone]: e.target.value })} />
-            </label>
-            <TextChoice label="Text" text={r.text} edit={patch => update({ text: { ...r.text, ...patch } })} />
-            {(["width", "padding", "end", "vertical", "gap", "icon", "radius", "shadow"] as const).map(key => (
-              <Range key={key} name={key === "padding" ? "Left padding" : labels[key]} value={r[key]}
-                range={toastRanges[key]} unit={key === "shadow" ? "%" : "px"}
-                edit={v => update({ [key]: v })} />
-            ))}
+          {panel => <>
+            {panel === "Size & type" && <>
+                <label className={s.setting}>
+                  Message
+                  <Input changes={changes} value={messages[tone]} maxLength={240}
+                    onChange={e => setMessages({ ...messages, [tone]: e.target.value })} />
+                </label>
+                <TextChoice label="Text" text={r.text} edit={patch => update({ text: { ...r.text, ...patch } })} />
+            </>}
+            <MetricFields ranges={toastRanges} values={r}
+              group={panel === "Timing" ? "motion" : "primary"}
+              labels={{ width: "Maximum width", padding: "Left padding", duration: "Entrance" }}
+              edit={(key, value) => update({ [key]: value })} />
           </>}
         </PropertyGroups>
       </Properties>

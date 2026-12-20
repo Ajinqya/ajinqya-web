@@ -15,7 +15,7 @@ import {
   type SliderEdits,
 } from "@/lib/workbench-foundations";
 import type { Theme } from "./appearance";
-import { ColorChoice, Range, TextChoice } from "./component-fields";
+import { ColorChoice, MetricFields, TextChoice } from "./component-fields";
 import { Slider, sliderStates, Tooltip, tooltipStyle } from "./controls";
 import { Input } from "./input";
 import { Button } from "./button";
@@ -53,14 +53,6 @@ function Samples({
   );
 }
 
-const tooltipLabels = {
-  padding: "Horizontal padding",
-  vertical: "Vertical padding",
-  radius: "Corner radius",
-  offset: "Offset",
-  delay: "Show delay",
-  duration: "Transition",
-};
 export function TooltipEditor({ theme }: { theme: Theme }) {
   const { changes, stage } = theme;
   const r = tooltipRecipe(changes);
@@ -152,19 +144,9 @@ export function TooltipEditor({ theme }: { theme: Theme }) {
                 />
               </>
             )}
-            {(panel === "Motion"
-              ? (["delay", "duration"] as const)
-              : (["padding", "vertical", "radius", "offset"] as const)
-            ).map((key) => (
-              <Range
-                key={key}
-                name={tooltipLabels[key]}
-                value={r[key]}
-                range={tooltipRanges[key]}
-                unit={panel === "Motion" ? "ms" : "px"}
-                edit={(v) => update({ [key]: v })}
-              />
-            ))}
+            <MetricFields ranges={tooltipRanges} values={r}
+              group={panel === "Motion" ? "motion" : "primary"}
+              edit={(key, value) => update({ [key]: value })} />
           </>}
         </PropertyGroups>
       </Properties>
@@ -172,13 +154,6 @@ export function TooltipEditor({ theme }: { theme: Theme }) {
   );
 }
 
-const sliderLabels = {
-  track: "Track height",
-  thumb: "Thumb size",
-  radius: "Corner radius",
-  growth: "Hover growth",
-  duration: "Transition",
-};
 export function SliderEditor({ theme }: { theme: Theme }) {
   const { changes, stage } = theme;
   const r = { ...sliderDefaults, ...changes.slider };
@@ -242,19 +217,9 @@ export function SliderEditor({ theme }: { theme: Theme }) {
                     edit={(role) => update({ roles: { ...r.roles, [part]: role } })}
                   />
                 ))
-              : (panel === "Motion"
-                  ? (["growth", "duration"] as const)
-                  : (["track", "thumb", "radius"] as const)
-                ).map((key) => (
-                  <Range
-                    key={key}
-                    name={sliderLabels[key]}
-                    value={r[key]}
-                    range={sliderRanges[key]}
-                    unit={key === "duration" ? "ms" : "px"}
-                    edit={(v) => update({ [key]: v })}
-                  />
-                ))}
+              : <MetricFields ranges={sliderRanges} values={r}
+                  group={panel === "Motion" ? "motion" : "primary"}
+                  edit={(key, value) => update({ [key]: value })} />}
           </>}
         </PropertyGroups>
       </Properties>

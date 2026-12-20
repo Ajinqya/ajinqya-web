@@ -86,6 +86,10 @@
   outline: 1px solid var(--ring);
   outline-offset: -1px;
 }
+.shell :is(input, textarea)[data-pointer-focus]:focus {
+  outline: none;
+  border-color: var(--input-active);
+}
 .side {
   --row-inset: var(--sidebar-padding);
   --kbd-ink: var(--sidebar-count);
@@ -102,9 +106,18 @@
   border-right: 1px solid var(--sidebar-divider);
   padding: 0 12px 16px;
   min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
   transition: width var(--rail-motion), padding-inline var(--rail-motion);
+}
+.sideScroll {
+  margin-right: -12px;
+  transition: margin-right var(--rail-motion);
+}
+.sideScroll .pageViewport > div {
+  padding-right: 12px;
+  transition: padding-right var(--rail-motion);
+  display: flex !important;
+  flex-direction: column;
+  min-height: 100%;
 }
 .side strong {
   font: var(--sidebar-title-font);
@@ -214,7 +227,7 @@
 .side kbd {
   margin-inline-start: auto;
 }
-.side > .sidebarDivider {
+.sideScroll .pageViewport > div > .sidebarDivider {
   margin-block: -7px 6px;
 }
 .side nav .sidebarDivider {
@@ -325,6 +338,8 @@
   --row-inset: calc((var(--sidebar-height) - var(--sidebar-leadingIcon)) / 2);
   padding-inline: var(--rail-padding) calc(var(--rail-padding) - 1px);
 }
+.side[data-compact] .sideScroll { margin-right: calc(1px - var(--rail-padding)); }
+.side[data-compact] .sideScroll .pageViewport > div { padding-right: calc(var(--rail-padding) - 1px); }
 .side[data-compact] :is(nav span, footer span, kbd, strong) {
   opacity: 0;
   visibility: hidden;
@@ -446,10 +461,7 @@
   height: var(--tab-height);
   padding: 0;
 }
-.scroll {
-  overflow: auto;
-  scrollbar-gutter: stable both-edges;
-}
+.scroll .pageViewport > div { min-height: 100%; }
 .trial {
   display: flex;
   align-items: center;
@@ -825,10 +837,9 @@
   margin-top: 10px;
   padding-bottom: max(22px, env(safe-area-inset-bottom));
 }
+.feedback { max-height: 12dvh; }
 .feedback [role="status"] {
   overflow-wrap: anywhere;
-  max-height: 12dvh;
-  overflow: auto;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -842,9 +853,6 @@
   padding: var(--space-inset, 12px);
   max-height: 58dvh;
   overflow: auto;
-}
-.compose:focus-within {
-  border-color: var(--ring);
 }
 .compose textarea,
 .rich [contenteditable] {
@@ -1012,12 +1020,13 @@
   padding: 4px;
   max-width: min(336px, calc(100vw - 16px));
   max-height: min(280px, 42dvh);
-  overflow: auto;
+  overflow: hidden;
   border: 1px solid var(--border-subtle);
   background: var(--bg-neutral);
   color: var(--text-normal);
   box-shadow: 0 4px 16px color-mix(in srgb, var(--static-black) 10%, transparent);
 }
+.editorPopover > .pageScroll { max-height: calc(min(280px, 42dvh) - 10px); }
 .editorPopover .toolbar {
   gap: 2px;
 }
@@ -1100,8 +1109,7 @@
 .popup .inputField {
   width: 100%;
 }
-.popup section {
-  overflow-y: auto;
+.popup .dialogList {
   max-height: min(340px, 44dvh);
   margin-top: 8px;
 }
@@ -1267,9 +1275,6 @@
   .canvas, .tool {
     flex: 1;
   }
-  .scroll {
-    scrollbar-gutter: auto;
-  }
   .shell > .side {
     --rail-motion: 0ms;
     --rail-fade: 0ms;
@@ -1281,6 +1286,10 @@
     flex: none;
     overflow: visible;
   }
+  .shell > .side .sideScroll,
+  .shell > .side .sideScroll .pageViewport,
+  .shell > .side .sideScroll .pageViewport > div { display: contents !important; }
+  .shell > .side .sideScroll .pageScrollbar { display: none; }
   .shell > .side nav,
   .shell > .side footer {
     display: flex;
@@ -1394,12 +1403,16 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 176px minmax(0, 1fr);
+  --sidebar-column: clamp(192px, var(--studio-sidebar-width), 30%);
+  grid-template-columns: var(--sidebar-column) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
 }
 .studioPages { display: contents; }
-.system[data-panel] { grid-template-columns: 176px minmax(0, 1fr) 320px; }
+.system[data-panel] { grid-template-columns: var(--sidebar-column) minmax(0, 1fr) 320px; }
 .systemNav {
+  position: relative;
+  --nav-inset: var(--section-nav-inset);
+  min-width: 0;
   min-height: 0;
   border-right: 1px solid var(--line);
   font: var(--font-sm);
@@ -1411,7 +1424,7 @@
 }
 .pageSearch {
   position: relative;
-  margin: 16px 12px 12px;
+  margin: 16px var(--nav-inset) 12px;
 }
 .shell .pageSearch .inputField {
   width: 100%;
@@ -1428,35 +1441,68 @@
   padding: 0;
   color: var(--dim);
 }
-.pageScroll { min-height: 0; flex: 1; }
+.pageScroll { min-width: 0; min-height: 0; flex: 1; }
+/* Radix defaults to table layout, which can expand a panel to its widest label. */
+.pageViewport > div { display: block !important; }
+.shell :is(textarea, [contenteditable], .compose) {
+  scrollbar-width: none;
+}
+.scrollSample { height: 280px; color: var(--foreground); font: var(--font-sm); }
+.scrollSample li { padding: 10px 16px; }
+.scrollSample li + li { border-top: 1px solid var(--line); }
 .pageViewport {
+  --edge: color-mix(in srgb, transparent var(--scroll-fade), black);
+  mask-image: linear-gradient(var(--edge), black var(--fade-top, 0px),
+    black calc(100% - var(--fade-bottom, 0px)), var(--edge));
+  scroll-padding-block: var(--scroll-top) var(--scroll-bottom);
+  max-height: inherit;
   position: relative;
   height: 100%;
   overscroll-behavior: contain;
 }
-.pageList { padding: 0 12px 24px 8px; }
+.pageList { padding: 0 var(--nav-inset) 24px; }
 .pageList p { padding: 8px; color: var(--dim); }
+/* Grow the drag target inward without moving the visible thumb. */
 .pageScrollbar {
+  z-index: 3;
   display: flex;
   width: 12px;
-  padding: 2px 4px;
+  margin-right: var(--scroll-inset);
+  padding: 2px 0 2px calc(12px - var(--scroll-thickness));
   touch-action: none;
   user-select: none;
+  opacity: 0;
+  pointer-events: none;
+}
+.pageScroll:is(:hover, [data-scrolling], [data-show-thumb], :has(> .pageScrollbar:active)) > .pageScrollbar:has([data-state="visible"]) {
+  opacity: 1;
+  pointer-events: auto;
 }
 .pageThumb {
   position: relative;
   flex: 1;
   border-radius: 0;
-  background: color-mix(in srgb, var(--foreground) 30%, transparent);
+  background: color-mix(in srgb, var(--scroll-color) var(--scroll-opacity), transparent);
 }
-.pageThumb::before { content: ""; position: absolute; inset: 0 -4px; }
-.pageScrollbar:hover .pageThumb { background: var(--dim); }
-.systemNav .pageList > details + details {
+.pageThumb::before { content: ""; position: absolute; inset: 0 0 0 calc(var(--scroll-thickness) - 12px); }
+.pageScrollbar:hover .pageThumb { background: var(--scroll-hover); }
+@media (prefers-reduced-motion: no-preference) {
+  .pageScrollbar {
+    filter: blur(3px);
+    translate: 0 6px;
+    transition: opacity 150ms ease-out, filter 250ms cubic-bezier(0.2, 0.7, 0.2, 1),
+      translate 250ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .pageScroll:is(:hover, [data-scrolling], [data-show-thumb], :has(> .pageScrollbar:active)) > .pageScrollbar:has([data-state="visible"]) {
+    filter: none;
+    translate: none;
+  }
+}
+.pageList > .accordion + .accordion, .accordionSample > .accordion + .accordion {
   border-top: 1px solid var(--line);
-  margin-top: 8px;
-  padding-top: 8px;
+  padding-top: var(--accordion-section-gap);
 }
-.shell .systemNav :is(button, summary) {
+.shell .systemNav button, .shell button.pageRow, .accordion > summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1469,50 +1515,132 @@
   list-style: none;
   color: var(--foreground);
 }
-.systemNav summary::-webkit-details-marker { display: none; }
-.shell .systemNav summary:hover { color: var(--text-strong); }
-.shell .systemNav button:is(:hover, :active) { box-shadow: none; }
-.systemNav summary svg { color: var(--dim); }
-.systemNav details[open] > summary svg,
-.systemNav button[aria-expanded="true"] svg { transform: rotate(90deg); }
-.shell .systemNav .pageList > details > summary {
-  font: var(--font-md);
-  font-weight: var(--weight-medium);
-  min-height: 32px;
+.accordion > summary, .accordionSample, .pageList, .propertyGroups > details > summary {
+  -webkit-user-select: none;
+  user-select: none;
 }
-.systemNav details details + details { margin-top: 8px; }
-.systemNav details > summary + details { margin-top: 4px; }
-.systemNav details details { margin-left: 8px; }
-.shell .systemNav .pageList button {
+.accordion > summary svg, .propertyGroups > details > summary svg { transition: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .accordion > summary svg, .propertyGroups > details > summary svg {
+    transition: transform var(--disclosure-motion, 250ms cubic-bezier(0.2, 0.7, 0.2, 1));
+  }
+  @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+    .accordion::details-content, .propertyGroups > details::details-content {
+      interpolate-size: allow-keywords;
+      height: 0;
+      overflow: clip;
+      --motion: var(--disclosure-motion, 250ms cubic-bezier(0.2, 0.7, 0.2, 1));
+      opacity: 0;
+      filter: blur(var(--disclosure-blur, 3px));
+      transform: translateY(6px);
+      transition: height var(--motion), filter var(--motion), transform var(--motion),
+        opacity min(150ms, var(--disclosure-duration, 250ms)) ease-out,
+        content-visibility var(--motion) allow-discrete;
+    }
+    .accordion[open]::details-content, .propertyGroups > details[open]::details-content {
+      height: auto;
+      opacity: 1;
+      filter: none;
+      transform: none;
+    }
+    :is(.accordion, .propertyGroups > details):has(> summary:focus-visible)::details-content,
+    :is(.accordion, .propertyGroups > details) > summary:focus-visible svg {
+      transition: none;
+    }
+  }
+}
+.accordion > summary::-webkit-details-marker { display: none; }
+.accordion > summary:hover { color: var(--text-strong); }
+.shell .systemNav button:is(:hover, :active), .shell button.pageRow:is(:hover, :active) { box-shadow: none; }
+.accordion > summary svg {
+  flex: none;
+  color: var(--dim);
+  width: var(--chevron);
+  height: var(--chevron);
+}
+.accordion[open] > summary svg,
+.systemNav button[aria-expanded="true"] svg { transform: rotate(90deg); }
+.accordion > summary[data-placement="Start"] {
+  justify-content: flex-start;
+  gap: 8px;
+}
+.accordion > summary[data-placement="Start"] svg { order: -1; }
+.accordion {
   position: relative;
-  font: var(--font-xs);
-  padding-block: 0;
-  min-height: clamp(28px, 3.3dvh, 30px);
-  width: calc(100% - 14px);
-  margin-left: 14px;
-  padding-left: 12px;
-  border-left: 1px solid var(--line);
+  --disclosure-duration: var(--accordion-section-duration);
+  --disclosure-blur: var(--accordion-section-blur);
+  --disclosure-motion: var(--accordion-section-duration) var(--accordion-section-easing);
+  --group-indent: var(--accordion-section-indent);
+  --group-gap: var(--accordion-section-gap);
+  --group-guide: var(--accordion-section-guide);
+  margin-inline-start: var(--accordion-section-indent);
+  overflow-wrap: anywhere;
+}
+.accordion + .accordion { margin-top: var(--accordion-section-gap); }
+.accordion > summary {
+  --chevron: var(--accordion-section-icon);
+  font: var(--accordion-section-font);
+  padding: var(--accordion-section-vertical) var(--accordion-section-horizontal);
+  min-height: 24px;
+}
+.accordion[data-level="category"] {
+  --disclosure-duration: var(--accordion-category-duration);
+  --disclosure-blur: var(--accordion-category-blur);
+  --disclosure-motion: var(--accordion-category-duration) var(--accordion-category-easing);
+  --group-indent: var(--accordion-category-indent);
+  --group-gap: var(--accordion-category-gap);
+  --group-guide: var(--accordion-category-guide);
+  margin-inline-start: var(--accordion-category-indent);
+  margin-top: var(--accordion-category-gap);
+}
+/* Join sibling categories across the gap without moving their labels. */
+.accordion::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(-0.5 * var(--group-indent));
+  width: 1px;
+  background: var(--group-guide);
+  pointer-events: none;
+}
+.accordion + .accordion::before {
+  inset-block-start: calc(-1 * var(--group-gap));
+}
+.accordion[data-level="category"] > summary {
+  --chevron: var(--accordion-category-icon);
+  font: var(--accordion-category-font);
+  padding: var(--accordion-category-vertical) var(--accordion-category-right) var(--accordion-category-vertical) var(--accordion-category-left);
+}
+.shell button.pageRow {
+  position: relative;
+  font: var(--nav-item-font);
+  padding: var(--nav-item-vertical) var(--nav-item-horizontal);
+  min-height: 24px;
+  width: calc(100% - var(--nav-item-indent));
+  margin-left: var(--nav-item-indent);
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  border-left: 1px solid var(--nav-item-guide);
   color: var(--dim);
 }
-.shell .systemNav .pageList button:is(:hover, [aria-current]) {
+.shell button.pageRow:is(:hover, [aria-current]) {
   background: transparent;
   color: var(--foreground);
 }
 /* Keep the space between labels clickable and the marker as tall as the text line. */
-.systemNav .pageList button[aria-current]::before {
+button.pageRow[aria-current]::before {
   content: "";
   position: absolute;
   left: -1px;
-  width: 1px;
+  width: var(--nav-item-indicator);
   height: 1lh;
   background: currentColor;
 }
 .systemContent {
   min-width: 0;
-  overflow: auto;
   isolation: isolate;
   padding: 24px 24px 80px;
-  scrollbar-gutter: stable both-edges;
 }
 .systemContent > * { max-width: 1112px; margin-inline: auto; }
 .properties:not([hidden]) {
@@ -1555,8 +1683,6 @@
 .copyScope input { accent-color: var(--foreground); }
 .propertyFields {
   container-type: inline-size;
-  overflow: auto;
-  overscroll-behavior: contain;
   padding: 16px;
   overflow-wrap: break-word;
 }
@@ -1578,7 +1704,7 @@
   font: var(--font-sm);
 }
 .propertyGroups > details { border-bottom: 1px solid var(--line); }
-.propertyGroups > details[open] { padding-bottom: 10px; }
+.propertyGroups > details > :last-child:not(summary) { margin-bottom: 10px; }
 .propertyGroups summary {
   display: flex;
   align-items: center;
@@ -1607,8 +1733,8 @@
 }
 @media (max-width: 960px) {
   .system { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-  .systemContent { padding: 16px 16px 80px; scrollbar-gutter: auto; }
-  .systemNav { border: 0; padding: 16px 16px 0; }
+  .systemContent { padding: 16px 16px 80px; }
+  .systemNav { --nav-inset: var(--section-nav-mobileInset); border: 0; padding: 16px 16px 0; }
   .shell .systemNav .sectionPicker {
     display: flex;
     border: 1px solid var(--border);
@@ -1619,8 +1745,124 @@
     height: min(52dvh, 440px);
     border-bottom: 1px solid var(--line);
   }
-  .shell .systemNav .pageList :is(button, summary) { min-height: 36px; }
+  .shell :is(.pageList, .accordionSample) :is(.pageRow, summary) { min-height: 36px; }
 }
+.buttonModes.navigationSamples {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+.buttonModes.navigationSamples > div {
+  height: auto;
+  min-width: 0;
+  align-items: flex-start;
+  padding: 42px 12px 24px;
+}
+.resizeHandle {
+  position: absolute;
+  z-index: 2;
+  inset-block: 0;
+  width: var(--resize-target);
+  grid-template-columns: minmax(0, 1fr);
+  touch-action: none;
+  user-select: none;
+  cursor: col-resize;
+  display: grid;
+  place-items: center;
+}
+.resizeHandle[data-edge="right"] { right: calc(-0.5 * var(--resize-target)); }
+.resizeHandle[data-edge="left"] { left: calc(-0.5 * var(--resize-target) - 1px); }
+/* The handle owns the divider, including its resting color. */
+:is(.systemNav, .resizePanel):has(> .resizeHandle[data-edge="right"]) { border-right-color: transparent; }
+.resizePanel:has(> .resizeHandle[data-edge="left"]) { border-left-color: transparent; }
+.resizeHandle {
+  color: var(--resize-rest);
+}
+.resizeHandle:is(:hover, :focus-visible, [data-preview="Hover"]) { color: var(--resize-hover); }
+.resizeHandle:is([data-dragging], [data-preview="Dragging"]) { color: var(--resize-dragging); }
+.resizeHandle::before, .resizeHandle::after {
+  grid-area: 1 / 1;
+  background: currentColor;
+  pointer-events: none;
+}
+.resizeHandle::before {
+  content: "";
+  height: 100%;
+  width: var(--resize-thickness);
+}
+.resizeHandle[data-appearance="Grip"]::after {
+  content: "";
+  width: calc(var(--resize-thickness) + 2px);
+  height: 36px;
+  box-shadow: 0 0 0 3px var(--canvas);
+  border-radius: 3px;
+}
+.resizeHandle[data-appearance="Dots"]::after {
+  content: "";
+  width: 10px;
+  height: 20px;
+  background: radial-gradient(circle, currentColor 1.25px, transparent 1.5px) center / 5px 5px var(--canvas);
+  box-shadow: 0 0 0 3px var(--canvas);
+}
+.resizeHandle[data-appearance="Gradient"]::after {
+  content: "";
+  width: 16px;
+  height: 100%;
+  background:
+    linear-gradient(currentColor, currentColor) center / var(--resize-thickness) 100% no-repeat,
+    linear-gradient(90deg, transparent, color-mix(in srgb, currentColor 22%, transparent), transparent);
+  mask-image: linear-gradient(transparent, black 45% 55%, transparent);
+  opacity: 0;
+}
+.resizeHandle[data-appearance="Gradient"]:is(:hover, [data-dragging], [data-preview="Hover"], [data-preview="Dragging"])::before {
+  opacity: 0;
+}
+.resizeHandle[data-appearance="Gradient"]:is(:hover, [data-dragging], [data-preview="Hover"], [data-preview="Dragging"])::after {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .resizeHandle { transition: color 150ms ease-out; }
+  .resizeHandle[data-appearance="Gradient"]::before,
+  .resizeHandle[data-appearance="Gradient"]::after { transition: opacity 150ms ease-out; }
+}
+.resizeSample {
+  width: 100%;
+  min-width: 0;
+  position: relative;
+  background: var(--raised);
+}
+.resizePanel {
+  color: var(--foreground);
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 180px;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+}
+.buttonModes.navigationSamples:has(.systemNav, .resizeSample) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 402px), 1fr));
+}
+.buttonModes.navigationSamples > div:has(.systemNav, .resizeSample) {
+  padding-inline: 20px;
+  justify-content: flex-start;
+}
+.navigationSamples .systemNav {
+  flex: none;
+  width: var(--section-nav-width);
+  max-width: 100%;
+  height: min(62dvh, 560px);
+  border: 1px solid var(--line);
+}
+@media (max-width: 960px) {
+  .systemNav > .resizeHandle { display: none; }
+  .navigationSamples .systemNav {
+    width: 100%;
+    height: auto;
+    padding: 0;
+    border: 0;
+  }
+}
+.accordionSample p { padding: 8px; font: var(--font-sm); color: var(--dim); }
+.accordionSample { width: min(100%, 260px); }
 .spaceHome {
   display: flow-root;
   background: var(--canvas);
@@ -1981,22 +2223,6 @@
 .sidebarSamples .side[data-compact] {
   width: var(--rail-width);
 }
-.componentControls .setting {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  padding: 8px 0;
-}
-.componentControls .binding .picker {
-  margin: 0;
-  width: 100%;
-}
-.componentControls details {
-  min-width: 0;
-  border-top: 1px solid var(--line);
-}
-.componentControls details > summary {
-  font-weight: var(--weight-medium);
-}
 .toggleIcons,
 .dividerChoices {
   margin-top: 8px;
@@ -2199,7 +2425,9 @@
   cursor: text;
   outline: 1px solid transparent;
   outline-offset: 2px;
+  box-shadow: inset 0 0 0 100vmax var(--field-overlay, transparent), var(--field-shadow, 0 0 transparent);
   transition:
+    border-color var(--field-time) ease-out,
     box-shadow var(--field-time) ease-out,
     outline-color var(--field-time) ease-out;
 }
@@ -2230,19 +2458,16 @@
   opacity: 1;
   color: var(--field-placeholder);
 }
-.inputField:not([data-disabled], [data-readonly]):is(
-    :hover,
-    [data-preview="Hover"]
-  ) {
-  box-shadow: inset 0 0 0 100vmax var(--overlay-hover);
+.inputField:not([data-disabled], [data-readonly], :focus-within, [data-preview="Active"], [data-preview="Focus"]):is(:hover, [data-preview="Hover"]) {
+  --field-overlay: var(--overlay-hover);
 }
-.inputField:not([data-disabled], [data-readonly]):is(
-    :active,
-    [data-preview="Pressed"]
-  ) {
-  box-shadow: inset 0 0 0 100vmax var(--overlay-pressed);
+.inputField:not([data-disabled], [data-readonly]):is(:focus-within, [data-preview="Active"]) {
+  border-color: var(--field-active);
 }
-.inputField:is(:focus-within, [data-preview="Focus"]) {
+.inputField:not([data-disabled], [data-readonly]):is(:has(input[data-pointer-focus]:focus), [data-preview="Active"]) {
+  --field-shadow: var(--input-active-shadow);
+}
+.inputField:is(:has(input:focus-visible:not([data-pointer-focus])), [data-preview="Focus"]) {
   outline-color: var(--ring-focus);
 }
 .inputField[data-disabled] {
@@ -2355,6 +2580,8 @@
 .selectTrigger:is([data-state="open"], [data-preview="Open"]) .chevron {
   transform: rotate(-90deg);
 }
+.optionScroll { max-height: inherit; flex: 0 1 auto; }
+.pageViewport:has([data-radix-popper-content-wrapper]) { mask-image: none; }
 .selectMenu {
   z-index: 10;
   min-width: var(--radix-select-trigger-width);
@@ -2420,7 +2647,7 @@
     var(--radix-dropdown-menu-content-available-width, 100%)
   );
   max-height: var(--radix-dropdown-menu-content-available-height, none);
-  overflow: auto;
+  overflow: hidden;
   transform-origin: var(--radix-dropdown-menu-content-transform-origin);
 }
 .actionMenu[data-state="open"] {

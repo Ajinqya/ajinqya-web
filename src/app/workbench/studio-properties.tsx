@@ -1,7 +1,9 @@
-import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "@/components/ui/icon";
+import { sectionDefaults } from "@/lib/workbench-foundations";
 import type { DecisionEditor, DecisionScope } from "@/lib/studio-decisions";
+import { ScrollArea } from "./scroll-area";
 import { SingleSelect } from "./select";
 import { Button } from "./button";
 import { Tooltip } from "./controls";
@@ -31,19 +33,32 @@ export function PropertyActions({ children }: { children: ReactNode }) {
   return actions && createPortal(children, actions);
 }
 
+export function PropertyGroup({ label, children, defaultOpen, onOpen }: {
+  label: string;
+  children: ReactNode;
+  defaultOpen?: boolean;
+  onOpen?: (label: string) => void;
+}) {
+  return (
+    <details open={defaultOpen} onToggle={event => {
+      if (event.currentTarget.open) onOpen?.(label);
+    }}>
+      <summary>{label}<Icon name="chevron-right" size={14} /></summary>
+      {children}
+    </details>
+  );
+}
+
 export function PropertyGroups({ labels, children, onOpen }: {
   labels: readonly string[];
-  children: (label: string) => ReactNode;
+  children: (label: string, index: number) => ReactNode;
   onOpen?: (label: string) => void;
 }) {
   return <div className={s.propertyGroups}>
     {labels.map((label, index) => (
-      <details key={label} open={index === 0} onToggle={event => {
-        if (event.currentTarget.open) onOpen?.(label);
-      }}>
-        <summary>{label}<Icon name="chevron-right" size={14} /></summary>
-        {children(label)}
-      </details>
+      <PropertyGroup key={label} label={label} defaultOpen={index === 0} onOpen={onOpen}>
+        {children(label, index)}
+      </PropertyGroup>
     ))}
   </div>;
 }
@@ -96,16 +111,21 @@ function subscribe(update: () => void) {
   return () => viewport.removeEventListener("change", update);
 }
 
-export function StudioLayout({ destination, children }: { destination: string; children: ReactNode }) {
+export function StudioLayout({ destination, sidebarWidth = sectionDefaults.width, children }: {
+  destination: string;
+  sidebarWidth?: number;
+  children: ReactNode;
+}) {
   const id = useId();
   const drawer = useSyncExternalStore(subscribe, () => matchMedia(compact).matches, () => false);
   const [hidden, hide] = useState(false);
   const [expanded, expand] = useState(false);
+  const fields = useRef<HTMLDivElement>(null);
   const [body, setBody] = useState<HTMLDivElement | null>(null);
   const [actions, setActions] = useState<HTMLDivElement | null>(null);
   const [footer, setFooter] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
-    body?.scrollTo(0, 0);
+    fields.current?.scrollTo(0, 0);
   }, [body, destination]);
   const toggle = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -133,7 +153,8 @@ export function StudioLayout({ destination, children }: { destination: string; c
           <a href="#" aria-label="Back to workspace"><Icon name="x" size={16} /></a>
         </Tooltip>
       </header>
-      <div className={s.system} data-panel={visible && !drawer || undefined}
+      <div className={s.system} style={{ "--studio-sidebar-width": `${sidebarWidth}px` } as CSSProperties}
+        data-panel={visible && !drawer || undefined}
         onKeyDown={event => {
           // Portal events follow the React tree, so handle both fields and panel buttons here.
           if (event.key === "Escape" && !event.defaultPrevented &&
@@ -149,7 +170,7 @@ export function StudioLayout({ destination, children }: { destination: string; c
               <Icon name="x" size={16} />
             </button>
           </header>
-          <div className={s.propertyFields} ref={setBody} />
+          <ScrollArea viewport={fields}><div className={s.propertyFields} ref={setBody} /></ScrollArea>
           <footer ref={setFooter} />
         </aside>
       </div>

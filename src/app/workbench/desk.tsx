@@ -48,6 +48,7 @@ import { useToast } from "./toast";
 import { useProfilePhoto } from "./profile-photo";
 import { Controls, Tooltip } from "./controls";
 import s from "./workspace.module.css";
+import { ScrollArea } from "./scroll-area";
 const SystemTool = dynamic(() => import("./system-tool"), { ssr: false });
 function listenHash(listener: () => void) {
   window.addEventListener("hashchange", listener);
@@ -828,7 +829,7 @@ export function Desk({
           </div>
         </fieldset>
       </form>
-      <div className={s.feedback}>
+      <ScrollArea className={s.feedback}>
         <div role="status">
           {recoveryError && <span>Couldn’t update recovery. Copy your text before reloading</span>}
           {recovery && recovery.length > 0 && (
@@ -844,12 +845,27 @@ export function Desk({
           )}
           {busy ? "Saving…" : dirty && editing ? "Unsaved changes" : ""}
         </div>
-      </div>
+      </ScrollArea>
     </div>
   );
   return (
     <Controls changes={theme.components} style={theme.style}>
-      <main className={s.shell} data-collapsed={collapsed} style={theme.style}>
+      <main className={s.shell} data-collapsed={collapsed} style={theme.style}
+        onPointerDownCapture={event => {
+          // Browsers match :focus-visible on clicked text fields too. Remember
+          // how editing started, including clicks on labels and field padding.
+          const target = event.target;
+          if (!(target instanceof Element) || event.button !== 0) return;
+          const field = target.closest("input, textarea") ??
+            target.closest("." + s.inputField)?.querySelector("input") ??
+            target.closest("label")?.control;
+          if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) return;
+          field.dataset.pointerFocus = "";
+          requestAnimationFrame(() => {
+            if (!field.matches(":focus")) delete field.dataset.pointerFocus;
+          });
+        }}
+        onBlurCapture={event => { delete event.target.dataset.pointerFocus; }}>
         <ButtonRules changes={theme.components} />
         <TabRules changes={theme.components} />
         <ComposerRules changes={theme.components} />
@@ -891,7 +907,7 @@ export function Desk({
               change={changeSpace}
             />
           </header>
-          <div className={s.scroll} ref={scroll}>
+          <ScrollArea className={s.scroll} viewport={scroll}>
             {theme.trial && (
               <div className={s.trial}>
                 <small>Previewing {theme.trial.name}</small>
@@ -996,7 +1012,7 @@ export function Desk({
                 </>
               )}
             </div>
-          </div>
+          </ScrollArea>
           {composerPanel}
         </div>
         {search && (

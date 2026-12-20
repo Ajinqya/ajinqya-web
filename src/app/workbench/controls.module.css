@@ -81,7 +81,8 @@
   margin: 0;
 }
 
-.field:focus-within {
+.field:focus-within { border-color: var(--input-active); }
+.field:has(input:focus-visible:not([data-pointer-focus])) {
   outline: 1px solid var(--ring-focus);
   outline-offset: 2px;
 }

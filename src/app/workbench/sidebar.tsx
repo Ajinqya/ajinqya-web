@@ -9,6 +9,7 @@ import { isGlyph } from "./icon-picker";
 import { Menu } from "./menu";
 import type { useProfilePhoto } from "./profile-photo";
 import s from "./workspace.module.css";
+import { ScrollArea } from "./scroll-area";
 
 const destinations = { Home: "home", Stream: "stream", Library: "library" } as const;
 export type View = keyof typeof destinations;
@@ -73,6 +74,7 @@ export function Sidebar({
   return (
     <aside className={s.side} data-compact={collapsed || undefined}
       aria-label={preview ? preview.mode + " sidebar preview" : undefined}>
+      <ScrollArea className={s.sideScroll}>
       <header>
         <strong>Workbench</strong>
         <Tooltip
@@ -192,6 +194,7 @@ export function Sidebar({
           ]}
         />
       </footer>
+      </ScrollArea>
     </aside>
   );
 }

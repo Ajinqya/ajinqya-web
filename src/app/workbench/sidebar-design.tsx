@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from "react";
-import { Properties, PropertyActions } from "./studio-properties";
+import { Properties, PropertyActions, PropertyGroup } from "./studio-properties";
 import { Icon } from "@/components/ui/icon";
 import { workbenchDirection } from "@/lib/design-studio";
 import {
@@ -22,7 +22,7 @@ import {
 } from "@/lib/workbench-foundations";
 import type { Theme } from "./appearance";
 import { Button, ButtonRules } from "./button";
-import { TextChoice, ColorChoice, Range } from "./component-fields";
+import { TextChoice, ColorChoice, MetricFields } from "./component-fields";
 import { Controls } from "./controls";
 import { IconPicker, isGlyph } from "./icon-picker";
 import { Sidebar, type View } from "./sidebar";
@@ -36,12 +36,7 @@ const boundaries = {
   ...Object.fromEntries(sampleCollections.map((_, i) => ["collection-" + (i + 1), "Collection " + (i + 1)])),
 } as Record<SidebarBoundary, string>;
 
-const layoutLabels = {
-  width: "Width", height: "Row height", collection: "Collection height",
-  padding: "Row padding", gap: "Icon gap", spacing: "Row gap", radius: "Row radius",
-  searchGap: "Gap after Search", leadingIcon: "Leading icons", buttonIcon: "Button icons",
-  toggleIcon: "Toggle icon size", avatarSize: "Avatar size", avatarRadius: "Avatar radius",
-};
+const { searchGap, leadingIcon, buttonIcon, toggleIcon, avatarSize, avatarRadius, ...layoutRanges } = sidebarRanges;
 
 export function SidebarEditor({ theme }: { theme: Theme }) {
   const { changes, pair } = theme;
@@ -114,21 +109,13 @@ function SidebarControls({ theme }: { theme: Theme }) {
   const dividers = sidebarDividers(changes);
   const update = (patch: Changes["sidebarOptions"]) =>
     stage({ ...changes, sidebarOptions: { ...options, ...patch } });
-  function dimension(key: keyof typeof layoutLabels) {
-    const [min, max, step] = sidebarRanges[key];
-    const height = changes.sidebarLayout?.height ?? sidebarDefaults.height;
-    const limit = key === "avatarSize" ? Math.min(max, height) : max;
-    return (
-      <Range key={key} name={layoutLabels[key]} range={[min, limit, step]}
-        value={Math.min(limit, changes.sidebarLayout?.[key] ?? sidebarDefaults[key])}
-        edit={value => {
-          const layout = { ...changes.sidebarLayout, [key]: value };
-          if (key === "height" && layout.avatarSize === height) layout.avatarSize = value;
-          if (value === sidebarDefaults[key]) delete layout[key];
-          stage({ ...changes, sidebarLayout: Object.keys(layout).length ? layout : undefined });
-        }}
-      />
-    );
+  const values = { ...sidebarDefaults, ...changes.sidebarLayout };
+  const avatarLimit = Math.min(avatarSize[1], values.height);
+  function dimension(key: keyof typeof sidebarRanges, value: number) {
+    const layout = { ...changes.sidebarLayout, [key]: value };
+    if (key === "height" && layout.avatarSize === values.height) layout.avatarSize = value;
+    if (value === sidebarDefaults[key]) delete layout[key];
+    stage({ ...changes, sidebarLayout: Object.keys(layout).length ? layout : undefined });
   }
   function color(part: Part) {
     const [label, choices] = sidebar[part];
@@ -139,7 +126,7 @@ function SidebarControls({ theme }: { theme: Theme }) {
     );
   }
   return (
-    <div className={s.componentControls + " " + x.controls}>
+    <div className={s.propertyGroups}>
       <PropertyActions>
         <Button size="sm" disabled={!customised}
           onClick={() => stage({
@@ -149,26 +136,22 @@ function SidebarControls({ theme }: { theme: Theme }) {
           Reset sidebar
         </Button>
       </PropertyActions>
-      <details open>
-        <summary>Layout</summary>
-        {(["width", "height", "collection", "padding", "gap", "spacing", "radius"] as const).map(dimension)}
-      </details>
-      <details>
-        <summary>Search</summary>
+      <PropertyGroup label="Layout" defaultOpen>
+        <MetricFields ranges={layoutRanges} values={values} edit={dimension}
+          labels={{ height: "Row height", padding: "Row padding", gap: "Icon gap", radius: "Row radius" }} />
+      </PropertyGroup>
+      <PropertyGroup label="Search">
         <div className={x.between}>
           Appearance
           <Tabs label="Search appearance" options={["Row", "Input"] as const}
             value={options.search ?? "Row"} change={search => update({ search })} />
         </div>
-        {dimension("searchGap")}
+        <MetricFields ranges={{ searchGap }} values={values} edit={dimension} />
         {color("count")}
         {color("shortcutBorder")}
-      </details>
-      <details>
-        <summary>Icons</summary>
-        {dimension("leadingIcon")}
-        {dimension("buttonIcon")}
-        {dimension("toggleIcon")}
+      </PropertyGroup>
+      <PropertyGroup label="Icons">
+        <MetricFields ranges={{ leadingIcon, buttonIcon, toggleIcon }} values={values} edit={dimension} />
         <div className={s.toggleIcons}>
           <IconPicker required sides={["Collapse", "Expand"] as const}
             icons={{
@@ -178,16 +161,14 @@ function SidebarControls({ theme }: { theme: Theme }) {
             change={icons => update({ collapse: icons.Collapse ?? undefined, expand: icons.Expand ?? undefined })}
           />
         </div>
-      </details>
-      <details>
-        <summary>Avatar</summary>
-        {dimension("avatarSize")}
-        {dimension("avatarRadius")}
+      </PropertyGroup>
+      <PropertyGroup label="Avatar">
+        <MetricFields ranges={{ avatarSize: [avatarSize[0], avatarLimit, avatarSize[2]], avatarRadius }}
+          values={{ ...values, avatarSize: Math.min(avatarLimit, values.avatarSize) }} edit={dimension} />
         {color("avatarFill")}
         {color("avatarInk")}
-      </details>
-      <details>
-        <summary>Dividers</summary>
+      </PropertyGroup>
+      <PropertyGroup label="Dividers">
         {color("divider")}
         <div className={s.dividerChoices}>
           <small>Show a divider before</small>
@@ -202,9 +183,8 @@ function SidebarControls({ theme }: { theme: Theme }) {
             );
           })}
         </div>
-      </details>
-      <details>
-        <summary>Typography</summary>
+      </PropertyGroup>
+      <PropertyGroup label="Typography">
         {(["title", "rows"] as const).map((part) => {
           const text = changes.sidebarText?.[part] ?? sidebarText[part];
           const label = part === "title" ? "Title" : "Rows";
@@ -228,11 +208,10 @@ function SidebarControls({ theme }: { theme: Theme }) {
             />
           );
         })}
-      </details>
-      <details>
-        <summary>Colors</summary>
+      </PropertyGroup>
+      <PropertyGroup label="Colors">
         {(["background", "title", "label", "active", "selection", "focus"] as const).map(color)}
-      </details>
+      </PropertyGroup>
     </div>
   );
 }

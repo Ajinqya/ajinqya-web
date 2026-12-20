@@ -2,6 +2,7 @@ import type { CSSProperties, ComponentPropsWithoutRef } from "react";
 import {
   inputPartIds,
   inputRecipe,
+  inputShadow,
   inputRole,
   textFont,
   type Changes,
@@ -12,7 +13,7 @@ import s from "./workspace.module.css";
 export const inputStates = [
   "Rest",
   "Hover",
-  "Pressed",
+  "Active",
   "Focus",
   "Read only",
   "Disabled",
@@ -41,6 +42,8 @@ export function Input({
         "var(--" + inputRole(part, changes) + ")",
       ]),
     ),
+    "--input-active": "var(--field-active)",
+    "--input-active-shadow": inputShadow(changes),
     "--field-height": recipe.height + "px",
     "--field-pad": recipe.padding + "px",
     "--field-gap": recipe.gap + "px",
@@ -54,6 +57,11 @@ export function Input({
       className={[s.inputField, className].filter(Boolean).join(" ")}
       style={style}
       data-preview={preview}
+      onPointerDown={event => {
+        if (event.target !== event.currentTarget || event.button !== 0) return;
+        event.preventDefault();
+        event.currentTarget.querySelector("input")?.focus();
+      }}
       data-variant={recipe.variant}
       data-disabled={props.disabled || undefined}
       data-readonly={props.readOnly || undefined}

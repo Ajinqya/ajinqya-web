@@ -8,7 +8,11 @@ This is the Workbench-wide log. Use the project histories for changes someone wo
 
 ## 2026-12-20
 
-- Added the eight [approved design rules](../DESIGN.md) and checks for Studio navigation and shortcut reuse.
+- Added shared scroll areas and separate pointer and keyboard input states to [Workbench](changes/workbench.md) and the [Design System](changes/design-system.md).
+
+- Documented [motion for layout changes](../DESIGN.md#motion) and updated the Studio navigation hierarchy. Added browser checks for Accordion motion and reduced motion.
+- Set Workbench text-xs, sm, md and lg to 10, 12, 14 and 16px. Made the sidebar reveal, including the blur, the default reference for layout motion. Preserved older compact scales and migrated saved midpoint choices to the shared token. See the [Design System log](changes/design-system.md).
+- Added checks for Studio navigation and shortcut reuse.
 
 ### Workflow updates
 

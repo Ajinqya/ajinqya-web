@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { Icon } from "@/components/ui/icon";
-import { Properties, PropertyActions } from "./studio-properties";
+import { Properties, PropertyActions, PropertyGroup } from "./studio-properties";
 import { cornerDefaults, spaceDefaults, spaceLimits, workbenchDirection, type Direction } from "@/lib/design-studio";
 import {
   composer,
@@ -16,7 +16,7 @@ import {
   type ComposerPart,
 } from "@/lib/workbench-foundations";
 import type { Theme } from "./appearance";
-import { TextChoice, ColorChoice, Range } from "./component-fields";
+import { TextChoice, ColorChoice, MetricFields } from "./component-fields";
 import { Button, ButtonRules } from "./button";
 import { Editor } from "./editor";
 import { Preview } from "./media";
@@ -49,7 +49,6 @@ export function ComposerRules({
   return (
     <style>{`
     ${root} {background:${ref("background")};border-color:${ref("border")};color:${ref("input")}}
-    ${root}:is(:focus-within,[data-state=Focus]) {border-color:${ref("focus")}}
     ${root} :is(textarea,[contenteditable]) {font:${input};color:inherit}
     ${root} textarea::placeholder,${root} [contenteditable]::before {color:${ref("placeholder")};opacity:1}
     ${root} .${s.tools} {background:${ref("background")}}
@@ -169,7 +168,7 @@ function ComposerControls({ theme, draft, change, setNarrow }: Props & { setNarr
     JSON.stringify(changes.composer) !== JSON.stringify(initial.changes.composer) ||
     JSON.stringify(changes.composerText) !== JSON.stringify(initial.changes.composerText);
   return (
-    <div className={s.componentControls + " " + x.controls}>
+    <div className={s.propertyGroups}>
       <PropertyActions>
         {changed && <Button size="sm" onClick={() => change({
           ...draft,
@@ -178,17 +177,17 @@ function ComposerControls({ theme, draft, change, setNarrow }: Props & { setNarr
           corners: { ...corners, composer: initial.corners?.composer },
         })}>Reset composer</Button>}
       </PropertyActions>
-      {"unit" in space ? <small>Switch to Workbench spacing in Space to edit padding.</small> :
-        (["inset", "narrowInset"] as const).map(key =>
-          <Range key={key} name={key === "inset" ? "Wide padding" : "Narrow padding"}
-            range={spaceLimits[key]} value={space[key]} edit={value => {
+      <PropertyGroup label="Layout" defaultOpen>
+        {"unit" in space ? <small>Switch to Workbench spacing in Space to edit padding.</small> :
+          <MetricFields ranges={{ inset: spaceLimits.inset, narrowInset: spaceLimits.narrowInset }}
+            labels={{ inset: "Wide padding" }} values={space} edit={(key, value) => {
               setNarrow(key === "narrowInset");
               change({ ...draft, space: { ...space, [key]: value } });
-            }} />)}
-      <Range name="Corner radius" range={[0, 48, 1]} value={radius}
-        edit={composer => change({ ...draft, corners: { ...corners, composer } })} />
-      <details>
-        <summary>Typography</summary>
+            }} />}
+        <MetricFields ranges={{ radius: [0, 48, 1] }} values={{ radius }}
+          edit={(_, composer) => change({ ...draft, corners: { ...corners, composer } })} />
+      </PropertyGroup>
+      <PropertyGroup label="Typography">
         {(["input", "controls"] as const).map((part) => {
           const text = changes.composerText?.[part] ?? composerText[part];
           return (
@@ -213,9 +212,8 @@ function ComposerControls({ theme, draft, change, setNarrow }: Props & { setNarr
             />
           );
         })}
-        </details>
-        <details>
-        <summary>Colors</summary>
+      </PropertyGroup>
+      <PropertyGroup label="Colors">
         {composerParts.map((part) => {
           const [label, options] = composer[part];
           return (
@@ -235,7 +233,7 @@ function ComposerControls({ theme, draft, change, setNarrow }: Props & { setNarr
             />
           );
         })}
-      </details>
+      </PropertyGroup>
     </div>
   );
 }

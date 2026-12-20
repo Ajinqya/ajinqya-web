@@ -13,6 +13,14 @@ export async function checkComposer(page) {
       const s = getComputedStyle(node);
       return [s.padding, s.borderRadius, ...Array.from(node.querySelectorAll("button"), b => b.ariaLabel)];
     }), ["8px", "0px", "Attach files or images", "Personal", "Work", "Dictate", "Send"]);
+    const surface = () => box.evaluate(el => {
+      const style = getComputedStyle(el);
+      return [style.backgroundColor, style.borderColor, style.color, style.boxShadow];
+    });
+    const rest = await surface();
+    await editor.click();
+    assert.ok(await editor.evaluate(el => el.matches(":focus")));
+    assert.deepEqual(await surface(), rest);
     const send = box.locator('button[aria-label="Send"]');
     const fill = () => send.evaluate(async el => {
       await Promise.all(el.getAnimations().map(a => a.finished.catch(() => {})));

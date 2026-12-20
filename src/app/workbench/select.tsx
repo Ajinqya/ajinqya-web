@@ -13,6 +13,7 @@ import {
 } from "@/lib/workbench-foundations";
 import { glyph, isGlyph, type Glyph } from "./icon-picker";
 import s from "./workspace.module.css";
+import { ScrollArea } from "./scroll-area";
 
 type Destination = (typeof destinations)[number];
 export const SelectSettings = createContext<Changes>({});
@@ -146,7 +147,7 @@ export function SingleSelect<T extends string>({
             sideOffset={r.menu.offset}
             collisionPadding={8}
           >
-            <Select.Viewport>
+            <ScrollArea className={s.optionScroll} wrapViewport={area => <Select.Viewport asChild>{area}</Select.Viewport>}>
               {options.map((item) => (
                 <Select.Item
                   key={item}
@@ -163,7 +164,7 @@ export function SingleSelect<T extends string>({
                   </span>
                 </Select.Item>
               ))}
-            </Select.Viewport>
+            </ScrollArea>
           </Select.Content>
         )}
       </Select.Root>

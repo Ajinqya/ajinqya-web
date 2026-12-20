@@ -3,6 +3,7 @@ import { Icon } from "@/components/ui/icon";
 import { WorkbenchIcon } from "@/components/ui/workbench-icon";
 import { noMatches } from "@/lib/product-copy";
 import { useControlChanges } from "./controls";
+import { ScrollArea } from "./scroll-area";
 import { Input } from "./input";
 import { Button } from "./button";
 import { searchEntries, spaceOf } from "./entry-views";
@@ -93,7 +94,7 @@ function EntryPicker({
           }
         }}
       />
-      <section
+      <ScrollArea className={s.dialogList}><section
         onKeyDown={(event) => {
           if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
           event.preventDefault();
@@ -104,7 +105,7 @@ function EntryPicker({
           const row = (event.target as HTMLElement)[next];
           if (row instanceof HTMLButtonElement) row.focus();
           else if (event.key === "ArrowUp")
-            event.currentTarget.previousElementSibling
+            event.currentTarget.closest("dialog")
               ?.querySelector("input")
               ?.focus();
         }}
@@ -128,7 +129,7 @@ function EntryPicker({
             <small>{spaceOf(item.meta)}</small>
           </button>
         ))}
-      </section>
+      </section></ScrollArea>
     </>
   );
 }
@@ -223,7 +224,7 @@ export function CollectionDialog({
             </p>
           )}
           {item ? (
-            <section>
+            <ScrollArea className={s.dialogList}><section>
               {names.map((group) => (
                 <button
                   type="button"
@@ -242,7 +243,7 @@ export function CollectionDialog({
                   {groups.includes(group) && <Icon name="check" />}
                 </button>
               ))}
-            </section>
+            </section></ScrollArea>
           ) : (
             <EntryPicker
               items={items.filter((entry) => entry.id !== editingId)}

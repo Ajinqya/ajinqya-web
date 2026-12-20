@@ -99,7 +99,8 @@
 }
 .issues { color: var(--foreground); overflow-wrap: anywhere; }
 .issues summary { cursor: pointer; }
-.issues ul { padding-inline-start: 16px; list-style: disc; max-height: 12rem; overflow: auto; }
+.issues ul { padding-inline-start: 16px; list-style: disc; }
+.issueList { max-height: 12rem; }
 .block {
   display: grid;
   grid-template-columns: minmax(0,1fr);

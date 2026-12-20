@@ -2,10 +2,10 @@ import { Properties, PropertyGroups } from "./studio-properties";
 import { useState, type CSSProperties } from "react";
 import { workbenchDirection } from "@/lib/design-studio";
 import {
-  controlRanges,
   controlSizes,
   defaultInputSize,
   inputRecipe,
+  inputShadowRanges,
   inputGeometry,
   inputChecks,
   inputPartIds,
@@ -20,21 +20,14 @@ import type { Theme } from "./appearance";
 import { Button } from "./button";
 import { Tabs } from "./tabs";
 import {
-  Range,
-  TextChoice,
-  SharedHeight,
+  ControlFields,
+  MetricFields,
   ColorChoice,
 } from "./component-fields";
 import { Input, inputStates } from "./input";
 import { IconPicker, type Glyph } from "./icon-picker";
 import s from "./workspace.module.css";
 
-const fields = {
-  padding: "Horizontal padding",
-  radius: "Corner radius",
-  icon: "Icon size",
-  gap: "Icon gap",
-};
 const sides = ["Leading", "Trailing"] as const;
 
 export function InputEditor({ theme }: { theme: Theme }) {
@@ -110,10 +103,10 @@ export function InputEditor({ theme }: { theme: Theme }) {
         />
       </div>
       <Properties>
-        <PropertyGroups labels={["Size & type", "Icons", "Colors", "Motion"]}>
+        <PropertyGroups labels={["Size & type", "Icons", "Colors", "Active shadow", "Motion"]}>
           {panel => <>
-            <div className={s.buttonOptions}>
-              {panel === "Size & type" && (
+            {panel === "Size & type" && (
+              <div className={s.buttonOptions}>
                 <Button
                   size="sm"
                   disabled={JSON.stringify(edits?.sizes?.[size]) === JSON.stringify(initialSize)}
@@ -123,8 +116,8 @@ export function InputEditor({ theme }: { theme: Theme }) {
                 >
                   Reset size
                 </Button>
-              )}
-            </div>
+              </div>
+            )}
             {panel === "Size & type" && (
               <>
                 <label className={s.setting}>
@@ -136,12 +129,6 @@ export function InputEditor({ theme }: { theme: Theme }) {
                     onChange={(e) => setPlaceholder(e.target.value)}
                   />
                 </label>
-                <TextChoice
-                  label="Text"
-                  text={recipe.text}
-                  edit={(patch) => resize({ text: { ...recipe.text, ...patch } })}
-                />
-                <SharedHeight theme={theme} size={size} />
               </>
             )}
             {panel === "Icons" && (
@@ -149,20 +136,7 @@ export function InputEditor({ theme }: { theme: Theme }) {
                 <IconPicker sides={sides} icons={icons} change={setIcons} />
               </div>
             )}
-            {(panel === "Icons"
-              ? (["icon", "gap"] as const)
-              : panel === "Size & type"
-                ? (["padding", "radius"] as const)
-                : []
-            ).map((key) => (
-              <Range
-                key={key}
-                name={fields[key]}
-                range={controlRanges[key]}
-                value={recipe[key]}
-                edit={(value) => resize({ [key]: value })}
-              />
-            ))}
+            <ControlFields panel={panel} theme={theme} size={size} recipe={recipe} resize={resize} />
             {panel === "Colors" &&
               inputPartIds.map((part) =>
                 part === "fill" && recipe.variant !== "soft" ? null : (
@@ -179,14 +153,16 @@ export function InputEditor({ theme }: { theme: Theme }) {
                   />
                 ),
               )}
+            {panel === "Active shadow" && (
+              <MetricFields ranges={inputShadowRanges} values={recipe.activeShadow}
+                edit={(key, value) => {
+                  setState("Active");
+                  update({ activeShadow: { ...edits?.activeShadow, [key]: value } });
+                }} />
+            )}
             {panel === "Motion" && (
-              <Range
-                name="Transition"
-                unit="ms"
-                value={recipe.duration}
-                range={tabRanges.duration}
-                edit={(duration) => update({ duration })}
-              />
+              <MetricFields ranges={{ duration: tabRanges.duration }} values={recipe}
+                edit={(_, duration) => update({ duration })} />
             )}
           </>}
         </PropertyGroups>

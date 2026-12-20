@@ -47,7 +47,6 @@
 .editor .tools p { margin: 8px 0 0; }
 .editor .tools .note {
   max-height: 64px;
-  overflow: auto;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -75,7 +74,8 @@
   border-radius: 5px;
   border: 1px solid var(--line);
 }
-.editor :is(button, select, textarea):focus-visible, .value:focus-within {
+.value:focus-within { border-color: var(--input-active); }
+.editor :is(button, select, textarea):focus-visible, .value:has(input:focus-visible:not([data-pointer-focus])) {
   outline: 2px solid var(--ring);
   outline-offset: 1px;
 }
@@ -141,7 +141,6 @@
 .sheet span[data-active="true"] { color: var(--foreground); font-weight: var(--weight-strong); }
 .sheet span:nth-child(5n+1) { justify-self: start; }
 .tools {
-  overflow-y: auto;
   min-width: 0;
   border-left: 1px solid var(--line);
   padding: 16px 18px;
