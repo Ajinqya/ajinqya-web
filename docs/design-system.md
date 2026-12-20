@@ -4,7 +4,33 @@
 
 Workbench web and [Voice for Mac](../mac/Voice/README.md) live in this repository so changes to shared foundations can be checked in both products. Voice [exports the shared recipes](../mac/Voice/export.mjs) for its native controls.
 
-The longer-term goal is to let other projects install Workbench components much like shadcn. Keep product data and account logic outside reusable controls. TODO: Test installation in a second project before choosing a package or registry format.
+### Proposed rollout
+
+[Visual roadmap](workbench-roadmap.html) · [Design System changes](changes/design-system.md)
+
+Keep reviewed, version-controlled foundations and component recipes authoritative. Studio previews edits locally. A copied decision becomes a product default only after review, a code change and verification. Preserve saved draft compatibility and existing exports during extraction.
+
+| Phase | Deliverable | Ready to advance when |
+| --- | --- | --- |
+| 1. Trace KBD | Document the recipe, rendered keys, CSS and call sites in Search, Tooltip and Menu. Capture default and overridden specimens. | Studio and all three uses agree on shared properties and retain their local colour bindings. |
+| 2. Extract locally | Pilot a framework-independent tokens package with CSS variables and a typed recipe API. Move KBD into a small React UI package importing those tokens. Keep existing import paths as temporary re-exports. | A clean second React app installs packed artifacts without Workbench routes, account code, path aliases or global shell styles. |
+| 3. Exercise updates | Change one KBD value in the shared recipe, rebuild and compare both apps. Try Toast next, including dismissal and timing. | Both consumers pass visual and interaction checks. A previous package version restores the old result. |
+| 4. Extend to other platforms | Point the existing [Voice exporter](../mac/Voice/export.mjs) at the same portable recipes. Test the same bundled React control in the browser tuner and the [Mac tuner window](../mac/Voice/TunerWindow.swift). | Native export parity and Mac checks pass. Both tuners still work offline and receive microphone input through their existing paths. |
+| 5. Distribute | If a second project needs local source, pilot a [shadcn registry](https://ui.shadcn.com/docs/registry) for compositions that import the shared packages. | Installation and an upgrade preserve a deliberate local edit. Document ownership before choosing a publishing host. |
+
+### Which UI can run where
+
+- **Browser and Mac tuner** share [one web app](../public/tuner/index.html). The [Mac build](../mac/Voice/build.sh) copies the web assets into Voice, which loads them in a local WebKit view. A React control can mount in one part of this page. Bundle React and the control locally, include assets in offline caching and the Mac bundle, and preserve the native audio bridge. CSS alone is sufficient for shared styling.
+- **Native Voice screens** use AppKit and SwiftUI. Use exported recipe values with native controls. Embedding a web view is an option for a self-contained React panel. Evaluate keyboard focus, accessibility and the cost of the bridge before choosing it for native interactions.
+
+### How updates travel
+
+- **Inside the repository** workspace consumers import the same implementation. Rebuild affected apps when a shared dependency changes. Regenerate native assets and check the diff as part of the build.
+- **Separate repositories** pin versioned packages. On release, propose automated dependency updates with a change summary and previews. Run consumer checks before merging and redeploying. Record breaking changes with a migration and retain a known working version for rollback.
+- **Copied compositions** belong to the consuming project. Offer an explicit diff for template updates. Keep fixes that must propagate in the imported package. Avoid silently overwriting local changes.
+- **Release gate** compare token outputs, keyboard and screen-reader behaviour, light and isolated dark specimens, narrow layouts and all affected consumer builds. Record the shared version once and note product impact in each affected history.
+
+Package names, release automation and hosting remain open until the second-app pilot. No package or registry has been published.
 
 ## Workbench runtime
 

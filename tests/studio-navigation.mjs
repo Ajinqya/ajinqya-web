@@ -6,6 +6,10 @@ export async function checkStudioNavigation(page) {
   const selected = nav.getByRole("button", { name: "Toast", exact: true });
   const other = nav.getByRole("button", { name: "KBD", exact: true });
   await selected.waitFor();
+  const square = nav.locator("summary, button, input, span:has(> input)");
+  assert.deepEqual(await square.evaluateAll(nodes => nodes
+    .filter(node => getComputedStyle(node).borderRadius !== "0px")
+    .map(node => node.outerHTML.slice(0, 100))), []);
   for (const width of [1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: 850 });
     const properties = page.getByRole("complementary", { name: "Properties" });
@@ -118,10 +122,15 @@ export async function checkStudioSearch(page) {
   await page.setViewportSize({ width: 1440, height: 640 });
   await search.waitFor();
   const viewport = nav.locator("[data-radix-scroll-area-viewport]");
+  const listWidth = await viewport.evaluate(el => el.clientWidth);
   await viewport.hover();
   const thumb = nav.locator('[data-orientation="vertical"] > div').first();
   await thumb.waitFor();
   assert.equal(await thumb.evaluate(el => getComputedStyle(el).borderRadius), "0px");
+  assert.ok(await viewport.evaluate((el, width) =>
+    el.clientWidth === width && el.clientWidth === el.parentElement.clientWidth &&
+    el.scrollHeight > el.clientHeight, listWidth));
+  assert.equal(await thumb.evaluate(el => getComputedStyle(el.parentElement).position), "absolute");
   const top = (await search.boundingBox()).y;
   await viewport.evaluate(el => { el.scrollTop = el.scrollHeight; });
   assert.equal((await search.boundingBox()).y, top);

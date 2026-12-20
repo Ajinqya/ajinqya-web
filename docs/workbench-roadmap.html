@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Workbench · Parallel work and shared UI</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#272725;--dim:#656561;--rule:#dadad5;--accent:#513cc9;--paper:#fff;--wash:#f6f6f3}
+body{background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,sans-serif;margin:0}
+main{max-width:1120px;margin:auto;padding:4vw}
+header,nav,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--ink);padding-bottom:16px}
+small,code,nav,b{font:500 12px/1.5 ui-monospace,monospace}
+small,b,code,a{color:var(--accent)}
+a{text-underline-offset:4px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(34px,5vw,62px);line-height:1.08;letter-spacing:-.055em;font-weight:500;margin:36px 0 14px}
+h2{font-size:24px;letter-spacing:-.035em;font-weight:550;margin:36px 0 16px}
+h3{font-size:17px;letter-spacing:-.02em;font-weight:550;margin:5px 0}
+p{color:var(--dim);max-width:66ch}
+.bar{background:var(--wash);border-left:3px solid var(--accent);padding:13px 18px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--rule)}
+article{padding:18px}
+article+article{border-left:1px solid var(--rule)}
+.flow{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;color:var(--accent);font-size:21px;padding:3px}
+section{break-inside:avoid}
+ol{list-style:none;padding:0;margin:0}
+li{display:grid;grid-template-columns:36px 1fr 2fr;align-items:baseline;border-top:1px solid var(--rule);padding:12px 0;gap:10px}
+footer{margin-top:32px;padding-top:16px;border-top:1px solid var(--ink)}
+@media(prefers-color-scheme:dark){:root{--ink:#eee;--dim:#bbb;--rule:#414141;--accent:#b2a7ff;--paper:#191919;--wash:#242424}}
+@media(max-width:680px){main{padding:22px}.grid{grid-template-columns:1fr}article+article{border:0;border-top:1px solid var(--rule)}.flow span:not(:first-child){display:none}.flow{display:block}li{grid-template-columns:28px 1fr}li p{grid-column:2}}
+@media print{main{padding:0}body{font-size:12px}nav{display:none}h1{font-size:34px;margin-top:18px}h2{margin-top:16px;font-size:20px}article,li{padding:8px}footer{margin-top:10px}}
+</style>
+<main>
+<header><strong>Workbench / Operating plan</strong><nav><a href="parallel-work.md">Thread guide</a><a href="changelog.md">Changelogs</a><a href="design-system.md#distribution">UI plan</a></nav></header>
+<h1>Parallel work, one main branch</h1>
+<p>Keep one queue in Codex. Start independent tasks together, review each change in turn and share the decisions that should travel across projects.</p>
+<section>
+<h2>01 &nbsp; A day in Codex</h2>
+<div class="bar"><strong>Fetch main → confirm each branch name</strong><small>Example threads · one worktree each</small></div>
+<div class="flow" aria-hidden="true"><span>↓</span><span>↓</span><span>↓</span></div>
+<div class="grid">
+<article><code>refine/toast</code><h3>Toast · spacing</h3><p>Preview the editor and workspace. Keep timing unchanged.</p></article>
+<article><code>refine/voice-playback</code><h3>Voice · playback</h3><p>Compare two takes. Keep edits inside native playback files.</p></article>
+<article><code>fix/tuner-low-notes</code><h3>Tuner · low notes</h3><p>Test pitch detection with repeatable audio samples.</p></article>
+</div>
+<div class="flow" aria-hidden="true"><span>↓</span><span>↓</span><span>↓</span></div>
+<div class="bar"><strong>Review one change at a time → main</strong><small>Verify · review taste · log · authorize · push</small></div>
+</section>
+<section>
+<h2>02 &nbsp; Where a design decision goes</h2>
+<div class="bar"><strong>Studio draft → approved change → shared recipes in Git</strong><small>One reviewed source</small></div>
+<div class="flow" aria-hidden="true"><span>↓</span><span>↓</span><span>↓</span></div>
+<div class="grid">
+<article><small>PACKAGE</small><h3>React components</h3><p>Workbench and both tuner versions can use React. Voice embeds the web tuner in WebKit.</p></article>
+<article><small>EXPORTS</small><h3>Native and static UI</h3><p>Generate native values for SwiftUI and AppKit. Offer CSS for web pages that only need styling.</p></article>
+<article><small>OPTIONAL REGISTRY</small><h3>Local compositions</h3><p>Install editable layouts. Keep shared controls imported and review template updates as diffs.</p></article>
+</div>
+</section>
+<section><h2>03 &nbsp; Rollout order</h2>
+<ol>
+<li><b>01</b><strong>Start with KBD</strong><p>Compare Search, Tooltip and Menu against Studio.</p></li>
+<li><b>02</b><strong>Install elsewhere</strong><p>Test a clean second app without the Workbench shell.</p></li>
+<li><b>03</b><strong>Prove upgrade and rollback</strong><p>Change one value, verify both apps and restore the old version. Repeat with Toast.</p></li>
+<li><b>04</b><strong>Check other platforms</strong><p>Compare native output and test one offline bundle in both tuners.</p></li>
+<li><b>05</b><strong>Decide what to publish</strong><p>Automate version updates after the pilot. Add a registry if a project needs editable source.</p></li>
+</ol></section>
+<footer><p>When two threads need the same shared file, give one thread ownership. Merge it first, then update and recheck the dependent branch.</p></footer>
+</main>
+</html>

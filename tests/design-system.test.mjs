@@ -2224,3 +2224,18 @@ test("Copy decisions handles shared controls, multiple sidebar recipes and delet
   assert.deepEqual(copyPayload({ ...base, corners: { ...base.corners, composer: undefined } },
     "Composer", true).changes, { corners: { composer: { removed: true } } });
 });
+
+test("Search, Tooltip and Menu share the Kbd primitive", () => {
+  for (const [file, value] of [["sidebar", "searchShortcut"], ["controls", "shortcut"], ["menu", "shortcut"]]) {
+    const source = readFileSync(new URL(`../src/app/workbench/${file}.tsx`, import.meta.url), "utf8");
+    const tree = ts.createSourceFile(file + ".tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    const hints = [];
+    function visit(node) {
+      if (ts.isJsxElement(node) && node.openingElement.tagName.getText() === "Kbd")
+        hints.push(...node.children.filter(ts.isJsxExpression).map(child => child.expression?.getText()));
+      ts.forEachChild(node, visit);
+    }
+    visit(tree);
+    assert.ok(hints.includes(value), file);
+  }
+});

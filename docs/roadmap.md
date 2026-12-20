@@ -1,5 +1,7 @@
 # Roadmap
 
+See the [visual roadmap](workbench-roadmap.html), [parallel work guide](parallel-work.md) and [shared UI rollout](design-system.md#distribution).
+
 ## Workbench plan
 
 This is the working sequence, not a release schedule. Update this list as priorities change. Keep component behavior in the [design system](design-system.md) and setup in [Private Workbench](workbench.md).

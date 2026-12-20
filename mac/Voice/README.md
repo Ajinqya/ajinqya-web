@@ -2,6 +2,8 @@
 
 Test whether controlling the upload and transcript is worth a separate app. This personal build runs from this checkout. It does not require an Apple Developer subscription, a web server or a production deploy.
 
+[Voice changelog](../../docs/changes/voice.md)
+
 ## Try It
 
 1. Run `bash mac/Voice/build.sh` from the repo root and launch [Workbench Voice](<.build/Workbench Voice.app>). The main window holds settings and history. Closing it keeps Voice in the Dock and the shortcut active. Click the Dock icon or Voice in the menu bar to reopen it. Quit Voice before rebuilding.

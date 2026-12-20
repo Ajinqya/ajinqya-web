@@ -26,6 +26,21 @@ The repository is in Sprint 1 platform foundation.
 - Use existing product decisions and sensible, reversible defaults. When a choice would materially change the experience or create a lasting commitment, explain the practical consequences and recommend an option. Ask only for the unresolved decision.
 - Lead with what changed for the user, what was checked and any remaining uncertainty. Explain implementation details when asked or when they affect a decision.
 
+## Starting a thread in ajinqya-web
+
+- Before building or editing in a new thread, check the current branch, working tree and active worktrees. Fetch `origin/main` and report its short commit ID with the proposed branch name. Ask Ajinkya to confirm the name and wait. An explicit branch name from Ajinkya in this thread counts as confirmation. Research and planning may proceed while waiting.
+- Use `intent/short-kebab-case`. Choose `build/` for new capabilities, `refine/` for improvements, `fix/` for defects, `explore/` for experiments or `maintain/` for upkeep. Omit usernames, dates, ticket numbers and agent prefixes. Example: `refine/toast`.
+- Fetch again if needed before creating the branch. Cut each new task from the latest fetched `origin/main`, never from another task or a stale local branch. If the fetch fails, report it before building. If resuming an existing branch, confirm that with Ajinkya, check divergence and preserve its work. Never reset a branch to reuse a name.
+- Use a separate Git worktree for each parallel build thread. Check the branch and path before editing and before committing. Leave unrelated local changes alone. Coordinate overlapping files and merge dependent changes in order. See [Parallel work](docs/parallel-work.md).
+- Before building or changing UI, read [Design system](docs/design-system.md) and [approved design rules](DESIGN.md). Follow approved rules within their stated scope.
+
+## Before every push
+
+1. Fetch main, review incoming changes and inspect the exact outgoing commits and files. Resolve overlaps before integration, retest affected behaviour and keep unrelated changes out. A push still requires authorization.
+2. Run the relevant verification below. Check existing design rules. Run `learn-taste` on this thread's design feedback. If there were no corrections, say so briefly. Propose only reusable changes, with the user's wording, reasons, scope and feasible checks. Wait for approval before recording new taste rules. Keep unapproved proposals out of the push.
+3. Record approved rules once in root `DESIGN.md` with reasons and source dates, link to existing decisions and run any approved checks. Keep approved product wording in the separate copy workflow.
+4. Update the [affected project changelogs](docs/changelog.md#projects) for meaningful changes. Put shared foundations, workflow and cross-project changes in the Workbench log and link to affected entries. Report verification gaps and verify the remote revision after pushing.
+
 ## Collaboration Style
 
 - Preserve the user's wording and intent where it exists.

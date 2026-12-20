@@ -6,6 +6,8 @@ The first product inside Workbench is `ajinqya.com`: a personal website that sho
 
 Start with the [launch checkpoint](docs/context.md), [decisions](docs/decision-log.md) and [November proposal](docs/build-plan.md).
 
+[Parallel work](docs/parallel-work.md) · [Shared UI roadmap](docs/design-system.md#distribution) · [Project changelogs](docs/changelog.md#projects)
+
 ## Current Status
 
 The Next.js site is a preview. Framer continues to serve ajinqya.com.

@@ -1,6 +1,21 @@
 # Changelog
 
+## Projects
+
+This is the Workbench-wide log. Use the project histories for changes someone would notice in one product. Earlier entries below remain the historical record.
+
+[Workbench web](changes/workbench.md) · [Design System](changes/design-system.md) · [Voice for Mac](changes/voice.md) · [Guitar tuner](changes/tuner.md) · [ajinqya.com](changes/site.md)
+
 ## 2026-12-20
+
+- Added the eight [approved design rules](../DESIGN.md) and checks for Studio navigation and shortcut reuse.
+
+### Workflow updates
+
+- Added [branch and review instructions](../AGENTS.md#starting-a-thread-in-ajinqya-web), a [parallel work guide](parallel-work.md) and separate project histories.
+- Mapped the [shared UI rollout](design-system.md#distribution) from the current recipes to a second consumer.
+
+### Product updates
 
 - Kept [Voice for Mac](../mac/Voice/README.md) and the tuner alongside Workbench. Recorded the [plan for installing the design system](design-system.md#distribution) in other projects.
 
