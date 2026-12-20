@@ -7,6 +7,10 @@
 - Both tab styles now offer small and medium. Medium is the default. Workspace tabs start without icons. Medium line tabs use a 12px gap between tabs, a 4px extra line gap and the strong brand underline.
 - Line tabs highlight only the label and any icon on hover. The gap above the underline stays clear and clickable.
 
+- The sidebar and its Studio preview use the avatar generator’s starter portrait by default.
+
+- Added a [shared web theme](../design-system.md#shared-web-theme) and propagation checks for Workbench and ajinqya.com. Grid steps remain available when a spacing role changes.
+
 ## 2026-12-20
 
 - Tune the [Color Picker](../design-system.md#workbench-color-picker) under Components → Form. Pin the menu to compare themes or use Live to test the popover.

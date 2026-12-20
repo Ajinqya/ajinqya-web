@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import {
-  avatarColours, choices, gridPortrait, readRecipe, shuffle, starter, type GridRecipe,
+  avatarColours, choices, gridAvatarSrc, readRecipe, shuffle, starter, type GridRecipe,
 } from "@/lib/grid-avatar";
 import { Avatar, useControlChanges } from "./controls";
 import { Dialog } from "./entry-dialogs";
@@ -23,14 +23,10 @@ const labels: Record<keyof GridRecipe, string> = {
   fabric: "Clothing colour", ground: "Background",
 };
 
-function preview(recipe: GridRecipe) {
-  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(gridPortrait(recipe));
-}
-
 // Rasterise only our generated art. Account storage never sees a recipe or arbitrary SVG.
 export async function avatarImage(recipe: GridRecipe): Promise<Blob> {
   const image = new Image();
-  image.src = preview(recipe);
+  image.src = gridAvatarSrc(recipe);
   await image.decode();
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 256;
@@ -66,7 +62,7 @@ export function AvatarEditor({ initial, replacing, demo, busy, close, save }: {
   const [reading, setReading] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const disabled = busy || reading;
-  const src = preview(draft);
+  const src = gridAvatarSrc(draft);
 
   async function load(recipe: File) {
     setReading(true);
@@ -110,7 +106,7 @@ export function AvatarEditor({ initial, replacing, demo, busy, close, save }: {
                       <Button key={hair} aria-label={hair} aria-pressed={draft.hair === hair}
                         variant={draft.hair === hair ? "solid" : "ghost"}
                         size="lg" disabled={disabled} onClick={() => setDraft({ ...draft, hair })}
-                        leading={<Avatar className={s.cut} src={preview({ ...draft, hair })} />} />
+                        leading={<Avatar className={s.cut} src={gridAvatarSrc({ ...draft, hair })} />} />
                     ))}
                   </div>
                 </div>

@@ -4,7 +4,7 @@
 .field {
   display: grid;
   gap: 6px;
-  margin-block: 16px;
+  margin-block: var(--space-4);
   font: var(--font-sm);
   font-weight: var(--weight-medium);
 }
@@ -12,7 +12,7 @@
   width: 100%;
   min-width: 0;
   resize: vertical;
-  padding: 8px 10px;
+  padding: var(--space-2) 10px;
   border: 1px solid var(--border);
   border-radius: 0;
   background: var(--canvas);
@@ -22,8 +22,8 @@
 .row {
   display: grid;
   grid-template-columns: 140px minmax(0, 1fr);
-  gap: 12px;
-  padding-block: 20px;
+  gap: var(--space-3);
+  padding-block: var(--space-5);
   border-top: 1px solid var(--line);
 }
 .row small {
@@ -42,7 +42,7 @@
   }
   .row small {
     display: inline;
-    margin-inline-start: 12px;
+    margin-inline-start: var(--space-3);
   }
 }
 .writing {
@@ -58,8 +58,8 @@
 .fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  margin-block: 24px 14px;
+  gap: var(--space-4);
+  margin-block: var(--space-6) 14px;
 }
 .fields .field {
   margin: 0;
@@ -78,17 +78,17 @@
 .actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   flex-wrap: wrap;
-  margin-top: 16px;
+  margin-top: var(--space-4);
 }
 .library {
-  margin-top: 36px;
+  margin-top: var(--space-9);
 }
 .library article {
-  margin-top: 16px;
+  margin-top: var(--space-4);
   border-top: 1px solid var(--line);
-  padding: 16px 0;
+  padding: var(--space-4) 0;
 }
 .library h3 {
   font-weight: var(--weight-medium);

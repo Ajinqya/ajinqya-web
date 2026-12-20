@@ -50,3 +50,13 @@ test("loose hair, eyewear and facial hair remain independent for every presentat
     assert.equal(variants.size, choices.glasses.length * choices.beard.length);
   }
 });
+
+test("the default avatar uses the same local portrait as a fresh editor", () => {
+  const prefix = "data:image/svg+xml;charset=utf-8,";
+  const fallback = grid.gridAvatarSrc();
+  assert.ok(fallback.startsWith(prefix));
+  assert.equal(decodeURIComponent(fallback.slice(prefix.length)), gridPortrait(starter));
+  assert.equal(grid.gridAvatarSrc(starter), fallback);
+  assert.notEqual(grid.gridAvatarSrc({ ...starter, glasses: "None" }), fallback);
+  assert.equal(grid.gridAvatarSrc(), fallback);
+});

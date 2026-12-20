@@ -1,10 +1,11 @@
+import { productTheme } from "@/lib/product-theme";
 import { Greeting } from "@/components/greeting";
 import { LastGame, LastTrack } from "@/components/last-track";
 import { homeUpdate } from "@/lib/home-update";
 import styles from "./page.module.css";
 
 export default function Home() {
-  return <main className={styles.home}>
+  return <main className={styles.home} style={productTheme("site").style}>
     <Greeting />
     <article>
       <header>

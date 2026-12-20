@@ -1,11 +1,11 @@
 .panel {
-  margin-top: 16px;
+  margin-top: var(--space-4);
 }
 .body {
   display: grid;
   gap: 10px;
   grid-template-columns: minmax(0, 1fr);
-  margin-top: 12px;
+  margin-top: var(--space-3);
   text-wrap: pretty;
   font: var(--font-sm);
 }
@@ -13,7 +13,7 @@
 .list li {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 .body .field {
   width: 100%;
@@ -28,7 +28,7 @@
 }
 .list li {
   align-items: flex-start;
-  padding-block: 8px;
+  padding-block: var(--space-2);
 }
 .list li + li {
   border-top: 1px solid var(--line);
@@ -44,7 +44,7 @@
 }
 .answer {
   border-top: 1px solid var(--line);
-  padding-top: 12px;
+  padding-top: var(--space-3);
 }
 .answer p {
   margin-top: 6px;

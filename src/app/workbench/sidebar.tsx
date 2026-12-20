@@ -64,7 +64,7 @@ export function Sidebar({
   );
   const account = (
     <button ref={photo?.account} aria-label="Account" className={s.account}>
-      <Avatar seed={photo?.seed} src={photo?.src} />
+      <Avatar src={photo?.src} />
       <span>Ajinkya</span>
       <span className={s.accountSettings}>
         <Icon name="chevrons-up-down" size={buttonIcon} />

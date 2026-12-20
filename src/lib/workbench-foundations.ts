@@ -339,7 +339,8 @@ export const buttonParts = {
 } as const satisfies Record<string, readonly [string, readonly Role[]]>;
 export type ButtonPart = keyof typeof buttonParts;
 export const buttonPartIds = Object.keys(buttonParts) as ButtonPart[];
-export const buttonMotion = { duration: 150, press: 99 };
+export const motionDurations = { feedback: 150, fade: 120, layout: 250 };
+export const buttonMotion = { duration: motionDurations.feedback, press: 99 };
 export type ButtonEdits = {
   sizes?: Partial<Record<ControlSize, ButtonGeometry>>;
   roles?: Partial<Record<ButtonPart, Role>>;
@@ -512,7 +513,7 @@ export const tabDefaults = {
   inset: 3,
   gap: 6,
   radius: 0,
-  duration: 150,
+  duration: motionDurations.feedback,
   text: { size: "xs", weight: "medium", line: "auto" } as ComponentText,
 };
 export const tabSizes = ["sm", "md"] as const;
@@ -534,7 +535,7 @@ export const selectParts = {
 } as const satisfies Record<string, readonly [string, readonly Role[]]>;
 export type SelectPart = keyof typeof selectParts;
 export const selectPartIds = Object.keys(selectParts) as SelectPart[];
-export const menuDefaults = { inset: 4, radius: 0, offset: 4, duration: 150 };
+export const menuDefaults = { inset: 4, radius: 0, offset: 4, duration: motionDurations.feedback };
 export const menuRanges = {
   inset: [0, 10, 1],
   radius: [0, 24, 1],
@@ -659,7 +660,7 @@ export function inputRecipe(
     ...(c.input?.sizes?.[size] ?? inputGeometry(size)),
     height: controlHeight(c, size),
     variant: c.input?.variant ?? "outline",
-    duration: c.input?.duration ?? 150,
+    duration: c.input?.duration ?? motionDurations.feedback,
     activeShadow: { ...inputShadowDefaults, ...c.input?.activeShadow },
   };
 }
@@ -738,7 +739,7 @@ type AccordionSettings<L extends AccordionLevel> = Record<keyof typeof accordion
   guide: boolean;
 };
 const sharedAccordion = {
-  vertical: 4, gap: 8, icon: 14, duration: 250, blur: 3, easing: "Sidebar",
+  vertical: 4, gap: 8, icon: 14, duration: motionDurations.layout, blur: 3, easing: "Sidebar",
   glyph: "chevron-right", placement: "End", expanded: true, exclusive: false,
 } as const;
 const accordionDefaults: { [L in AccordionLevel]: AccordionSettings<L> } = {
@@ -948,7 +949,7 @@ export const tooltipDefaults = {
   radius: 0,
   offset: 8,
   delay: 300,
-  duration: 120,
+  duration: motionDurations.fade,
   text: { size: "xs", weight: "medium", line: "normal" } as ComponentText,
   variant: "Inverted" as "Inverted" | "Neutral",
 };
@@ -982,7 +983,7 @@ export const sliderDefaults = {
   thumb: 14,
   radius: 0,
   growth: 0,
-  duration: 150,
+  duration: motionDurations.feedback,
 };
 export type SliderEdits = Partial<typeof sliderDefaults> & {
   roles?: Partial<Record<SliderPart, Role>>;

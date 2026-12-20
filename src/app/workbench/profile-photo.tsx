@@ -119,7 +119,7 @@ export function useProfilePhoto(demo: boolean, notify: (text: string, tone?: "er
   }] : [])];
 
   return {
-    seed: profile.id, src, actions, account,
+    src, actions, account,
     picker: <>
       <input hidden ref={picker} type="file" accept={types.join(",")} aria-label="Profile photo"
         onChange={event => {

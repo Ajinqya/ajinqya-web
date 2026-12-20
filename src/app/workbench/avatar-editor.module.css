@@ -4,14 +4,14 @@
 .layout {
   display: grid;
   grid-template-columns: 164px minmax(0, 1fr);
-  gap: 28px;
-  padding-block: 8px 16px;
+  gap: var(--space-7);
+  padding-block: var(--space-2) var(--space-4);
 }
 .preview {
   display: grid;
   justify-items: center;
   align-content: start;
-  gap: 12px;
+  gap: var(--space-3);
 }
 .portrait, .tile {
   --avatar-radius: 0px;
@@ -28,15 +28,15 @@
 }
 .fields {
   display: grid;
-  gap: 8px;
-  margin-top: 12px;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
   min-height: 152px;
   align-content: start;
 }
 .row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(120px, 1.25fr);
-  gap: 8px;
+  gap: var(--space-2);
   align-items: center;
   color: var(--foreground);
   font: var(--font-sm);
@@ -46,12 +46,12 @@
 }
 .caption {
   font: var(--font-sm);
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
 }
 .cuts {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--space-1);
 }
 .cut {
   --avatar-size: var(--glyph);
@@ -60,7 +60,7 @@
 .notice {
   font: var(--font-xs);
   color: var(--secondary-ink);
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
 }
 .notice [role="alert"] {
   color: var(--text-negative-strong, var(--text-neutral-strong));
@@ -68,13 +68,13 @@
 .footer, .tools {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 .footer {
   flex-wrap: wrap;
   justify-content: space-between;
   border-top: 1px solid var(--line);
-  padding-top: 12px;
+  padding-top: var(--space-3);
 }
 .footer .tools:last-child {
   margin-left: auto;
@@ -82,16 +82,16 @@
 @media (max-width: 535px) {
   .layout {
     grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
+    gap: var(--space-4);
   }
   .preview {
     display: flex;
     justify-content: center;
-    gap: 24px;
+    gap: var(--space-6);
   }
   .preview .tools {
     flex-direction: column;
-    gap: 12px;
+    gap: var(--space-3);
   }
   .portrait {
     --avatar-size: 112px;

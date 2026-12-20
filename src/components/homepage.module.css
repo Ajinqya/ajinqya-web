@@ -10,36 +10,36 @@
   grid-template: minmax(0,1fr) / minmax(0,1fr);
   overflow: hidden;
   background: transparent;
-  color: #eeeeee;
-  font: 350 28px/1.18 "Overused Grotesk", sans-serif;
+  color: var(--intro-ink, #eee);
+  font: var(--font-2xl, 350 28px/1.18 "Overused Grotesk", sans-serif);
   cursor: pointer;
   padding: 0;
   border: 0;
   width: 100%;
   height: 100%;
 }
-.loader:not([data-ready=true]) { background: #0e0e0e; animation: fallback 0s 4s forwards; }
+.loader:not([data-ready=true]) { background: var(--intro-canvas, #0e0e0e); animation: fallback 0s 4s forwards; }
 .curtain {
   position: absolute;
   inset: 0;
-  background:#101010;
+  background:var(--intro-canvas, #101010);
   animation: lift var(--wipe) var(--read) var(--ease) forwards;
 }
 .loader:is([data-mode=Type],[data-mode=Pixel]) span {
   position:relative;
   animation: depart var(--read) var(--ease) both;
-  font-size: 22px;
+  font-size: var(--text-xl, 22px);
   background:none;
-  color:#eee;
+  color:var(--intro-ink, #eee);
 }
 .loader em { display:inline-block; overflow:hidden; vertical-align:bottom; font-style:normal; }
 .loader b {
-  display:block; white-space:pre; font-weight:350;
+  display:block; white-space:pre; font-weight:var(--weight-regular, 350);
   animation: typeslide calc(var(--read)*.32) cubic-bezier(.2,.8,.2,1) both;
 }
 .loader:is([data-mode=Type],[data-mode=Pixel])::after {
   content:""; position:absolute; bottom:0; width:100%; height:1px;
-  background:#aaa; transform-origin:left;
+  background:var(--intro-muted, #aaa); transform-origin:left;
   animation: read var(--read) var(--ease) both, lift var(--wipe) var(--read) var(--ease) forwards;
 }
 @keyframes read { from { scale:0 1; } to { scale:1 1; } }
@@ -53,14 +53,14 @@
   overflow-wrap: anywhere;
   text-align: center;
   text-wrap: balance;
-  font-weight: 400;
-  font-size: 23px;
-  background: linear-gradient(106deg,#aaa 35%,white 48%,#aaa 61%) 100% 0 / 300% 100%;
+  font-weight: var(--weight-medium, 400);
+  font-size: var(--text-2xl, 23px);
+  background: linear-gradient(106deg,var(--intro-muted, #aaa) 35%,var(--static-white, white) 48%,var(--intro-muted, #aaa) 61%) 100% 0 / 300% 100%;
   background-clip: text;
   color: transparent;
   animation: greeting var(--read) var(--ease) both, shimmer var(--read) linear both;
 }
-.loader small { display: block; font: 12px/1.4 monospace; margin-top: 22px; color: #bbb; }
+.loader small { display: block; font: var(--text-sm, 12px)/var(--leading-normal, 1.4) monospace; margin-top: var(--space-tools, 22px); color: var(--intro-body, #bbb); }
 @keyframes shimmer { to { background-position: 0% 0; } }
 @keyframes greeting {
   0% { opacity: 0; transform: translateY(10px); }
@@ -73,7 +73,7 @@
   .loader:not([data-ready=true]) { display: none; }
   .loader span, .loader:is([data-mode=Type],[data-mode=Pixel]) span, .loader b, .curtain, .loader:is([data-mode=Type],[data-mode=Pixel])::after { animation: none; }
 }
-@media (max-width: 600px) { .loader span { font-size: 19px; } }
+@media (max-width: 600px) { .loader span { font-size: var(--text-xl, 19px); } }
 
 .site {
   color-scheme: dark;

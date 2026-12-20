@@ -57,6 +57,10 @@ export function shuffle(current: GridRecipe): GridRecipe {
   })) as GridRecipe;
 }
 
+export function gridAvatarSrc(recipe: GridRecipe = starter) {
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(gridPortrait(recipe));
+}
+
 // Four viewBox units equal one sidebar pixel. Overlap rectangular tiles to
 // form hairlines, beard cutouts and expressions without any drawn curves.
 export function gridPortrait(r: GridRecipe) {

@@ -16,7 +16,7 @@ type Family = keyof typeof families;
 
 function Swatch({ color, inverted }: { color?: string; inverted: boolean }) {
   return <span aria-hidden="true" className={s.tokenSwatch}
-    style={{ backgroundColor: inverted ? "#222" : "#fff" }} data-empty={!color || undefined}>
+    style={{ backgroundColor: inverted ? "var(--bg-inverted-normal)" : "var(--static-white)" }} data-empty={!color || undefined}>
     <span style={{ backgroundColor: color }} />
   </span>;
 }

@@ -2748,3 +2748,51 @@ test("Direct Workbench colour references resolve in Graphite, including avatar a
     }
   }
 });
+
+const { productTheme } = loadSource("../src/lib/product-theme.ts", { "./design-studio": studio });
+
+test("Both products inherit reviewed foundations and keep independent colour schemes", () => {
+  const draft = structuredClone(studio.workbenchDirection);
+  const original = productTheme("site").style;
+  draft.changes.typography = { sizes: { lg: 17 } };
+  draft.changes.family = "System";
+  draft.space.gap = 0;
+  draft.space.inset = 6;
+  draft.corners.surface = 0;
+  draft.colors.bases.grey.l = 0.55;
+  const workbench = productTheme("workbench", draft).style;
+  const site = productTheme("site", draft).style;
+  assert.equal(workbench.colorScheme, "light");
+  assert.equal(site.colorScheme, "dark");
+  assert.notEqual(workbench["--canvas"], site["--canvas"]);
+  assert.notEqual(site["--foreground"], original["--foreground"]);
+  assert.equal(site["--foreground"], workbench["--grey-40"]);
+  for (const style of [site, workbench]) {
+    assert.equal(style["--text-lg"], "17px");
+    assert.equal(style["--face"], wb.families.System);
+    assert.equal(style["--space-gap"], "var(--space-0)");
+    assert.equal(style["--space-0"], "0px");
+    assert.equal(style["--space-2"], "8px");
+    assert.equal(style["--space-inset"], "6px");
+    assert.equal(style["--corner-surface"], "0px");
+    assert.ok(style["--ring-focus"]);
+  }
+  assert.equal(site["--motion-feedback"], workbench["--motion-feedback"]);
+  assert.deepEqual(productTheme("site").style, original);
+  assert.equal(site["--sidebar-width"], undefined);
+});
+
+test("The public page and workspace consume the shared product theme", () => {
+  const read = path => readFileSync(new URL("../src/app/" + path, import.meta.url), "utf8");
+  assert.match(read("page.tsx"), /style=\{productTheme\("site"\).style\}/);
+  assert.match(read("workbench/appearance.ts"), /productTheme\("workbench", direction\)/);
+  const css = read("page.module.css");
+  assert.doesNotMatch(css, /#[\da-f]{3,8}\b|font(?:-size)?:[^;{}]*\dpx/i);
+  const style = productTheme("site").style;
+  for (const [, name] of css.matchAll(/var\((--[\w-]+)\)/g)) assert.ok(style[name], name);
+  const workspace = read("workbench/workspace.module.css");
+  for (const selector of ["bubble", "reader", "popup"]) {
+    const block = workspace.split("." + selector + " {")[1].split("}")[0];
+    assert.match(block, /border-radius: var\(--corner-surface\)/);
+  }
+});

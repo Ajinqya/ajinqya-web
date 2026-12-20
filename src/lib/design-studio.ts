@@ -3,7 +3,7 @@ import { defaultColors, interactionValues, oklch, resolveColors, staticColors, u
 import { defaults, normalize, type Appearance } from "./appearance";
 import {
   type Changes, type ControlSize, type Mode, type Step,
-  buttonDefaults, colorPickerVariables, composerInputFont, composerRole, controlHeight, controlSizes, controlSizeIssues,
+  accordionEasings, motionDurations, buttonDefaults, colorPickerVariables, composerInputFont, composerRole, controlHeight, controlSizes, controlSizeIssues,
   failures, inputRole, inputShadow, inputGeometry, preserveOverrides, readChanges, resolveFoundation, navigationVariables, noticeVariables, sidebarVariables, scale, steps,
   canonicalRole, upgradeColorNames, upgradeTabSizes, tabSizes,
   typeIssues, typeVariables, typography, families, primitives, textRoles, tabRecipe, tabRole, selectionCss, type Role,
@@ -108,7 +108,7 @@ export const workbenchDirection: Direction = {
       radius: 0, sizes: { sm: { radius: 0 } }, roles: { selection: "bg-neutral", track: "bg-neutral-normal" } },
     lineTabs: { size: "md", roles: { indicator: "border-brand-strong" } },
     kbd: { fill: "bg-neutral-subtle", borderColor: "border-neutral-subtle", textColor: "text-neutral-subtle" },
-    tooltip: { variant: "Inverted", radius: 0, delay: 150, duration: 120 },
+    tooltip: { variant: "Inverted", radius: 0, delay: 150, duration: motionDurations.fade },
     slider: {
       track: 2, thumb: 12, growth: 0,
       roles: { rail: "border-neutral-subtle", fill: "bg-brand-strong", handle: "bg-brand-strong" },
@@ -192,10 +192,16 @@ export function generatedScale(base: number, ratio: number) {
 
 export function variables(d: Direction, pair: ReturnType<typeof resolveFoundation>, mode: Mode, unit = "vw") {
   const c = d.changes;
-  const vars: Record<string, string> = { ...pair[mode], ...typeVariables(c) };
+  const vars: Record<string, string> = {
+    ...pair[mode], ...typeVariables(c),
+    "--motion-feedback": motionDurations.feedback + "ms ease-out",
+    "--motion-fade": motionDurations.fade + "ms ease-out",
+    "--motion-layout": motionDurations.layout + "ms " + accordionEasings.Sidebar,
+  };
   for (const [name, value] of Object.entries(staticColors)) vars["--" + name] = value;
   if (d.localFace && validFace(d.localFace)) vars["--face"] = '"' + d.localFace + '", ' + vars["--face"];
   Object.assign(vars, colorPickerVariables(c.colorPicker), spaceVariables(d.space, unit), sidebarVariables(c), navigationVariables(c), noticeVariables(c, pair[mode]));
+  if (!d.corners) vars["--corner-surface"] = cornerValues().surface + "px";
   if (d.corners) {
     const c = cornerValues(d.corners);
     for (const key of ["frame", "panel", "surface", "border"] as const)
@@ -343,6 +349,10 @@ export const innerRadius = (outer: number, inset: number) => Math.max(0, outer -
 
 function spaceVariables(space: Direction["space"], unit: string) {
   const vars: Record<string, string> = {};
+  // A primitive remains available when the last role using it changes.
+  const grid = space && "unit" in space ? space.unit : 4;
+  vars["--space-half"] = grid / 2 + "px";
+  for (let i = 0; i <= 12; i++) vars["--space-" + i] = i * grid + "px";
   if (!space) return vars;
   if (!("unit" in space)) {
     for (const [key, value] of Object.entries(space)) {
@@ -358,7 +368,6 @@ function spaceVariables(space: Direction["space"], unit: string) {
     return vars;
   }
   // Preserve the original interpolation and corner rules in older saved studies.
-  for (let i = 0; i <= 12; i++) vars["--space-" + i] = i * space.unit + "px";
   for (const name of ["inset", "stack", "gutter", "gap"] as const) {
     const max = space[name] * space.unit;
     const min = name === "gap" ? max : Math.round(max * space.phone / 100);

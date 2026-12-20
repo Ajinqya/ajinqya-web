@@ -6,6 +6,10 @@ This is the Workbench-wide log. Use the project histories for changes someone wo
 
 [Workbench web](changes/workbench.md) · [Design System](changes/design-system.md) · [Voice for Mac](changes/voice.md) · [Guitar tuner](changes/tuner.md) · [ajinqya.com](changes/site.md)
 
+## 2026-12-21
+
+- Connected [Workbench web](changes/workbench.md) and [ajinqya.com](changes/site.md) to the same [reviewed design foundations](changes/design-system.md).
+
 ## 2026-12-20
 
 - Added a [Color Picker editor](design-system.md#workbench-color-picker) with live light and dark previews.

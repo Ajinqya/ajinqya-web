@@ -8,7 +8,7 @@ import {
   type ComponentProps,
 } from "react";
 import * as Tip from "@radix-ui/react-tooltip";
-import BoringAvatar from "boring-avatars";
+import { gridAvatarSrc } from "@/lib/grid-avatar";
 import Image from "next/image";
 import {
   sliderDefaults,
@@ -26,20 +26,17 @@ export function Kbd({ children, className }: { children: string; className?: str
   return <kbd className={[s.kbd, className].filter(Boolean).join(" ")}>{children}</kbd>;
 }
 
-export function Avatar({ seed = "Workbench", src, label, className }: {
-  seed?: string; src?: string; label?: string; className?: string;
+const defaultAvatar = gridAvatarSrc();
+
+export function Avatar({ src, label, className }: {
+  src?: string; label?: string; className?: string;
 }) {
   const [failed, setFailed] = useState<string>();
   return (
     <b className={[s.avatar, className].filter(Boolean).join(" ")}
       role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
-      {src && src !== failed ? (
-        <Image src={src} alt="" unoptimized width={256} height={256} onError={() => setFailed(src)} />
-      ) : (
-        <BoringAvatar name={seed} variant="bauhaus" square size={28}
-          colors={["var(--avatar-ink, var(--icon-neutral-subtle))", "var(--avatar-fill, var(--bg-neutral-strong))",
-            "var(--bg-brand-strong)", "var(--bg-accent-strong)"]} />
-      )}
+      <Image src={src && src !== failed ? src : defaultAvatar} alt="" unoptimized width={256} height={256}
+        onError={() => { if (src) setFailed(src); }} />
     </b>
   );
 }

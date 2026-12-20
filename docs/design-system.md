@@ -46,9 +46,17 @@ Keep reviewed, version-controlled foundations and component recipes authoritativ
 
 Package names, release automation and hosting remain open until the second-app pilot. No package or registry has been published.
 
+## Shared web theme
+
+[Workbench and ajinqya.com](../src/lib/product-theme.ts) resolve the same reviewed [direction](../src/lib/design-studio.ts). Update shared values there or in the [component foundations](../src/lib/workbench-foundations.ts). Rebuild both routes and verify the result. Changes to a Studio draft stay in the editor or an explicit workspace preview.
+
+Workbench uses the light mapping. The public homepage takes its canvas, text, links and separators from the active neutral ramp in a dark order. Its reading width, column widths, responsive breakpoint and greeting sequence belong to the page. Type steps, spacing, interaction timing and the font family come from the shared direction. The public page only receives the variables it needs for these foundations. Legacy lab styles remain available outside the two product scopes.
+
+Use the semantic spacing role when the intent matches, such as the gap between items. Use grid steps for fixed internal spacing. An explicit zero survives resolution. [Consumer checks](../tests/design-system.test.mjs) vary the neutral ramp, family, type size, spacing and corner settings and check that the site keeps its dark mapping.
+
 ## Workbench runtime
 
-[Graphite light](../src/lib/design-studio.ts) is the single active direction for Workbench on the web, including sign-in and the demo. The workspace and Design System start from the same [colour decisions](../src/lib/studio-colors.ts), [type scale and component recipes](../src/lib/workbench-foundations.ts). Editing a study does not silently change the workspace. Voice and public pages are separate consumers.
+[Graphite light](../src/lib/design-studio.ts) is the single active direction for Workbench on the web, including sign-in and the demo. The workspace and Design System start from the same [colour decisions](../src/lib/studio-colors.ts), [type scale and component recipes](../src/lib/workbench-foundations.ts). Editing a study does not silently change the workspace. Voice uses its own platform export. The public homepage uses the [shared web theme](#shared-web-theme).
 
 - Keep one control for each decision. Foundations and Components share a square-cornered sidebar. Each group expands independently. On narrow screens, open the same navigation above the editor. Changing editors preserves the draft.
 - Workspace, entry preview and composer use grey-0, the sidebar uses grey-10 and the segmented track uses grey-20. The [colour vocabulary](color-nomenclature.md) distinguishes shared semantic roles from consumer assignments. Focus uses accent step 60 independently of text. The main action stays neutral and inverted.
@@ -386,7 +394,7 @@ The [sidebar motion check](../tests/sidebar-motion.mjs) takes an isolated Playwr
 
 **Account.** The avatar, name and chevrons form one menu button with one keyboard stop. Hovering or pressing anywhere in the expanded row highlights only the trailing chevrons. This leaves the avatar at full size without an extra background around it. In the compact rail and phone strip, the tile itself gives feedback. Keyboard focus outlines the whole target. The playground opens the menu with account actions disabled.
 
-**Avatar.** Graphite uses a 28px square in both states. The tile moves with the rail but never scales during the reveal. Matching sizes follow row height edits. A smaller custom size applies to both states with equal vertical and horizontal insets. Cap the tile at the row height. A photo takes precedence. Without a usable image, render a local Boring Avatars Bauhaus tile. The existing fill and ink bindings join brand and warning colours in its palette. There are no initials to contrast-check. Studio uses a fixed sample rather than a personal image.
+**Avatar.** Graphite uses a 28px square in both states. The tile moves with the rail but never scales during the reveal. Matching sizes follow row height edits. A smaller custom size applies to both states with equal vertical and horizontal insets. Cap the tile at the row height. A photo takes precedence. Without a usable image, render the [Grid generator’s starter portrait](../src/lib/grid-avatar.ts). Studio uses the same portrait without loading personal images. Size and radius belong to Sidebar. The generator owns portrait colours. Older fill and ink keys remain readable for saved studies.
 
 **Dividers.** Graphite starts with none. Add a divider before a row when spacing alone does not separate groups. Toggle individual rows, including the collection positions in the sample, or separate every collection after the first. Positions follow list order, never private collection names. The phone strip hides dividers.
 

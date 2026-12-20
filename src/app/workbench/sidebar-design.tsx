@@ -165,8 +165,6 @@ function SidebarControls({ theme }: { theme: Theme }) {
       <PropertyGroup label="Avatar">
         <MetricFields ranges={{ avatarSize: [avatarSize[0], avatarLimit, avatarSize[2]], avatarRadius }}
           values={{ ...values, avatarSize: Math.min(avatarLimit, values.avatarSize) }} edit={dimension} />
-        {color("avatarFill")}
-        {color("avatarInk")}
       </PropertyGroup>
       <PropertyGroup label="Dividers">
         {color("divider")}
