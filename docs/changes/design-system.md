@@ -4,6 +4,7 @@
 
 ## 2026-12-20
 
+- Defined the [per-app theme model](../design-system.md#per-app-themes), including how local choices survive upgrades and how to restore inheritance.
 - Recorded [eight design rules](../../DESIGN.md) and extended checks for square navigation, overlay scrolling and shared shortcut hints.
 
 - Find a foundation or component by name or related terms, including pages inside collapsed groups.

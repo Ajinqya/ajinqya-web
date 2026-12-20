@@ -28,6 +28,7 @@ The repository is in Sprint 1 platform foundation.
 
 ## Starting a thread in ajinqya-web
 
+- During an ongoing conversation, remind Ajinkya when a request introduces an independently shippable outcome, changes product area or would benefit from a separate branch or parallel worktree. Suggest a short thread title and a one-sentence handoff with the relevant decision or file. For implementation, suggest an intent-based branch too. Answer side questions in place and keep iterations on the current outcome together. The reminder is advisory. Respect a choice to continue here and avoid repeating it for the same task.
 - Before building or editing in a new thread, check the current branch, working tree and active worktrees. Fetch `origin/main` and report its short commit ID with the proposed branch name. Ask Ajinkya to confirm the name and wait. An explicit branch name from Ajinkya in this thread counts as confirmation. Research and planning may proceed while waiting.
 - Use `intent/short-kebab-case`. Choose `build/` for new capabilities, `refine/` for improvements, `fix/` for defects, `explore/` for experiments or `maintain/` for upkeep. Omit usernames, dates, ticket numbers and agent prefixes. Example: `refine/toast`.
 - Fetch again if needed before creating the branch. Cut each new task from the latest fetched `origin/main`, never from another task or a stale local branch. If the fetch fails, report it before building. If resuming an existing branch, confirm that with Ajinkya, check divergence and preserve its work. Never reset a branch to reuse a name.

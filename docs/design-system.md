@@ -4,6 +4,20 @@
 
 Workbench web and [Voice for Mac](../mac/Voice/README.md) live in this repository so changes to shared foundations can be checked in both products. Voice [exports the shared recipes](../mac/Voice/export.mjs) for its native controls.
 
+### Per-app themes
+
+Workbench supplies the base. Each app owns a theme containing only its explicit overrides. Resolve the theme before deriving component styles and platform exports so every control using the same role receives the same value. Store reviewed overrides with the app. Studio drafts stay local until applied.
+
+For example, Guitar Tuner could set its brand colour, font family and control radius. It would still inherit Workbench spacing and type sizes. Its browser and embedded Mac versions should use the same tuner theme without changing the surrounding Voice window or Workbench.
+
+| Action | Expected result |
+| --- | --- |
+| Upgrade the shared base | Inherited values follow the upgrade. Explicit overrides stay fixed, even when set to zero or equal to a previous default. |
+| Reset one property | Remove its override so the property follows the current base and future updates. |
+| Edit another app | Its changes stay scoped to that app, including when both previews are open together. |
+
+During the second-app pilot, verify these cases and compare a saved theme with its reloaded result. This is the intended distribution model. The current Studio saves drafts and does not install themes into other apps.
+
 ### Proposed rollout
 
 [Visual roadmap](workbench-roadmap.html) · [Design System changes](changes/design-system.md)

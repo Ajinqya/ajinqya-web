@@ -12,6 +12,7 @@ This is the Workbench-wide log. Use the project histories for changes someone wo
 
 ### Workflow updates
 
+- Added reminders when a request would benefit from a separate Codex thread. Recorded how [per-app themes](design-system.md#per-app-themes) inherit shared defaults.
 - Added [branch and review instructions](../AGENTS.md#starting-a-thread-in-ajinqya-web), a [parallel work guide](parallel-work.md) and separate project histories.
 - Mapped the [shared UI rollout](design-system.md#distribution) from the current recipes to a second consumer.
 
