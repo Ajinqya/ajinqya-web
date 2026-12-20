@@ -10,7 +10,13 @@ This is the Workbench-wide log. Use the project histories for changes someone wo
 
 - Connected [Workbench web](changes/workbench.md) and [ajinqya.com](changes/site.md) to the same [reviewed design foundations](changes/design-system.md).
 
+- Kept the [Workbench sidebar](design-system.md#workbench-sidebar) footer outside the scroll fade and prevented hidden feature previews from creating overflow. See the [Workbench update](changes/workbench.md#2026-12-21).
+
+- Added [illustrated feature previews](changes/workbench.md#2026-12-21) to the Workbench sidebar and every project history. Kept titles and descriptions together and centred each illustration in a near-square box the width of the description. Increased the space between entries and added hover motion that respects reduced motion. Both use the brand accent and the same [project notes](workbench.md#changelog).
+
 ## 2026-12-20
+
+- Added a [Changelog](changes/workbench.md) and a New in Workbench sidebar card. Filled in earlier milestones from the shared history. See [how to add an update](workbench.md#changelog).
 
 - Added a [Color Picker editor](design-system.md#workbench-color-picker) with live light and dark previews.
 

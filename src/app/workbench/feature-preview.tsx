@@ -1,0 +1,494 @@
+import { useId, type ReactNode } from "react";
+import type { Preview } from "@/lib/changelog";
+import s from "./workspace.module.css";
+
+// Keep the drawings on the same 180 × 108 drafting grid.
+const paper = "var(--canvas)";
+const ink = "currentColor";
+const tint = "color-mix(in srgb, currentColor 9%, var(--canvas))";
+const accent = "var(--bg-brand-strong)";
+
+function Sheets({ hatch }: { hatch: string }) {
+  return (
+    <>
+      <path d="M36 28V67M144 35V73M96 65V102" strokeDasharray="2 3" opacity=".48" />
+      <path d="M30 68 83 39 151 75 98 104Z" stroke="none" fill={hatch} />
+      {[30, 15, 0].map(offset => (
+        <g key={offset} transform={`translate(0 ${offset})`} data-move={offset === 0 ? "lift" : undefined}>
+          <path d="M36 32v3l60 32 48-26v-3" fill={tint} />
+          <path d="M36 32 84 6 144 38 96 64Z" fill={paper} />
+          <path d="M96 64v3" />
+          {offset === 0 && (
+            <g transform="matrix(1 .533 -1 .542 84 6)">
+              <path d="M0 9H60" opacity=".45" />
+              <path d="M5 4.5h1m3 0h1m3 0h1" strokeWidth="2" />
+              <path d="M44 0h9v17l-4.5-3.5L44 17Z" fill={accent} />
+              <path d="M10 16v24" />
+              {[16, 27, 38].map((y, i) => (
+                <g key={y} transform={`translate(10 ${y})`}>
+                  <rect x="-2" y="-2" width="4" height="4" fill={i ? paper : accent} />
+                  <path d={i === 1 ? "M7 -1h23" : "M7 -1h16"} strokeWidth="1.8" />
+                  <path d={i === 0 ? "M7 3h25" : "M7 3h34"} opacity=".45" />
+                </g>
+              ))}
+            </g>
+          )}
+        </g>
+      ))}
+    </>
+  );
+}
+
+function AvatarHead({ hatch }: { hatch: string }) {
+  return (
+    <>
+      <path d="M40 77 94 48 140 73 86 102Z" fill={hatch} stroke="none" />
+      <path d="M60 78v-8l35-19 28 15v8L88 93Z" fill={paper} />
+      <path d="M60 70 88 85l35-19M88 85v8" />
+      <path d="M61 36 99 16l27 14v33L88 84 61 69Z" fill={paper} />
+      <path d="M61 36 88 51v33L61 69Z" fill={tint} />
+      <path d="M61 36 88 51v33L61 69Z" fill={hatch} />
+      <path d="M55 27 98 4l32 17v12l-12 6v-5l-8 4v5l-13 7v-4l-8 4v11l-8-4v-6l-9-5v12l-17-9Z" fill={ink} />
+      <path d="M55 27 87 44l43-23L98 4Z" fill={tint} />
+      <path d="M62 27 98 8m-24 25 35-19m-29 22 16-9" opacity=".4" />
+      <path d="M67 50v10l8 4 5-3V51l-8-4Z" fill={paper} />
+      <path d="M67 50 75 54v10m0-10 5-3" />
+      <g transform="matrix(1 -.54 0 1 88 52)">
+        <g data-move="glasses">
+          <path d="M-10 -5 3 3M18 7h6" strokeWidth="2" />
+          {[2, 23].map(x => (
+            <g key={x} transform={`translate(${x} 1)`}>
+              <rect width="16" height="13" rx="3" fill={accent} strokeWidth="1.3" />
+              <rect x="3" y="3" width="10" height="7" rx="1" fill={paper} />
+              <path d="M9 5v3" strokeWidth="2" />
+            </g>
+          ))}
+        </g>
+        <path d="M15 22q6 6 12 0" strokeWidth="1.6" />
+      </g>
+      <path d="M41 23v-8h8m87 0h8v8M41 76v8h8m87 0h8v-8" opacity=".55" />
+    </>
+  );
+}
+
+function Speaker({ hatch }: { hatch: string }) {
+  return (
+    <>
+      <path d="M41 83 95 54 137 77 83 106Z" fill={hatch} stroke="none" />
+      <path d="M51 30 97 5 125 20 79 45Z" fill={paper} />
+      <path d="M51 30 79 45v54L51 84Z" fill={tint} />
+      <path d="M51 30 79 45v54L51 84Z" fill={hatch} />
+      <path d="M58 40v13m4-11v13m4-11v13m4-11v13" />
+      <g transform="matrix(1 -.54 0 1 79 45)">
+        <rect width="46" height="54" fill={paper} />
+        <circle cx="23" cy="31" r="17" fill={accent} />
+        <circle cx="23" cy="31" r="13" fill={paper} />
+        <circle data-move="pulse" cx="23" cy="31" r="6" fill={ink} />
+        <path d="M14 8h18" strokeDasharray="1 3" strokeWidth="2.5" />
+        <path d="M4 4h.1M42 4h.1M4 50h.1M42 50h.1" strokeWidth="2" />
+      </g>
+      <path d="M75 24v4a7 4 0 0 0 14 0v-4" fill={tint} />
+      <ellipse cx="82" cy="24" rx="7" ry="4" fill={paper} />
+      <path d="m82 24 4 2" />
+      <path d="m96 18 6-3m-2 5 6-3" strokeWidth="2" />
+      <path data-move="wave" d="M134 45q9 5 6 17m0-24q15 9 8 27m-2-34q21 12 10 37" strokeWidth="1.5" />
+    </>
+  );
+}
+
+export function FeaturePreview({ preview = "sheets" }: { preview?: Preview }) {
+  const id = useId();
+  return (
+    <svg data-preview-art={preview} viewBox="0 0 180 108" aria-hidden="true" className={s.featurePreview}
+      fill="none" stroke={ink} strokeWidth=".95" strokeLinejoin="round" strokeLinecap="round">
+      <defs>
+        <pattern id={id} patternUnits="userSpaceOnUse" width="5" height="2.7">
+          <path d="M0 2.7 5 0" strokeWidth=".55" opacity=".65" />
+        </pattern>
+      </defs>
+      <path opacity=".12" strokeWidth=".7"
+        d="M0 44 118 108M0 12 178 108M38 0 180 77M102 0 180 42M0 70 130 0M0 37 68 0M0 104 180 7M60 108 180 43M124 108 180 78" />
+      <Drawing preview={preview} hatch={`url(#${id})`} />
+    </svg>
+  );
+}
+
+// An 84 × 54 face shared by the upright instruments and browser windows.
+function Panel({ hatch, children }: {
+  hatch: string; children: ReactNode;
+}) {
+  return (
+    <>
+      <path d="M29 83 124 49 153 65 60 100Z" fill={hatch} stroke="none" />
+      <path d="M39 29 123 3l10 6-84 26Z" fill={tint} />
+      <path d="M39 29 49 35v54L39 83Z" fill={hatch} />
+      <g transform="matrix(1 -.31 0 1 49 35)">
+        <rect width="84" height="54" fill={paper} />
+        {children}
+      </g>
+    </>
+  );
+}
+
+function Waveform() {
+  return (
+    <g strokeWidth="2.6">
+      {[3, 8, 5, 13, 9, 18, 7, 4, 12, 15, 6, 10, 3].map((height, i) => (
+        <path key={i} d={`M${i * 4} ${-height}v${height * 2}`}
+          stroke={i < 7 ? accent : ink} />
+      ))}
+    </g>
+  );
+}
+
+function Meter() {
+  return (
+    <>
+      <path d="M11 38A32 32 0 0 1 73 38" strokeWidth="5" stroke={tint} />
+      {Array.from({ length: 13 }, (_, i) => (
+        <path key={i} d="M42 10v5" transform={`rotate(${12 * (i - 6)} 42 43)`} />
+      ))}
+      <g data-move="needle">
+        <path d="M42 43 36 14" stroke={accent} strokeWidth="2.5" />
+      </g>
+      <circle cx="42" cy="43" r="4" fill={accent} />
+    </>
+  );
+}
+
+function Message({ second = false }: { second?: boolean }) {
+  return (
+    <g>
+      <path d={second ? "M0 0H65V28H52V38L40 28H0Z" : "M0 0H65V28H24L12 38V28H0Z"}
+        fill={second ? tint : paper} />
+      <circle cx="11" cy="14" r="5" fill={accent} />
+      <path d="M23 10H54M23 17H43" strokeWidth="2" />
+    </g>
+  );
+}
+
+function Messages({ preview }: { preview: Preview }) {
+  return (
+    <g transform="matrix(1 -.32 0 1 34 41)">
+      <Message />
+      <g transform="translate(41 31)">
+        <g data-move="lift">
+          {preview === "reply" ? <Message second /> : (
+            <>
+              <path d="M0 0H65V28H52V38L40 28H0Z" fill={paper} />
+              {preview === "ask"
+                ? <path d="M32 4Q33 14 44 14Q33 15 32 24Q31 15 21 14Q31 13 32 4Z" fill={accent} />
+                : <g transform="translate(14 14) scale(.78 .5)"><Waveform /></g>}
+            </>
+          )}
+        </g>
+      </g>
+      {preview === "ask" && <path d="M80 5q0-8 8-8t8 7q0 4-8 8v4m0 6v1" strokeWidth="3" />}
+    </g>
+  );
+}
+
+function Microphone({ hatch }: { hatch: string }) {
+  return (
+    <>
+      <ellipse cx="93" cy="91" rx="34" ry="11" fill={hatch} stroke="none" />
+      <path d="M67 86v4a23 9 0 0 0 46 0v-4" fill={tint} />
+      <ellipse cx="90" cy="86" rx="23" ry="9" fill={paper} />
+      <path d="M87 68v18q3 3 6 0V68" fill={tint} />
+      <path d="M67 39v8a23 23 0 0 0 46 0v-8" strokeWidth="3" />
+      <rect x="73" y="8" width="34" height="55" rx="17" fill={paper} />
+      <path d="M75 25h30M74 31h32M74 37h32M75 43h30" />
+      <circle data-move="pulse" cx="90" cy="53" r="3" fill={accent} />
+      <path data-move="wave" d="M120 18q9 9 0 18m7-25q15 16 0 32" strokeWidth="2" />
+    </>
+  );
+}
+
+function Keys({ hatch }: { hatch: string }) {
+  return (
+    <>
+      <path fill={hatch} stroke="none" d="M20 62 112 14 161 42 68 94Z" />
+      {[2, 1, 0].map(i => (
+        <g key={i} transform={`translate(${23 + i * 33} ${48 - i * 18})`}>
+          <g data-move={i === 1 ? "press" : undefined}>
+            <path d="M0 16 29 0l30 16v10L30 42 0 26Z" fill={paper} />
+            <path d="M0 16 30 32v10L0 26Z" fill={tint} />
+            <path d="M0 16 29 0l30 16-29 16Z" fill={i === 1 ? accent : paper} />
+            <g transform="matrix(1 -.54 1 .54 29 16)" strokeWidth="1.6">
+              {i === 1
+                ? <path d="M0 7V-7m-6 6 6-6 6 6" stroke={paper} />
+                : <path d={i ? "M-7 0H7M1-6l6 6-6 6" : "M7 0H-7m6-6-6 6 6 6"} />}
+            </g>
+          </g>
+        </g>
+      ))}
+    </>
+  );
+}
+
+function Folder({ hatch, share }: { hatch: string; share: boolean }) {
+  return (
+    <>
+      <path d="M27 86 115 48 152 64 59 104Z" stroke="none" fill={hatch} />
+      <g transform="matrix(1 -.43 0 .86 37 42)">
+        <path d="M0 0H30l7 8H81V58H0Z" fill={tint} />
+        <g data-move="lift">
+          <rect x="7" y="12" width="70" height="45" fill={paper} />
+          <rect x="13" y="18" width="69" height="42" fill={paper} />
+          <path d="M19 23h23" />
+        </g>
+        <path d="M0 58 12 70H95L106 28H22L12 70" fill={paper} />
+        <path d="M0 58 22 28 12 70Z" fill={tint} />
+        {share ? (
+          <g data-move="slide">
+            <path d="M45 47 59 36v7q16 0 19 17-6-10-19-9v7Z" fill={accent} />
+          </g>
+        ) : <path d="M41 40H47V58H41ZM51 40h5v18h-5zm10 1 5-1 4 17-5 1Z" fill={accent} />}
+      </g>
+    </>
+  );
+}
+
+function Vinyl({ hatch }: { hatch: string }) {
+  return (
+    <>
+      <path d="M25 78 113 38 154 60 66 103Z" fill={hatch} stroke="none" />
+      <g transform="matrix(1 -.37 0 1 33 36)">
+        <g data-move="slide">
+          <circle cx="76" cy="44" r="34" fill={ink} />
+          {[21, 25, 29].map(r => <circle key={r} cx="76" cy="44" r={r} stroke={paper} opacity=".45" />)}
+          <circle cx="76" cy="44" r="12" fill={accent} />
+          <circle cx="76" cy="44" r="3" fill={paper} />
+        </g>
+        <path d="M0 0H64V64H0Z" fill={paper} />
+        <path d="M0 64l6 5h64V5l-6-5v64Z" fill={tint} />
+        <path d="M9 11h29M9 16h16" strokeWidth="2" />
+        <path d="M8 54 27 29l10 14 8-8 12 19Z" fill={hatch} />
+        <circle cx="46" cy="21" r="7" fill={accent} />
+      </g>
+    </>
+  );
+}
+
+function Cards({ preview }: { preview: Preview }) {
+  return (
+    <g transform="matrix(1 -.32 0 1 37 42)">
+      {[0, 1, 2].map(i => (
+        <g key={i} transform={`translate(${i * 13} ${i * 10})`}>
+          <g data-move={i === 2 ? "lift" : undefined}>
+            <rect width="78" height="48" fill={paper} />
+            <path d="M0 48 4 52H82V4L78 0V48Z" fill={tint} />
+            {preview === "carousel" ? (
+              <>
+                <path d="M8 36 27 12 39 27 49 19 69 36Z" fill={tint} />
+                <circle cx="59" cy="12" r="6" fill={accent} />
+                <path d="M33 42h12" strokeDasharray="1 4" strokeWidth="2" />
+              </>
+            ) : (
+              <>
+                <path d="M24 14h28M24 21h38M24 27h22" strokeWidth="2" />
+                <circle cx="13" cy="17" r="6" fill={accent} />
+                <path d="M2 45h48" stroke={accent} strokeWidth="3" />
+                {preview === "pause" && (
+                  <g data-move="slide">
+                    <circle cx="67" cy="40" r="14" fill={accent} />
+                    <path d="M64 35v10m6-10v10" stroke={paper} strokeWidth="3" />
+                  </g>
+                )}
+              </>
+            )}
+          </g>
+        </g>
+      ))}
+    </g>
+  );
+}
+
+function Palette({ hatch }: { hatch: string }) {
+  return (
+    <g transform="translate(69 85)">
+      <path d="M-35 2 42-40 85-13 8 19Z" fill={hatch} stroke="none" />
+      {[-27, 2, 31, 60].map((angle, i) => (
+        <g key={angle} transform={`rotate(${angle})`}>
+          <g data-move={i === 0 ? "hinge" : undefined}>
+            <rect x="-12" y="-75" width="24" height="84" rx="4" fill={paper} />
+            {[0, 1, 2, 3].map(j => (
+              <rect key={j} x="-9" y={-71 + j * 15} width="18" height="13"
+                stroke="none" fill={i === 2 ? accent : ink} opacity={.95 - j * .22} />
+            ))}
+          </g>
+        </g>
+      ))}
+      <circle r="3" fill={ink} />
+    </g>
+  );
+}
+
+function Phone({ hatch }: { hatch: string }) {
+  return (
+    <>
+      <path fill={hatch} stroke="none" d="M38 81 96 52 141 77 86 105Z" />
+      <g transform="matrix(1 -.44 0 1 66 29)">
+        <rect x="-7" y="-6" width="50" height="78" rx="6" fill={tint} />
+        <rect width="50" height="78" rx="6" fill={paper} />
+        <path d="M20 6h10M17 72h16" strokeWidth="2" />
+        <g transform="translate(0 18) scale(.59 .75)"><Meter /></g>
+        <path d="M14 61h22" strokeDasharray="1 3" strokeWidth="2" />
+      </g>
+    </>
+  );
+}
+
+function ConsoleFace({ preview }: { preview: Preview }) {
+  switch (preview) {
+    case "tuner": return <Meter />;
+    case "sliders": return (
+      <>
+        {[14, 27, 40].map((y, i) => (
+          <g key={y} transform={`translate(10 ${y})`}>
+            <path d="M0 0H64" strokeWidth="2" />
+            <circle cx={[18, 44, 28][i]} cy="0" r="5" fill={i === 1 ? accent : paper}
+              data-move={i === 1 ? "slide" : undefined} />
+          </g>
+        ))}
+      </>
+    );
+    case "contrast":
+    case "theme": return (
+      <>
+        <path d="M42 0H84V54H42Z" fill={ink} />
+        <g data-move="turn">
+          <circle cx="42" cy="27" r="18" fill={paper} />
+          <path d="M42 9A18 18 0 0 0 42 45Z" fill={accent} />
+          {preview === "theme" && <path d="M42 9C26 29 58 25 42 45A18 18 0 0 1 42 9Z" fill={ink} />}
+        </g>
+        {preview === "contrast" && <path d="M6 8h12M6 13h8M6 18h11M6 23h6" />}
+        <path d="M68 43h10m-5-5v10" stroke={paper} />
+      </>
+    );
+    case "type": return (
+      <>
+        <path d="M7 42h70M7 11h70" strokeDasharray="2 3" />
+        <path d="M13 42 25 11h6l12 31h-7l-3-8H22l-3 8ZM24 29h8l-4-11Z" fillRule="evenodd" fill={accent} />
+        <path d="M51 24q19-8 19 4v14m0-12q-21-1-19 8 4 10 19-2" strokeWidth="3" />
+        <path data-move="slide" d="M74 16h6m-3 0v26m-3 0h6" />
+      </>
+    );
+    case "tracks": return (
+      <>
+        <path d="M0 27H84" />
+        {[14, 40].map((y, i) => (
+          <g key={y} transform={`translate(22 ${y}) scale(1.12 .54)`}>
+            <circle cx="-12" r="5" fill={i ? ink : accent} />
+            <Waveform />
+          </g>
+        ))}
+        <path data-move="slide" d="M48 3h8l-4 5v43V8Z" fill={ink} />
+      </>
+    );
+    case "recorder": return (
+      <>
+        <rect x="6" y="11" width="72" height="32" rx="16" fill={tint} />
+        <circle cx="21" cy="27" r="7" fill={accent} data-move="pulse" />
+        <g transform="translate(36 27) scale(.68 .56)"><Waveform /></g>
+      </>
+    );
+    case "alert": return (
+      <>
+        <g transform="translate(8 26) scale(.87 .8)"><Waveform /></g>
+        <g data-move="lift">
+          <path d="M64 10 80 42H48Z" fill={accent} />
+          <path d="M64 22v9m0 5v.1" stroke={paper} strokeWidth="3" />
+        </g>
+      </>
+    );
+    case "transcript": return (
+      <>
+        <g transform="translate(18 16) scale(1 .55)"><Waveform /></g>
+        <path d="M9 33H74M9 40H52" strokeWidth="2" />
+        <rect x="55" y="38" width="14" height="4" fill={accent} data-move="slide" />
+      </>
+    );
+    default: return <BrowserFace preview={preview} />;
+  }
+}
+
+function BrowserFace({ preview }: { preview: Preview }) {
+  return (
+    <>
+      <path d="M0 10H84M5 5h1m3 0h1m3 0h1" />
+      {preview === "navigation" ? (
+        <>
+          <path d="M30 10v44M6 18h14M6 38h17M6 45h10M38 21h37M38 28h24" />
+          <rect x="4" y="24" width="20" height="7" data-move="slide" fill={accent} />
+          <rect x="38" y="35" width="36" height="12" fill={tint} />
+        </>
+      ) : preview === "compare" ? (
+        <>
+          <rect x="7" y="17" width="32" height="30" fill={tint} />
+          <path d="M46 18h30M46 25h24M46 32h16" />
+          <g data-move="lift">
+            <rect x="56" y="39" width="31" height="22" fill={paper} />
+            <rect x="62" y="33" width="31" height="22" fill={accent} />
+            <path d="M72 44l4 4 7-8" stroke={paper} strokeWidth="2" />
+          </g>
+        </>
+      ) : preview === "tabs" ? (
+        <>
+          <path d="M8 18H22M30 18H45M55 18H70M0 24H84" />
+          <rect x="28" y="22" width="20" height="3" data-move="slide" fill={accent} />
+          <path d="M9 32h58M9 39h33M9 46h40" strokeWidth="2" opacity=".5" />
+        </>
+      ) : preview === "homepage" || preview === "footer" ? (
+        <>
+          <path d="M9 19h30M9 25h19M9 31h34M0 40H84" />
+          <g data-move={preview === "homepage" ? "lift" : undefined}>
+            <path d="M49 34 60 18l7 10 4-5 7 11Z" fill={preview === "homepage" ? accent : tint} />
+            <circle cx="73" cy="17" r="3" />
+          </g>
+          <g data-move={preview === "footer" ? "slide" : undefined}>
+            <rect x="8" y="44" width="18" height="5" fill={accent} />
+            <path d="M55 47h6m4 0h6" />
+          </g>
+        </>
+      ) : (
+        <>
+          <rect x="7" y="19" width="70" height="24" fill={paper} />
+          <path d="M13 28h23M13 34h18" strokeWidth="2" />
+          {preview === "cursor" ? (
+            <path data-move="slide" d="M42 22h9m-4.5 0v17M42 39h9" stroke={accent} strokeWidth="2" />
+          ) : preview === "erase" ? (
+            <g data-move="slide">
+              <path d="M39 32 48 22h23v20H48Z" fill={accent} />
+              <path d="m53 28 8 8m0-8-8 8" stroke={paper} strokeWidth="2" />
+            </g>
+          ) : (
+            <path data-move="lift" d="M52 29 76 45l-10 2 5 10-6 3-5-11-8 7Z" fill={accent} />
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+function Drawing({ preview, hatch }: { preview: Preview; hatch: string }) {
+  switch (preview) {
+    case "sheets": return <Sheets hatch={hatch} />;
+    case "avatar": return <AvatarHead hatch={hatch} />;
+    case "sound": return <Speaker hatch={hatch} />;
+    case "keys": return <Keys hatch={hatch} />;
+    case "palette": return <Palette hatch={hatch} />;
+    case "microphone": return <Microphone hatch={hatch} />;
+    case "vinyl": return <Vinyl hatch={hatch} />;
+    case "phone": return <Phone hatch={hatch} />;
+    case "share":
+    case "library": return <Folder hatch={hatch} share={preview === "share"} />;
+    case "ask":
+    case "dictate":
+    case "reply": return <Messages preview={preview} />;
+    case "carousel":
+    case "pause":
+    case "toasts": return <Cards preview={preview} />;
+    default: return <Panel hatch={hatch}><ConsoleFace preview={preview} /></Panel>;
+  }
+}

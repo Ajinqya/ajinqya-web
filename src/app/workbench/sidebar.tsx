@@ -3,6 +3,8 @@ import { Icon } from "@/components/ui/icon";
 import { objectName } from "@/lib/icon-drawings";
 import { collectionDivider, sidebarDefaults, sidebarDividers, type SidebarBoundary } from "@/lib/workbench-foundations";
 import type { WorkbenchTheme } from "./appearance";
+import { FeatureCard } from "./changelog";
+import type { Change } from "@/lib/changelog";
 import { Button } from "./button";
 import { Avatar, Divider, Kbd, searchShortcut, Tooltip } from "./controls";
 import { isGlyph } from "./icon-picker";
@@ -27,6 +29,7 @@ export function Sidebar({
   theme,
   sounds,
   photo,
+  changes,
   onLogout,
   preview,
 }: {
@@ -41,11 +44,14 @@ export function Sidebar({
   create?: () => void;
   theme: WorkbenchTheme;
   sounds?: { enabled: boolean; toggle: () => void };
+  changes?: Change[] | null;
   photo?: ReturnType<typeof useProfilePhoto>;
   onLogout?: () => void;
   preview?: { mode: string; state: string; openDesign: () => void };
 }) {
-  const tool = hash === "#design-system";
+  const designActive = hash === "#design-system";
+  const changelog = hash === "#changelog" || hash.startsWith("#changelog/");
+  const tool = designActive || changelog;
   const { sidebarLayout, sidebarOptions } = theme.components;
   const { leadingIcon, buttonIcon, toggleIcon } = { ...sidebarDefaults, ...sidebarLayout };
   const collapseIcon = isGlyph(sidebarOptions?.collapse) ? sidebarOptions.collapse : "Sidebar";
@@ -150,15 +156,24 @@ export function Sidebar({
           ))}
         </div>
       </section>
+      {changes && <FeatureCard entries={changes} collapsed={collapsed || changelog} />}
+      </ScrollArea>
       <footer>
         {divider("design")}
+        <Tooltip label="Changelog" enabled={collapsed} side="right">
+          <a href="#changelog" aria-label="Changelog" aria-current={changelog ? "page" : undefined}
+            {...staticAction} onClick={preview ? event => event.preventDefault() : undefined}>
+            <Icon name="stacked-sheets" size={leadingIcon} />
+            <span>Changelog</span>
+          </a>
+        </Tooltip>
         <Tooltip label="Design System" enabled={collapsed} side="right">
           {preview ? (
-            <button aria-label="Design System" aria-current={tool ? "page" : undefined} onClick={preview.openDesign}>
+            <button aria-label="Design System" aria-current={designActive ? "page" : undefined} onClick={preview.openDesign}>
               {design}
             </button>
           ) : (
-            <a href="#design-system" aria-label="Design System" aria-current={tool ? "page" : undefined}>
+            <a href="#design-system" aria-label="Design System" aria-current={designActive ? "page" : undefined}>
               {design}
             </a>
           )}
@@ -194,7 +209,6 @@ export function Sidebar({
           ]}
         />
       </footer>
-      </ScrollArea>
     </aside>
   );
 }

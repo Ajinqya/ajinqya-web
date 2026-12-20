@@ -13,6 +13,20 @@ Development without credentials stores entries in this browser on this origin on
 5. Save and retrieve a test note in a second browser. Verify a signed-out browser and a different account cannot read or write rows. Check sign-out. Notes refresh on reload; concurrent edits require manual reconciliation.
 6. Set the same two public variables on Vercel before building. Register the exact preview callback in Supabase and test before changing Framer DNS. Review dependency advisories and existing lab routes before launch. The public activity integrations have separate configuration.
 
+## Changelog
+
+Choose [Changelog](/workbench#changelog) in the sidebar to browse all five project histories. Filter by project, change type or both. Switch back to Home, Stream or Library to continue writing.
+
+New in Workbench shows one of the three latest Workbench additions in the expanded sidebar. Use the previous and next buttons or the left and right arrow keys while the card has focus. Choose the illustration or headline to read the full entry. Dismiss the card to hide it in this browser until the leading feature changes. Put new features first within a day and keep published headlines stable because the date and headline identify each link. Reload Workbench to pick up new entries.
+
+Write each update as `- **Headline** What changed for the reader.` Indent supporting bullets by two spaces to keep technical details in the file. Add one top-level bullet per update under a `## YYYY-MM-DD` heading in the relevant [project file](changelog.md#projects). Use `### Added`, `### Changed`, `### Fixed` or `### Removed` to group entries. Without a group, the first word sets the type if it matches a category. Other entries default to Changed. Keep each bullet on one line. Links appear as plain text on the page.
+
+Append a drawing marker such as `<!-- preview: sheets -->` to the bullet. Pick a name from [previews](../src/lib/changelog.ts). The sidebar and changelog use the same [drawing](../src/app/workbench/feature-preview.tsx). The marker stays out of the text and link. Entries without a recognised marker fall back to the stack of release notes.
+
+Hover over an illustration or the sidebar card to move one detail. The drawing returns to rest when the pointer leaves. Touch and reduced motion keep the illustration still. [Browser checks](../tests/changelog-flow.mjs) cover both surfaces.
+
+The workspace loads the project files once when it opens. The shared log stays separate to avoid duplicate entries. Production requires the workspace owner and includes the files from the deployed revision. Development previews use repository notes only.
+
 ## Home and captures
 
 Run [workbench-media.sql](workbench-media.sql) once after the owner function and entries table exist. This adds a metadata column and an owner-only private file bucket (20 MB per file). Check that no broader storage policies apply. Existing entries default to Personal. Clueso and Personal are organizing filters in one account, not separate security boundaries. Do not upload employer data without authorization.

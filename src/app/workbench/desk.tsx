@@ -1,6 +1,7 @@
 "use client";
 
 import { useWorkbenchSounds } from "./sounds";
+import { Changelog, useChangelog } from "./changelog";
 import { Sidebar, type View } from "./sidebar";
 import { AskWorkbench } from "./ask";
 import { CollectionDialog, SearchDialog } from "./entry-dialogs";
@@ -181,8 +182,10 @@ export function Desk({
     () => location.hash,
     () => "",
   );
-  const tool = hash === "#design-system";
-  const theme = useAppearance(!tool);
+  const feed = useChangelog();
+  const changelog = hash === "#changelog" || hash.startsWith("#changelog/");
+  const tool = changelog || hash === "#design-system";
+  const theme = useAppearance(hash !== "#design-system");
   const [items, setItems] = useState(initial);
   const [usedQueues, setUsedQueues] = useState(
     () =>
@@ -870,6 +873,7 @@ export function Desk({
         <TabRules changes={theme.components} />
         <ComposerRules changes={theme.components} />
         <Sidebar
+          changes={feed.entries}
           photo={photo}
           sounds={sounds}
           theme={theme}
@@ -891,7 +895,7 @@ export function Desk({
         {tool && (
           <div className={s.tool}>
             {toast}
-            <SystemTool theme={theme} sounds={sounds} />
+            {changelog ? <Changelog key={hash} feed={feed} target={hash.slice("#changelog/".length)} /> : <SystemTool theme={theme} sounds={sounds} />}
           </div>
         )}
         <div className={s.canvas} hidden={tool} data-stream={stream}>

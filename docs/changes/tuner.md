@@ -4,4 +4,6 @@
 
 ## 2026-12-18
 
-- Added the mobile web tuner at `/tuner`. Pitch detection runs on the device.
+### Added
+
+- **Tune your guitar from your phone** Open /tuner in your mobile browser. Your device listens through the microphone and detects pitch locally. <!-- preview: phone -->

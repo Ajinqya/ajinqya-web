@@ -97,7 +97,7 @@ export async function checkSidebarMotion(page) {
         assert.ok(frames.some(f => f.width > rail.width && f.width < full.width));
         assert.ok(frames.some(f => f.opacity > 0 && f.opacity < 1));
         assert.equal(end.opacity, collapse ? 0 : 1);
-        assert.equal(end.rows.length, 6);
+        assert.equal(end.rows.length, 7);
         for (const j of end.rows.keys()) {
           const compact = (collapse ? end : start).rows[j];
           const expanded = (collapse ? start : end).rows[j];
@@ -180,4 +180,44 @@ export async function checkAccountRow(page) {
     assert.ok(await row.evaluate(button => button.matches(":focus-visible")
       && getComputedStyle(button).outlineStyle !== "none"));
   }
+}
+
+// Use the default demo with New in Workbench available.
+export async function checkSidebarHeight(page) {
+  const side = page.locator("main > aside");
+  const viewport = side.locator("[data-radix-scroll-area-viewport]").first();
+  const toggle = side.getByRole("button", { name: "Toggle sidebar" });
+  async function check(overflow) {
+    // Collapsing can cancel a running transition and start a replacement.
+    await page.waitForFunction(() => !document.querySelector("main > aside")
+      .getAnimations({ subtree: true }).some(animation => animation.playState === "running"));
+    const bounds = await side.evaluate(el => {
+      const pane = el.querySelector("[data-radix-scroll-area-viewport]");
+      const account = el.querySelector('[aria-label="Account"]');
+      const box = el.getBoundingClientRect();
+      return {
+        fullHeight: box.top === 0 && box.bottom === innerHeight,
+        pinned: innerHeight - account.getBoundingClientRect().bottom === parseFloat(getComputedStyle(el).paddingBottom),
+        outsideMask: !pane.contains(account) && el.querySelector("footer").parentElement === el,
+        overflow: pane.scrollHeight > pane.clientHeight,
+      };
+    });
+    assert.deepEqual(bounds, { fullHeight: true, pinned: true, outsideMask: true, overflow });
+  }
+
+  await page.setViewportSize({ width: 1440, height: 1024 });
+  await side.getByRole("region", { name: "New in Workbench" }).waitFor();
+  await check(false);
+  await side.getByRole("link", { name: "Changelog", exact: true }).click();
+  await page.getByRole("region", { name: "Updates" }).waitFor();
+  await check(false);
+  await side.getByRole("button", { name: "Home" }).click();
+  await page.setViewportSize({ width: 1024, height: 460 });
+  await check(true);
+  await viewport.evaluate(el => { el.scrollTop = el.scrollHeight; });
+  await check(true);
+  await toggle.click();
+  await check(false);
+  await toggle.click();
+  await check(true);
 }

@@ -357,7 +357,7 @@ For new component editors, use PropertyGroups or PropertyGroup for collapsible s
 
 ### Workbench sidebar
 
-Use the sidebar to switch between Home, Stream and Library. Search is a command. Collections are destinations inside Library. Keep Design System and the account at the bottom so frequent destinations stay together.
+Use the sidebar to switch between Home, Stream and Library. Search is a command. Collections are destinations inside Library. The desktop sidebar fills the viewport. Keep Changelog, Design System and Account in a fixed footer outside the scroll area so overflow fades only apply to the content above them.
 
 In [Components / Sidebar](http://127.0.0.1:3000/workbench/demo?section=components&component=sidebar#design-system), choose a destination in either example. The light and dark examples share the choice and collapse together. Search and New collection are visual references. Account opens a preview menu with actions disabled. Use Try in Workbench to check the draft with real navigation.
 

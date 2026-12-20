@@ -4,17 +4,61 @@
 
 ## 2026-12-21
 
-- The sidebar and its Studio preview use the avatar generator’s starter portrait by default.
+### Fixed
 
-- Workspace messages and dialogs follow the shared surface radius. Workspace and Studio spacing and motion use the same foundation values as the public site.
+- **Account stays in view** Changelog, Design System and Account stay at the bottom of the sidebar. On shorter screens you can scroll through collections and feature previews without losing those controls. <!-- preview: navigation -->
+
+### Changed
+
+- **Browse new features one at a time** Use the arrows in New in Workbench to flip through illustrated previews. Choose a preview to read the full update. Every entry now has its own illustration and more space around it. Hover over a drawing to see a detail move. <!-- preview: carousel -->
+- **A new default avatar** The sidebar and its Studio preview use the avatar generator’s starter portrait by default. <!-- preview: avatar -->
+- **Shared spacing and motion** Workspace messages and dialogs follow the shared surface radius. Workspace and Studio spacing and motion use the same foundation values as the public site. <!-- preview: theme -->
 
 ## 2026-12-20
 
-- Shared [Scroll area](../design-system.md#scroll-area) across the workspace, lists, menus and Studio. 32px fades indicate overflow while scrollbars stay hidden. Single-line fields keep a steady fill while active. The composer keeps its resting border and fill when focused. Keyboard navigation retains a focus ring.
+### Added
 
+- **A changelog for every project** Open an update from New in Workbench in the sidebar, or browse the full Changelog by project and change type. Dismiss the card and it’ll return with the next feature. <!-- preview: sheets -->
+- **Make your own avatar** Choose a photo in Account or build a Grid avatar from scratch. You can try a few looks before changing your picture. <!-- preview: avatar -->
+- **A sound when you save** Turn on UI sounds in Account to hear when you save an entry or move between views. <!-- preview: sound -->
 
-- Toasts use 8px of left padding with a leading icon and 12px without one.
-- Toasts stack compactly by default. Timed messages fill from the left with `bg-neutral-subtle` until they disappear. Persistent messages wait for dismissal. Adding detail keeps the icon and dismiss button aligned with the first line.
-- Made Toast more compact with a smaller icon, square corners and a lighter shadow. A flag marks errors and a circled check marks confirmations.
-- Create a Grid avatar from the account menu. Preview and edit it before replacing the profile picture.
-- Search, tooltips and menu actions display shortcuts using the shared KBD component. See [Design System](design-system.md).
+### Fixed
+
+- **Cleared messages stay cleared** Delete the text in the composer and its recovery copy goes away too. If a reply would move unsent text or files to another workspace, Workbench asks first. <!-- preview: erase -->
+
+### Changed
+
+- **Notifications take up less room** Messages stack above the composer. A fill shows how long each one will stay, and anything that needs your attention can stay until you dismiss it. <!-- preview: toasts -->
+  - Toasts use 8px of left padding with a leading icon and 12px without one.
+  - Toasts stack compactly by default. Timed messages fill from the left with `bg-neutral-subtle` until they disappear. Persistent messages wait for dismissal. Adding detail keeps the icon and dismiss button aligned with the first line.
+  - Made Toast more compact with a smaller icon, square corners and a lighter shadow. A flag marks errors and a circled check marks confirmations.
+- **Small cues for scrolling and keyboard shortcuts** A fading edge tells you when there’s more to scroll through. Shortcuts look the same in Search, tooltips and menus. <!-- preview: keys -->
+  - Shared [Scroll area](../design-system.md#scroll-area) across the workspace, lists, menus and Studio. 32px fades indicate overflow while scrollbars stay hidden. Single-line fields keep a steady fill while active. The composer keeps its resting border and fill when focused. Keyboard navigation retains a focus ring.
+  - Search, tooltips and menu actions display shortcuts using the shared KBD component. See [Design System](design-system.md).
+
+## 2026-12-19
+
+### Added
+
+- **Ask a question about your notes** Open Ask Workbench on Home. Pick the Personal entries you want to include and review them before sending your question. <!-- preview: ask -->
+- **Share a collection with Codex for an hour** Choose which Personal notes to share with local Codex. It can read the text you’ve reviewed for one hour. <!-- preview: share -->
+
+### Changed
+
+- **Graphite light across Workbench** Home, Stream, Library and Design System now open with the same colours and type. <!-- preview: theme -->
+
+## 2026-12-18
+
+### Changed
+
+- **See where dictation stopped** If a recording fails, the message tells you whether the problem was checking your account, uploading the clip or transcribing it. <!-- preview: alert -->
+
+## 2026-12-17
+
+### Added
+
+- **Three ways to find your notes** Start on Home, read the conversation in Stream or browse your collections in Library. Search works across all three. <!-- preview: library -->
+- **Reply without losing your place** The composer stays in reach as you scroll. Quote an earlier message, format selected text or save a draft in Library and finish it later. <!-- preview: reply -->
+  - Added quoted replies in Stream and inline formatting in the composer. Save unfinished messages as drafts in Library.
+  - The composer stays in reach as you scroll.
+- **Speak your next message** Record a message and review the transcript before sending. If transcription fails, you can try again. <!-- preview: dictate -->
