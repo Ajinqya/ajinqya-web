@@ -1,20 +1,14 @@
-import { useState, type CSSProperties } from "react";
-import { HugeiconsIcon as Icon } from "@hugeicons/react";
-import {
-  ArrowUp02Icon,
-  Attachment01Icon,
-  Clock01Icon,
-  Mic01Icon,
-  TextFontIcon,
-  TextBoldIcon,
-  TextItalicIcon,
-  TextUnderlineIcon,
-} from "@hugeicons/core-free-icons";
+import { useEffect, useState, type CSSProperties } from "react";
+import { Icon } from "@/components/ui/icon";
+import { Properties, PropertyActions } from "./studio-properties";
+import { cornerDefaults, spaceDefaults, spaceLimits, workbenchDirection, type Direction } from "@/lib/design-studio";
 import {
   composer,
   composerParts,
   composerRole,
+  selectionCss,
   composerChecks,
+  composerInputFont,
   composerText,
   textFont,
   modes,
@@ -22,39 +16,35 @@ import {
   type ComposerPart,
 } from "@/lib/workbench-foundations";
 import type { Theme } from "./appearance";
-import { TextChoice, ColorChoice } from "./component-fields";
-import { Button } from "./button";
-import { Tabs } from "./tabs";
-import { WorkspaceSelect } from "./select";
+import { TextChoice, ColorChoice, Range } from "./component-fields";
+import { Button, ButtonRules } from "./button";
+import { Editor } from "./editor";
+import { Preview } from "./media";
+import { CaptureActions } from "./capture-actions";
+import { Tabs, TabRules } from "./tabs";
+import { SingleSelect } from "./select";
+import x from "./studio.module.css";
 import s from "./workspace.module.css";
 
 export function ComposerRules({
   changes,
   sample = false,
+  scope,
 }: {
   changes: Changes;
   sample?: boolean;
+  scope?: "baseline" | "candidate";
 }) {
   const ref = (part: ComposerPart) =>
     "var(--" + composerRole(part, changes) + ")";
-  const root =
-    "." + s.shell + " ." + (sample ? s.samples : s.bottom) + " ." + s.compose;
-  const input =
-    changes.type?.reading && !changes.composerText?.input
-      ? "var(--type-reading)"
-      : textFont(changes.composerText?.input ?? composerText.input);
+  const root = "." + s.shell +
+    (scope ? " [data-study=" + scope + "]" : " ." + (sample ? s.samples : s.bottom)) +
+    " ." + s.compose;
+  const input = composerInputFont(changes);
   const tools = textFont(
     changes.composerText?.controls ?? composerText.controls,
   );
-  const control =
-    root +
-    " button:not(." +
-    s.primary +
-    ",." +
-    s.action +
-    ",." +
-    s.selectTrigger +
-    ")";
+  const control = root + " ." + s.toolbar + " button." + s.action;
   const send = root + " ." + s.primary;
   return (
     <style>{`
@@ -66,39 +56,42 @@ export function ComposerRules({
     ${root} .${s.toolbar} {border-color:${ref("border")}}
     ${root} .${s.rich} a {color:${ref("focus")}}
     ${root} .${s.rich} code {background:${ref("selection")}}
-    ${control} {font:${tools};color:${ref("controls")};background:transparent;border-radius:5px}
-    ${control}[aria-pressed=true] {color:${ref("active")};background:${ref("selection")}}
+    ${control} {font:${tools};color:${ref("controls")};background:transparent}
+    ${control}[aria-pressed=true] {color:${ref("active")};background:${selectionCss(changes.composer?.selection)}}
     ${control}:enabled:is(:hover,[data-state=Hover],:active,[data-state=Pressed]) {color:${ref("active")}}
     ${control}:focus-visible {outline-color:${ref("focus")}}
     ${send} {color:${ref("icon")};background:${ref("action")}}
+    ${send}:disabled {
+      --disabled-ink-opacity:1;
+      background:color-mix(in srgb, var(--text-inverted) 40%, ${ref("action")});
+    }
     ${send}:focus-visible {outline:1px solid ${ref("focus")};outline-offset:2px}
   `}</style>
   );
 }
 
-export function ComposerEditor({ theme }: { theme: Theme }) {
-  const { changes, stage, pair } = theme;
+type Props = { theme: Theme; draft: Direction; change: (draft: Direction) => void };
+
+export function ComposerEditor({ theme, draft, change }: Props) {
+  const { changes, pair } = theme;
   const [state, setState] = useState("Empty");
-  const [formatting, setFormatting] = useState(false);
-  const empty = state === "Empty";
+  const [narrow, setNarrow] = useState(false);
   return (
     <>
       <ComposerRules changes={changes} sample />
-      <div className={s.setting}>
-        <Tabs
-          label="Composer mode"
-          options={["Quick", "Formatting"]}
-          value={formatting ? "Formatting" : "Quick"}
-          change={(mode) => setFormatting(mode === "Formatting")}
-        />
-        <Tabs
+      <div className={x.row + " " + s.composerOptions}>
+        <Tabs label="Composer width" options={["Wide", "Narrow"]}
+          value={narrow ? "Narrow" : "Wide"} change={value => setNarrow(value === "Narrow")} />
+        <SingleSelect<string>
           label="Preview state"
-          options={["Empty", "Filled", "Hover", "Pressed", "Focus"]}
+          options={["Empty", "Filled", "Hover", "Pressed", "Focus", "Listening", "Processing"]}
           value={state}
           change={setState}
         />
       </div>
-      <div className={s.samples + " " + s.composerSamples}>
+      <div className={s.samples + " " + s.composerSamples} data-study="candidate" data-narrow={narrow}>
+        <ButtonRules scope="candidate" changes={changes} />
+        <TabRules scope="candidate" changes={changes} />
         {modes.map((mode) => {
           const checks = composerChecks(pair[mode], changes).filter(
             (c) => c.min === 4.5,
@@ -110,128 +103,139 @@ export function ComposerEditor({ theme }: { theme: Theme }) {
                 {mode} · {weakest.score.toFixed(2)}:1 min
               </small>
               <div
-                inert
                 className={s.compose}
                 style={{ ...pair[mode], colorScheme: mode } as CSSProperties}
                 data-state={state}
               >
-                {formatting && (
-                  <div className={s.toolbar}>
-                    {[TextBoldIcon, TextItalicIcon, TextUnderlineIcon].map(
-                      (icon, i) => (
-                        <button
-                          key={i}
-                          aria-pressed={i === 0}
-                          data-state={i === 0 ? state : undefined}
-                        >
-                          <Icon icon={icon} />
-                        </button>
-                      ),
-                    )}
-                  </div>
-                )}
-                <textarea
-                  readOnly
-                  rows={1}
-                  placeholder="Message yourself…"
-                  value={empty ? "" : "Try a quieter type scale."}
-                />
-                <div className={s.tools}>
-                  <Button
-                    variant="outline"
-                    size="md"
-                    aria-label="Formatting"
-                    aria-pressed={formatting}
-                    data-state={state}
-                    leading={<Icon icon={TextFontIcon} />}
-                  />
-                  <Button
-                    variant="outline"
-                    size="md"
-                    aria-label="Attach files or images"
-                    data-state={state}
-                    leading={<Icon icon={Attachment01Icon} />}
-                  />
-                  <Button
-                    variant="outline"
-                    size="md"
-                    aria-label="Dictate"
-                    leading={<Icon icon={Mic01Icon} />}
-                  />
-                  <WorkspaceSelect
-                    size="md"
-                    label="Save to workspace"
-                    changes={changes}
-                    value="Personal"
-                    change={() => {}}
-                  />
-                  <i />
-                  {!empty && (
-                    <Button
-                      size="md"
-                      data-state={state}
-                      leading={<Icon icon={Clock01Icon} />}
-                    />
-                  )}
-                  <Button
-                    className={s.primary}
-                    variant="solid"
-                    size="md"
-                    leading={<Icon icon={ArrowUp02Icon} />}
-                    data-state={state}
-                    disabled={empty}
-                  />
-                </div>
+                <ComposerPreview key={state} state={state} setState={setState} />
               </div>
             </div>
           );
         })}
       </div>
-      <h2>Typography</h2>
-      {(["input", "controls"] as const).map((part) => {
-        const text = changes.composerText?.[part] ?? composerText[part];
-        return (
-          <TextChoice
-            key={part}
-            label={composer[part][0]}
-            text={text}
-            legacy={
-              part === "input" &&
-              !!changes.type?.reading &&
-              !changes.composerText?.input
-            }
-            edit={(patch) =>
-              stage({
-                ...changes,
-                composerText: {
-                  ...changes.composerText,
-                  [part]: { ...text, ...patch },
-                },
-              })
-            }
-          />
-        );
-      })}
-      <h2 className={s.colorsTitle}>Colors</h2>
-      {composerParts.map((part) => {
-        const [label, options] = composer[part];
-        return (
-          <ColorChoice
-            key={part}
-            component="Composer"
-            label={label}
-            options={options}
-            current={composerRole(part, changes)}
-            pair={pair}
-            edit={(role) =>
-              stage({
-                ...changes,
-                composer: { ...changes.composer, [part]: role },
-              })
-            }
-          />
-        );
-      })}
+      <Properties>
+        <ComposerControls theme={theme} draft={draft} change={change} setNarrow={setNarrow} />
+      </Properties>
     </>
+  );
+}
+
+function ComposerPreview({ state, setState }: { state: string; setState: (state: string) => void }) {
+  const fixed = state === "Listening" || state === "Processing";
+  const [work, setWork] = useState(false);
+  const [text, setText] = useState(state === "Empty" || fixed ? "" : "Try a quieter type scale.");
+  const [files, setFiles] = useState<File[]>([]);
+  const [voice, setVoice] = useState<"Listening" | "Processing" | null>(null);
+  const phase = fixed ? state : voice;
+  useEffect(() => {
+    if (voice !== "Processing") return;
+    const timer = setTimeout(() => setVoice(null), 1200);
+    return () => clearTimeout(timer);
+  }, [voice]);
+  const empty = !text.trim() && !files.length;
+  return (
+    <>
+      <Editor autofocus={false} body={text} change={value => setText(value)} placeholder="Write a message…" />
+      {files.map((file, i) => <Preview key={i} file={file}
+        remove={() => setFiles(files.filter((_, j) => j !== i))} />)}
+      <div className={s.tools} data-dictating={!!phase}>
+        <CaptureActions add={batch => setFiles([...files, ...batch])}
+          dictate={() => setVoice("Listening")} work={work} change={setWork} state={state}
+          recording={phase ? {
+            preview: true, phase: phase === "Listening" ? "listening" : "sending",
+            cancel: () => fixed ? setState("Empty") : setVoice(null),
+            done: () => fixed ? setState("Processing") : setVoice("Processing"),
+          } : undefined} />
+        <div className={s.submission} inert>
+          {!empty && !phase && <Button data-state={state} aria-label="Save draft"
+            leading={<Icon name="clock" size={16} />} />}
+          <Button aria-label="Send" variant="solid" className={s.primary} leading={<Icon name="arrow-up" size={16} />}
+            data-state={state} disabled={empty || !!phase} />
+        </div>
+      </div>
+    </>
+  );
+}
+
+function ComposerControls({ theme, draft, change, setNarrow }: Props & { setNarrow: (n: boolean) => void }) {
+  const { changes, stage, pair } = theme;
+  const space = draft.space ?? spaceDefaults;
+  const corners = draft.corners ?? cornerDefaults;
+  const radius = corners.composer ?? ("unit" in space ? space.radius : 8);
+  const initial = workbenchDirection;
+  const layoutChanged = !("unit" in space) &&
+    (space.inset !== spaceDefaults.inset || space.narrowInset !== spaceDefaults.narrowInset);
+  const changed = layoutChanged || radius !== initial.corners?.composer ||
+    JSON.stringify(changes.composer) !== JSON.stringify(initial.changes.composer) ||
+    JSON.stringify(changes.composerText) !== JSON.stringify(initial.changes.composerText);
+  return (
+    <div className={s.componentControls + " " + x.controls}>
+      <PropertyActions>
+        {changed && <Button size="sm" onClick={() => change({
+          ...draft,
+          changes: { ...changes, composer: initial.changes.composer, composerText: initial.changes.composerText },
+          space: "unit" in space ? space : { ...space, inset: spaceDefaults.inset, narrowInset: spaceDefaults.narrowInset },
+          corners: { ...corners, composer: initial.corners?.composer },
+        })}>Reset composer</Button>}
+      </PropertyActions>
+      {"unit" in space ? <small>Switch to Workbench spacing in Space to edit padding.</small> :
+        (["inset", "narrowInset"] as const).map(key =>
+          <Range key={key} name={key === "inset" ? "Wide padding" : "Narrow padding"}
+            range={spaceLimits[key]} value={space[key]} edit={value => {
+              setNarrow(key === "narrowInset");
+              change({ ...draft, space: { ...space, [key]: value } });
+            }} />)}
+      <Range name="Corner radius" range={[0, 48, 1]} value={radius}
+        edit={composer => change({ ...draft, corners: { ...corners, composer } })} />
+      <details>
+        <summary>Typography</summary>
+        {(["input", "controls"] as const).map((part) => {
+          const text = changes.composerText?.[part] ?? composerText[part];
+          return (
+            <TextChoice
+              key={part}
+              label={composer[part][0]}
+              text={text}
+              legacy={
+                part === "input" &&
+                !!changes.type?.reading &&
+                !changes.composerText?.input
+              }
+              edit={(patch) =>
+                stage({
+                  ...changes,
+                  composerText: {
+                    ...changes.composerText,
+                    [part]: { ...text, ...patch },
+                  },
+                })
+              }
+            />
+          );
+        })}
+        </details>
+        <details>
+        <summary>Colors</summary>
+        {composerParts.map((part) => {
+          const [label, options] = composer[part];
+          return (
+            <ColorChoice
+              key={part}
+              component="Composer"
+              label={label}
+              options={options}
+              current={part === "selection" ? changes.composer?.selection ?? "overlay-selected" : composerRole(part, changes)}
+              pair={pair}
+              edit={(role) =>
+                stage({
+                  ...changes,
+                  composer: { ...changes.composer, [part]: role },
+                })
+              }
+            />
+          );
+        })}
+      </details>
+    </div>
   );
 }

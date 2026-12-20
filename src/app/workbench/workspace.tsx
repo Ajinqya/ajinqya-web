@@ -8,6 +8,9 @@ import { Button, ButtonRules } from "./button";
 import { cloud, listEntries, local, type Entry } from "./store";
 import styles from "./workspace.module.css";
 
+const signedOut = "Sign in to open your workspace";
+const signInFailed = "Couldn't sign you in. Reload Workbench and try again";
+
 export function Workspace() {
   const [state, setState] = useState("Loading…");
   const [entries, setEntries] = useState<Entry[] | null>(null);
@@ -21,11 +24,14 @@ export function Workspace() {
       try {
         if (!local) {
           if (!cloud) return setState("Sign-in isn’t configured yet.");
-          if (!signedIn) return setState("Private workspace");
+          if (!signedIn) return setState(signedOut);
           const { data, error } = await cloud.rpc("is_workbench_owner");
           if (attempt !== version) return;
           if (error) throw error;
-          if (!data) return setState("This account doesn’t have access.");
+          if (!data)
+            return setState(
+              "This account doesn’t have access. Sign out and try another Google account",
+            );
         }
         const items = await listEntries();
         if (attempt === version) {
@@ -62,7 +68,7 @@ export function Workspace() {
         queryParams: { prompt: "select_account" },
       },
     });
-    if (error) setState("Sign-in failed. Please try again.");
+    if (error) setState(signInFailed);
   }
 
   async function logout() {
@@ -76,7 +82,7 @@ export function Workspace() {
     } catch {}
     const result = await cloud?.auth.signOut({ scope: "local" });
     if (result?.error)
-      window.alert("Couldn’t sign out. Please reconnect and retry.");
+      window.alert("Couldn't sign out. Check your connection and try again");
   }
 
   if (entries)
@@ -93,18 +99,21 @@ function SignIn({
   login: () => void;
   logout: () => void;
 }) {
-  const theme = useAppearance(false);
+  const theme = useAppearance();
+  const canSignIn = state === signedOut || state === signInFailed;
   return (
     <main className={styles.shell + " " + styles.login} style={theme.style}>
       <ButtonRules changes={theme.components} />
       <h1>Workbench</h1>
-      <p role="status">{state}</p>
-      {cloud && state === "Private workspace" && (
+      <p className="text-pretty" role="status">
+        {state}
+      </p>
+      {cloud && canSignIn && (
         <Button variant="solid" size="lg" onClick={login}>
           Continue with Google
         </Button>
       )}
-      {cloud && state !== "Private workspace" && state !== "Loading…" && (
+      {cloud && !canSignIn && state !== "Loading…" && (
         <Button onClick={logout}>Sign out</Button>
       )}
       <Link href="/">ajinqya.com</Link>

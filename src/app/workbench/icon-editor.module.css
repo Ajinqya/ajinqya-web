@@ -1,0 +1,232 @@
+.editor {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(952px, calc(100vw - 40px));
+  height: min(782px, calc(100dvh - 48px));
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: var(--canvas);
+  color: var(--foreground);
+  font: var(--font-sm);
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 1px var(--line), 0 24px 100px color-mix(in srgb, var(--static-black) 20%, transparent);
+}
+.editor[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.editor::backdrop { background: color-mix(in srgb, var(--static-black) 45%, transparent); }
+.editor .header, .editor .footer, .row, .pad, .chips, .value, .fit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.editor .header, .editor .footer {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: 12px 18px;
+}
+.editor .header { border-bottom: 1px solid var(--line); }
+.editor .footer { border-top: 1px solid var(--line); }
+.editor .header h2, .tools strong {
+  margin: 0;
+  font: var(--font-sm);
+  font-weight: var(--weight-strong);
+  color: var(--foreground);
+}
+.header span, .footer span, .editor .tools p {
+  font: var(--font-xs);
+  color: var(--secondary-ink);
+  text-wrap: pretty;
+}
+.footer span { flex: 1; }
+.editor .tools p { margin: 8px 0 0; }
+.editor .tools .note {
+  max-height: 64px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.editor button, .editor select, .editor input, .editor textarea {
+  font: var(--font-sm);
+  font-variant-numeric: tabular-nums;
+  padding: 0 8px;
+  min-width: 0;
+  color: var(--foreground);
+}
+.editor button, .editor select { height: 32px; }
+.editor button {
+  transition: scale 120ms ease-out;
+  white-space: nowrap;
+}
+.editor button:enabled:active { scale: 0.96; }
+.editor .footer .apply {
+  background: var(--foreground);
+  color: var(--canvas);
+  padding: 0 14px;
+  font-weight: var(--weight-medium);
+}
+.editor select, .editor textarea, .value {
+  background: var(--raised);
+  border-radius: 5px;
+  border: 1px solid var(--line);
+}
+.editor :is(button, select, textarea):focus-visible, .value:focus-within {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 356px;
+  min-height: 0;
+  overflow: auto;
+}
+.left {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto minmax(220px, 1fr) auto;
+  gap: 14px;
+  padding: 16px 20px 20px;
+}
+.mode { margin-left: auto; }
+.left .row { flex-wrap: wrap; }
+.stage {
+  display: grid;
+  place-items: center;
+  background: var(--canvas);
+  color: var(--foreground);
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  container-type: size;
+  padding: 14px;
+}
+.canvas {
+  display: block;
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+  box-shadow: 0 0 0 1px var(--line);
+  touch-action: none;
+  overflow: visible;
+}
+.canvas:focus-visible { outline: 1px solid var(--ring); outline-offset: 3px; }
+.part { cursor: grab; }
+.canvas:active, .part:active { cursor: grabbing; }
+.part[data-active="true"] { stroke: var(--ring); }
+@media (hover: hover) {
+  .part:hover { stroke: var(--bg-brand-strong); }
+}
+.compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  box-shadow: 0 0 0 1px var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.sheet {
+  display: grid;
+  grid-template-columns: 46px repeat(4, minmax(20px, 1fr));
+  grid-template-rows: 20px 32px 32px;
+  align-items: center;
+  justify-items: center;
+  padding: 6px 10px;
+  font: var(--font-xs);
+  color: var(--foreground);
+  background: var(--canvas);
+}
+.sheet span { color: var(--secondary-ink); }
+.sheet span[data-active="true"] { color: var(--foreground); font-weight: var(--weight-strong); }
+.sheet span:nth-child(5n+1) { justify-self: start; }
+.tools {
+  overflow-y: auto;
+  min-width: 0;
+  border-left: 1px solid var(--line);
+  padding: 16px 18px;
+}
+.tools > div + div {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 16px;
+}
+.tools .row, .fit { justify-content: space-between; }
+.chips {
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.editor .chips button {
+  gap: 5px;
+  border: 1px solid var(--line);
+  font: var(--font-xs);
+}
+.editor .chips button[aria-pressed="true"] { border-color: var(--ring); }
+.pad { gap: 0; }
+.editor .tools .pad button { padding: 0; min-width: 32px; }
+.value {
+  min-width: 0;
+  padding-left: 8px;
+  font: var(--font-xs);
+  color: var(--secondary-ink);
+  gap: 2px;
+}
+.editor .value input {
+  width: 100%;
+  height: 30px;
+  background: transparent;
+  border: none;
+  text-align: right;
+  appearance: textfield;
+  outline: none;
+}
+.value input::-webkit-inner-spin-button { appearance: none; }
+.value:has(input:disabled) { opacity: .5; }
+.fit { margin-top: 12px; gap: 12px; }
+.fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+.anchors {
+  display: grid;
+  grid-template-columns: repeat(3, 23px);
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.editor .tools .anchors button {
+  min-height: 23px;
+  height: 23px;
+  min-width: 23px;
+  padding: 0;
+}
+.anchors button::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  background: var(--secondary-ink);
+}
+.anchors button[aria-pressed=true]::before { background: var(--ring); width: 9px; height: 9px; }
+.reason { display: grid; gap: 6px; margin-top: 12px; }
+.editor .reason textarea { resize: vertical; padding: 7px 9px; min-height: 56px; width: 100%; }
+@media (max-width: 840px) {
+  .editor { width: 100vw; height: 100dvh; border-radius: 0; }
+  .body { display: block; }
+  .left { padding: 10px 12px; gap: 10px; grid-template-rows: auto clamp(236px, 38dvh, 420px) auto; }
+  .tools { border-left: 0; padding: 8px 14px 20px; overflow: visible; }
+  .editor .header, .editor .footer { padding: 8px 12px; }
+  .editor button, .editor select { padding: 0 6px; font: var(--font-xs); }
+  .tools .row { flex-wrap: wrap; }
+  .row .value { max-width: 108px; }
+  .editor .reason textarea, .editor .value input { font-size: var(--text-md); }
+  .sheet { padding: 4px; grid-template-columns: 40px repeat(4, 1fr); }
+}
+@media (max-width: 355px) {
+  .fields { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .editor button:enabled:active { scale: 1; }
+}

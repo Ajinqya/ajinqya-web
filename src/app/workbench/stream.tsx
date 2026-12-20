@@ -1,7 +1,6 @@
 import { Fragment, useMemo, type ReactNode } from "react";
 import type { JSONContent } from "@tiptap/react";
-import { HugeiconsIcon as Icon } from "@hugeicons/react";
-import { Attachment01Icon, ReplyIcon } from "@hugeicons/core-free-icons";
+import { Icon } from "@/components/ui/icon";
 import { Button } from "./button";
 import { Tooltip } from "./controls";
 import { clusterMessages, created, spaceOf, streamDays } from "./entry-views";
@@ -137,8 +136,8 @@ function Message({
             disabled={!parent}
             onClick={() => parent && jump(parent.id)}
           >
-            <Icon icon={ReplyIcon} />
-            <span>{parent?.body ?? "Original unavailable"}</span>
+            <Icon name="arrow-turn-left" size={16} />
+            <span>{parent?.body ?? "Couldn't find the original message"}</span>
           </button>
         )}
         {text && item.meta?.doc && !long ? (
@@ -159,11 +158,11 @@ function Message({
         )}
         {files.map((file) => (
           <button className={s.fileLink} key={file.path} onClick={open}>
-            <Icon icon={Attachment01Icon} />
+            <Icon name="paperclip" size={16} />
             {file.name}
           </button>
         ))}
-        {long && (
+        {text && long && (
           <Button size="sm" onClick={open}>
             Read more
           </Button>
@@ -174,7 +173,7 @@ function Message({
           <Button
             aria-label="Reply"
             disabled={disabled}
-            leading={<Icon icon={ReplyIcon} />}
+            leading={<Icon name="arrow-turn-left" size={16} />}
             onClick={reply}
           />
         </Tooltip>
@@ -208,7 +207,7 @@ export function Stream({
   }, [items]);
   return (
     <div className={s.conversation} role="log" aria-label="Stream">
-      {!days.length && <p>What’s on your mind, Ajinkya?</p>}
+      {!days.length && <p>What’s on your mind?</p>}
       {days.map((clusters) => {
         const date = new Date(created(clusters[0][0]));
         return (

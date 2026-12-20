@@ -1,20 +1,10 @@
 import { EditorContent, useEditor, type JSONContent } from "@tiptap/react";
+import { EditorPopover } from "./editor-popover";
 import StarterKit from "@tiptap/starter-kit";
-import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  TextBoldIcon,
-  TextItalicIcon,
-  TextUnderlineIcon,
-  Heading01Icon,
-  LeftToRightListBulletIcon,
-  LeftToRightListNumberIcon,
-  TextQuoteIcon,
-  CodeIcon,
-  Link01Icon,
-} from "@hugeicons/core-free-icons";
+import { FormattingToolbar } from "./formatting-toolbar";
 import styles from "./workspace.module.css";
 import { useImperativeHandle, useState, type Ref } from "react";
-import { Tooltip, useControlChanges } from "./controls";
+import { useControlChanges } from "./controls";
 import { Input } from "./input";
 import { Button } from "./button";
 import { dictatedText } from "./entry-views";
@@ -24,20 +14,25 @@ export function Editor({
   doc,
   change,
   insertRef,
-  formatting = true,
+  quickSend = false,
+  autofocus = true,
   placeholder = "What’s on your mind?",
   disabled = false,
 }: {
-  formatting?: boolean;
+  quickSend?: boolean;
+  autofocus?: boolean;
   placeholder?: string;
   disabled?: boolean;
   insertRef?: Ref<(text: string) => void>;
   body: string;
   doc?: JSONContent;
-  change?: (value: string, doc: JSONContent) => void;
+  change?: (value: string, doc?: JSONContent) => void;
 }) {
   const changes = useControlChanges();
   const [url, setUrl] = useState<string | null>(null);
+  const [focused, setFocused] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  const [highlight, setHighlight] = useState(0);
   const editor = useEditor({
     immediatelyRender: false,
     shouldRerenderOnTransaction: true,
@@ -64,9 +59,18 @@ export function Editor({
         }
       : {},
     editable: Boolean(change) && !disabled,
-    autofocus: change ? "end" : false,
-    onUpdate: ({ editor }) =>
-      change?.(editor.getText({ blockSeparator: "\n" }), editor.getJSON()),
+    autofocus: change && autofocus ? "end" : false,
+    onSelectionUpdate: () => {
+      setDismissed(false);
+      setHighlight(0);
+      setUrl(null);
+    },
+    onUpdate: ({ editor }) => {
+      const json = editor.getJSON();
+      const plain = json.content?.every(node => node.type === "paragraph" &&
+        !node.content?.some(child => child.type !== "text" || child.marks?.length));
+      change?.(editor.getText({ blockSeparator: "\n" }), plain ? undefined : json);
+    },
   });
   useImperativeHandle(
     insertRef,
@@ -104,76 +108,81 @@ export function Editor({
     setUrl(null);
     editor?.commands.focus();
   }
+  const { selection } = editor.state;
+  const { $from, from } = selection;
   const commands = [
-    [
-      "Bold",
-      "bold",
-      TextBoldIcon,
-      () => editor.chain().focus().toggleBold().run(),
-    ],
-    [
-      "Italic",
-      "italic",
-      TextItalicIcon,
-      () => editor.chain().focus().toggleItalic().run(),
-    ],
-    [
-      "Underline",
-      "underline",
-      TextUnderlineIcon,
-      () => editor.chain().focus().toggleUnderline().run(),
-    ],
-    [
-      "Heading",
-      "heading",
-      Heading01Icon,
-      () => editor.chain().focus().toggleHeading({ level: 2 }).run(),
-    ],
-    [
-      "Bullets",
-      "bulletList",
-      LeftToRightListBulletIcon,
-      () => editor.chain().focus().toggleBulletList().run(),
-    ],
-    [
-      "Numbered list",
-      "orderedList",
-      LeftToRightListNumberIcon,
-      () => editor.chain().focus().toggleOrderedList().run(),
-    ],
-    [
-      "Quote",
-      "blockquote",
-      TextQuoteIcon,
-      () => editor.chain().focus().toggleBlockquote().run(),
-    ],
-    ["Code", "code", CodeIcon, () => editor.chain().focus().toggleCode().run()],
-    [
-      "Link",
-      "link",
-      Link01Icon,
-      () =>
-        setUrl(url === null ? (editor.getAttributes("link").href ?? "") : null),
-    ],
+    ["Heading", () => editor.chain().focus().setHeading({ level: 2 }).run()],
+    ["Bullets", () => editor.chain().focus().toggleBulletList().run()],
+    ["Numbered list", () => editor.chain().focus().toggleOrderedList().run()],
+    ["Quote", () => editor.chain().focus().toggleBlockquote().run()],
+    ["Code block", () => editor.chain().focus().toggleCodeBlock().run()],
+    ["Paragraph", () => editor.chain().focus().clearNodes().run()],
   ] as const;
+  const slash = selection.empty && !editor.isActive("codeBlock") &&
+    /(?:^|\s)(\/[a-z]*)$/i.exec($from.parent.textBetween(0, $from.parentOffset, "", "\uFFFC"))?.[1];
+  const options = slash ? commands.filter(([label]) =>
+    label.toLowerCase().startsWith(slash.slice(1).toLowerCase())) : [];
+  const index = Math.min(highlight, options.length - 1);
+  const open = focused && !disabled && !dismissed && (!selection.empty || index >= 0);
+  function choose(i: number) {
+    if (!editor || !slash) return;
+    editor.commands.deleteRange({ from: from - slash.length, to: from });
+    options[i][1]();
+    setHighlight(0);
+  }
   return (
-    <>
-      <div className={styles.toolbar} hidden={!formatting}>
-        {commands.map(([label, mark, icon, run]) => (
-          <Tooltip key={mark} label={label}>
-            <button
-              type="button"
-              aria-label={label}
-              aria-pressed={editor.isActive(mark)}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={run}
-            >
-              <HugeiconsIcon icon={icon} size={17} />
-            </button>
-          </Tooltip>
-        ))}
-      </div>
-      {formatting && url !== null && (
+    <div onFocusCapture={() => setFocused(true)} onBlurCapture={e => {
+      if (!e.currentTarget.contains(e.relatedTarget)) {
+        setFocused(false);
+        setUrl(null);
+      }
+    }} onKeyDownCapture={e => {
+      if (e.nativeEvent.isComposing || e.defaultPrevented) return;
+      if (e.key === "Escape" && open && url === null) {
+        e.preventDefault();
+        e.stopPropagation();
+        setDismissed(true);
+        editor.commands.focus();
+        return;
+      }
+      if (!(e.target instanceof HTMLElement && e.target.isContentEditable)) return;
+      const submit = e.key === "Enter" && (e.metaKey || e.ctrlKey);
+      if (!submit && open && index >= 0 && ["ArrowUp", "ArrowDown", "Enter"].includes(e.key)) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.key === "Enter") choose(index);
+        else setHighlight((index + (e.key === "ArrowUp" ? -1 : 1) + options.length) % options.length);
+      } else if (submit || (quickSend && !doc && e.key === "Enter" && !e.shiftKey && !e.altKey &&
+        !editor.state.storedMarks?.length && selection.empty)) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.currentTarget.closest("form")?.requestSubmit();
+      }
+    }}>
+      <EditorContent editor={editor} className={styles.rich} />
+      {open && <EditorPopover editor={editor}>
+        {slash ? (
+          <div className={styles.slash} role="group" aria-label="Formatting commands">
+            {options.map(([label], i) => (
+              <Button key={label} size="md" data-state={i === index ? "Hover" : undefined}
+                aria-current={i === index} onMouseDown={e => e.preventDefault()}
+                onPointerMove={() => setHighlight(i)} onClick={() => choose(i)}>{label}</Button>
+            ))}
+            <span className="sr-only" role="status">{options[index]?.[0]}</span>
+          </div>
+        ) : url === null ? (
+        <FormattingToolbar active={mark => editor.isActive(mark)} actions={{
+          bold: () => editor.chain().focus().toggleBold().run(),
+          italic: () => editor.chain().focus().toggleItalic().run(),
+          underline: () => editor.chain().focus().toggleUnderline().run(),
+          heading: () => editor.chain().focus().toggleHeading({ level: 2 }).run(),
+          bulletList: () => editor.chain().focus().toggleBulletList().run(),
+          orderedList: () => editor.chain().focus().toggleOrderedList().run(),
+          blockquote: () => editor.chain().focus().toggleBlockquote().run(),
+          code: () => editor.chain().focus().toggleCode().run(),
+          link: () => setUrl(editor.getAttributes("link").href ?? ""),
+        }} />
+      ) : (
         <div className={styles.fieldRow}>
           <label>
             <Input
@@ -212,7 +221,7 @@ export function Editor({
           </Button>
         </div>
       )}
-      <EditorContent editor={editor} className={styles.rich} />
-    </>
+      </EditorPopover>}
+    </div>
   );
 }

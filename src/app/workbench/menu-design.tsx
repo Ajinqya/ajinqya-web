@@ -1,9 +1,11 @@
+import { Properties, PropertyGroups } from "./studio-properties";
 import { useState, type CSSProperties } from "react";
 import {
   controlSizes,
   controlRanges,
   defaultMenuSize,
   inputGeometry,
+  noticeVariables,
   menuChecks,
   menuParts,
   menuPartIds,
@@ -50,7 +52,6 @@ export function MenuEditor({ theme }: { theme: Theme }) {
   const resize = (patch: Partial<typeof geometry>) =>
     update({ sizes: { ...edits?.sizes, [size]: { ...geometry, ...patch } } });
   const [state, setState] = useState<(typeof menuStates)[number]>("Open");
-  const [panel, setPanel] = useState("Size & type");
   const [sample, setSample] = useState("");
   const [icons, setIcons] = useState<
     Record<(typeof labels)[number], Glyph | null>
@@ -83,12 +84,13 @@ export function MenuEditor({ theme }: { theme: Theme }) {
                 <small>{mode}</small>
                 <Menu
                   changes={changes}
-                  style={{ ...theme.style, ...colors }}
+                  style={{ ...theme.style, ...colors, ...noticeVariables(changes) }}
                   label={mode + " theme actions"}
                   preview={state}
                   actions={labels.map((label, i) => ({
                     label,
                     icon: icons[label],
+                    shortcut: i === 0 ? "⌘ D" : undefined,
                     separate: i === 1,
                     run: () => setSample(label),
                   }))}
@@ -104,102 +106,101 @@ export function MenuEditor({ theme }: { theme: Theme }) {
           {sample && "Preview: " + sample}
         </output>
       </div>
-      <div className={s.buttonOptions}>
-        <Tabs
-          label="Menu settings"
-          options={["Size & type", "Surface", "Icons", "Colors", "Motion"]}
-          value={panel}
-          change={(next) => {
-            setPanel(next);
-            if (next === "Motion") setState("Live");
-            else if (state === "Live") setState("Open");
-          }}
-        />
-        {panel === "Size & type" && (
-          <Button
-            size="sm"
-            disabled={!edits?.sizes?.[size]}
-            onClick={() =>
-              update({ sizes: { ...edits?.sizes, [size]: undefined } })
-            }
-          >
-            Reset size
-          </Button>
-        )}
-      </div>
-      {panel === "Size & type" && (
-        <>
-          <TextChoice
-            label="Label"
-            text={r.text}
-            edit={(patch) => resize({ text: { ...r.text, ...patch } })}
-          />
-          <SharedHeight theme={theme} size={size} />
-        </>
-      )}
-      {panel === "Icons" && (
-        <>
-          <div className={s.setting}>
-            Item icons
-            <Tabs
-              label="Item icons"
-              options={["Show", "Hide"]}
-              value={r.icons ? "Show" : "Hide"}
-              change={(value) => update({ icons: value === "Show" })}
-            />
-          </div>
-          {r.icons && (
-            <div className={s.tabIconChoices} data-many="">
-              <IconPicker sides={labels} icons={icons} change={setIcons} />
+      <Properties>
+        <PropertyGroups labels={["Size & type", "Surface", "Icons", "Colors", "Motion"]} onOpen={next => {
+          if (next === "Motion") setState("Live");
+          else if (state === "Live") setState("Open");
+        }}>
+          {panel => <>
+            <div className={s.buttonOptions}>
+              {panel === "Size & type" && (
+                <Button
+                  size="sm"
+                  disabled={!edits?.sizes?.[size]}
+                  onClick={() =>
+                    update({ sizes: { ...edits?.sizes, [size]: undefined } })
+                  }
+                >
+                  Reset size
+                </Button>
+              )}
             </div>
-          )}
-        </>
-      )}
-      {(panel === "Icons" && r.icons
-        ? (["icon", "gap"] as const)
-        : panel === "Size & type"
-          ? (["padding", "radius"] as const)
-          : []
-      ).map((key) => (
-        <Range
-          key={key}
-          name={fields[key]}
-          range={controlRanges[key]}
-          value={r[key]}
-          edit={(n) => resize({ [key]: n })}
-        />
-      ))}
-      {(panel === "Surface"
-        ? (["inset", "radius", "offset"] as const)
-        : panel === "Motion"
-          ? (["duration"] as const)
-          : []
-      ).map((key) => (
-        <Range
-          key={key}
-          name={surfaceFields[key]}
-          range={menuRanges[key]}
-          value={r.surface[key]}
-          unit={key === "duration" ? "ms" : "px"}
-          edit={(n) => update({ surface: { ...edits?.surface, [key]: n } })}
-        />
-      ))}
-      {panel === "Colors" &&
-        menuPartIds.map((part) =>
-          part === "icon" && !r.icons ? null : (
-            <ColorChoice
-              key={part}
-              component="Menu"
-              label={menuParts[part][0]}
-              options={menuParts[part][1]}
-              current={menuRole(part, changes)}
-              pair={pair}
-              edit={(role) =>
-                update({ roles: { ...edits?.roles, [part]: role } })
-              }
-            />
-          ),
-        )}
+            {panel === "Size & type" && (
+              <>
+                <TextChoice
+                  label="Label"
+                  text={r.text}
+                  edit={(patch) => resize({ text: { ...r.text, ...patch } })}
+                />
+                <SharedHeight theme={theme} size={size} />
+              </>
+            )}
+            {panel === "Icons" && (
+              <>
+                <div className={s.setting}>
+                  Item icons
+                  <Tabs
+                    label="Item icons"
+                    options={["Show", "Hide"]}
+                    value={r.icons ? "Show" : "Hide"}
+                    change={(value) => update({ icons: value === "Show" })}
+                  />
+                </div>
+                {r.icons && (
+                  <div className={s.tabIconChoices} data-many="">
+                    <IconPicker sides={labels} icons={icons} change={setIcons} />
+                  </div>
+                )}
+              </>
+            )}
+            {(panel === "Icons" && r.icons
+              ? (["icon", "gap"] as const)
+              : panel === "Size & type"
+                ? (["padding", "radius"] as const)
+                : []
+            ).map((key) => (
+              <Range
+                key={key}
+                name={fields[key]}
+                range={controlRanges[key]}
+                value={r[key]}
+                edit={(n) => resize({ [key]: n })}
+              />
+            ))}
+            {(panel === "Surface"
+              ? (["inset", "radius", "offset"] as const)
+              : panel === "Motion"
+                ? (["duration"] as const)
+                : []
+            ).map((key) => (
+              <Range
+                key={key}
+                name={surfaceFields[key]}
+                range={menuRanges[key]}
+                value={r.surface[key]}
+                unit={key === "duration" ? "ms" : "px"}
+                edit={(n) => update({ surface: { ...edits?.surface, [key]: n } })}
+              />
+            ))}
+            {panel === "Colors" &&
+              menuPartIds.map((part) =>
+                part === "icon" && !r.icons ? null : (
+                  <ColorChoice
+                    key={part}
+                    component="Menu"
+                    label={menuParts[part][0]}
+                    options={menuParts[part][1]}
+                    current={menuRole(part, changes)}
+                    pair={pair}
+                    edit={(role) =>
+                      update({ roles: { ...edits?.roles, [part]: role } })
+                    }
+                  />
+                ),
+              )}
+          </>}
+        </PropertyGroups>
+      </Properties>
     </div>
   );
 }

@@ -1,63 +1,51 @@
 "use client";
 
+import { useWorkbenchSounds } from "./sounds";
 import { Sidebar, type View } from "./sidebar";
 import { CollectionDialog, SearchDialog } from "./entry-dialogs";
 import {
   collectionNames,
   created,
-  dictatedText,
   filters,
   matches,
+  readRecovery,
+  recoveryText,
+  type Recovery,
+  replyMove,
   spaceOf,
   urlOf,
   type Filter,
 } from "./entry-views";
 import dynamic from "next/dynamic";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { HugeiconsIcon as Icon } from "@hugeicons/react";
-import {
-  Archive01Icon,
-  TextFontIcon,
-  ReplyIcon,
-  ArrowUp02Icon,
-  ArrowUpRight01Icon,
-  Cancel01Icon,
-  Delete02Icon,
-  Link01Icon,
-  PencilEdit02Icon,
-  DiscordIcon,
-  Mail01Icon,
-  Layers01Icon,
-  ArrowRight01Icon,
-  Attachment01Icon,
-  Clock01Icon,
-} from "@hugeicons/core-free-icons";
+import { Icon, type IconName } from "@/components/ui/icon";
 import { WorkbenchIcon } from "@/components/ui/workbench-icon";
 import {
   changeEntry,
-  upload,
+  withUploads,
   local,
   removeFiles,
   type Entry,
   type EntryMeta,
-  type Attachment,
 } from "./store";
 import { useSyncExternalStore } from "react";
-import { LabControls } from "@/components/lab-controls";
-import { roleIds } from "@/lib/workbench-foundations";
+import {
+  attachmentError,
+  emptyLibrary,
+  entryFailure,
+} from "@/lib/product-copy";
 import { spaces, SpaceTabs, TabRules } from "./tabs";
 import { Stream, MessageText } from "./stream";
-import { SingleSelect, WorkspaceSelect } from "./select";
+import { SingleSelect } from "./select";
 import { Button, ButtonRules } from "./button";
-import { SidebarRules } from "./sidebar-design";
 import { ComposerRules } from "./composer-design";
-import { ThemeList, useAppearance } from "./appearance";
+import { useAppearance } from "./appearance";
 import { Media, Preview } from "./media";
 import { Menu } from "./menu";
 import { useToast } from "./toast";
+import { useProfilePhoto } from "./profile-photo";
 import { Controls, Tooltip } from "./controls";
 import s from "./workspace.module.css";
-
 const SystemTool = dynamic(() => import("./system-tool"), { ssr: false });
 function listenHash(listener: () => void) {
   window.addEventListener("hashchange", listener);
@@ -86,27 +74,29 @@ function HomeTitle() {
           month: "long",
         })}
       </time>
-      <h1 suppressHydrationWarning>Good {greeting}, Ajinkya.</h1>
+      <h1 className="text-balance" suppressHydrationWarning>
+        Good {greeting}, Ajinkya.
+      </h1>
     </div>
   );
 }
 
-function glyph(item: Entry) {
+function glyph(item: Entry): IconName {
   switch (item.meta?.source) {
     case "Discord":
-      return DiscordIcon;
+      return "speech-bubble";
     case "Mail":
-      return Mail01Icon;
+      return "envelope";
     case "Linear":
-      return Layers01Icon;
+      return "stacked-sheets";
   }
   return item.meta?.draft
-    ? PencilEdit02Icon
+    ? "pencil"
     : urlOf(item)
-      ? Link01Icon
+      ? "chain-link"
       : item.meta?.files?.length
-        ? Attachment01Icon
-        : Archive01Icon;
+        ? "paperclip"
+        : "archive-box";
 }
 
 function EntryPreview({
@@ -137,17 +127,14 @@ function EntryPreview({
         <small>
           {label} · {spaceOf(item.meta)}
         </small>
-        <button
-          aria-label="Close preview"
-          title="Close preview"
-          onClick={close}
-        >
-          <Icon icon={Cancel01Icon} />
-        </button>
+        <Tooltip label="Close preview">
+          <Button aria-label="Close preview" size="sm" onClick={close}
+            leading={<Icon name="x" size={14} />} />
+        </Tooltip>
         <Button
           variant="soft"
           size="sm"
-          leading={<Icon icon={PencilEdit02Icon} />}
+          leading={<Icon name="pencil" size={14} />}
           onClick={edit}
         >
           Edit
@@ -169,6 +156,14 @@ function EntryPreview({
   );
 }
 
+// Match the breakpoint where the sidebar becomes icon-only navigation.
+const phoneNavigation = "(max-width: 760px)";
+function listenNavigationWidth(update: () => void) {
+  const media = matchMedia(phoneNavigation);
+  media.addEventListener("change", update);
+  return () => media.removeEventListener("change", update);
+}
+
 export function Desk({
   initial,
   demo = false,
@@ -183,11 +178,23 @@ export function Desk({
     () => location.hash,
     () => "",
   );
-  const theme = useAppearance(hash === "#design-system");
-  const tool = hash === "#design-system" || hash === "#appearance";
+  const tool = hash === "#design-system";
+  const theme = useAppearance(!tool);
   const [items, setItems] = useState(initial);
+  const [usedQueues, setUsedQueues] = useState(
+    () =>
+      new Set(
+        initial.filter((i) => i.meta?.queued).map((i) => spaceOf(i.meta)),
+      ),
+  );
+  const draftSaved = useRef(false);
   const [space, setSpace] = useState<Space>("All");
   const [collapsed, setCollapsed] = useState(false);
+  const phone = useSyncExternalStore(
+    listenNavigationWidth,
+    () => matchMedia(phoneNavigation).matches,
+    () => false,
+  );
   const [view, setView] = useState<View>("Home");
   const [editing, setEditing] = useState<Entry | null>(null);
   const [reading, setReading] = useState<Entry | null>(null);
@@ -195,8 +202,8 @@ export function Desk({
   const [meta, setMeta] = useState<EntryMeta>({});
   const [files, setFiles] = useState<File[]>([]);
   const [recording, setRecording] = useState(false);
-  const [formatting, setFormatting] = useState(false);
-  const rich = formatting || !!meta.doc;
+  const sounds = useWorkbenchSounds(recording);
+
   const [replyId, setReplyId] = useState<string>();
   const replying = items.find((item) => item.id === replyId);
   const [filter, setFilter] = useState<Filter>("All");
@@ -204,35 +211,24 @@ export function Desk({
   const [collection, setCollection] = useState("");
   const [grouping, setGrouping] = useState<Entry | "new" | null>(null);
   const [busy, setBusy] = useState(false);
-  const { notify, toast } = useToast();
+  const { notify, toast } = useToast(theme.components);
+  const photo = useProfilePhoto(demo, notify);
   const [epoch, setEpoch] = useState(0);
   const recoveryKey = demo ? "workbench:demo-recovery" : "workbench:recovery";
-  const [recovery, setRecovery] = useState("");
+  const newId = useRef<string | undefined>(undefined);
+  const [recovery, setRecovery] = useState<Recovery[] | null>(null);
+  const [recoveryError, setRecoveryError] = useState(false);
   useEffect(() => {
-    try {
-      const saved = sessionStorage.getItem(recoveryKey);
-      if (saved) requestAnimationFrame(() => setRecovery(saved));
-    } catch {}
+    const frame = requestAnimationFrame(() => {
+      try {
+        setRecovery(readRecovery(sessionStorage.getItem(recoveryKey)));
+      } catch {
+        setRecoveryError(true);
+      }
+    });
+    return () => cancelAnimationFrame(frame);
   }, [recoveryKey]);
-  const composer = useRef<HTMLTextAreaElement>(null);
   const insertRich = useRef<((text: string) => void) | null>(null);
-  function dictate(text: string) {
-    const input = composer.current;
-    if (!input) {
-      insertRich.current?.(text);
-      return;
-    }
-    const start = input.selectionStart;
-    const end = input.selectionEnd;
-    const phrase = dictatedText(
-      input.value.slice(0, start),
-      text,
-      input.value.slice(end),
-    );
-    input.setRangeText(phrase, start, end, "end");
-    setBody(input.value);
-    input.focus();
-  }
   const scroll = useRef<HTMLDivElement>(null);
   const dirty =
     body !== (editing?.body ?? "") ||
@@ -256,17 +252,9 @@ export function Desk({
   const form = useRef<HTMLFormElement>(null);
   function focusComposer() {
     requestAnimationFrame(() =>
-      form.current
-        ?.querySelector<HTMLElement>("textarea, [contenteditable=true]")
-        ?.focus(),
+      form.current?.querySelector<HTMLElement>("[contenteditable=true]")?.focus(),
     );
   }
-  useLayoutEffect(() => {
-    const input = composer.current;
-    if (!input || tool) return;
-    input.style.height = "auto";
-    input.style.height = input.scrollHeight + "px";
-  }, [body, rich, tool, view, collapsed]);
   useLayoutEffect(() => {
     const pane = scroll.current;
     if (!stream || tool || !pane) return;
@@ -299,54 +287,38 @@ export function Desk({
     return () => window.removeEventListener("keydown", shortcut);
   }, []);
   useEffect(() => {
-    if (recovery || !dirty) return;
+    if (!recovery) return;
     try {
-      if (body.trim())
-        sessionStorage.setItem(
-          recoveryKey,
-          JSON.stringify({
-            body,
-            formatting,
-            doc: meta.doc,
-            work: target,
-            replyId,
-          }),
-        );
+      if (!dirty) newId.current = undefined;
+      else if (!editing) newId.current ??= crypto.randomUUID();
+      const text = recoveryText(recovery, dirty ? {
+        body, doc: meta.doc, work: target, replyId,
+        newId: editing ? undefined : newId.current,
+      } : undefined);
+      if (text) sessionStorage.setItem(recoveryKey, text);
       else sessionStorage.removeItem(recoveryKey);
-    } catch {}
-  }, [
-    dirty,
-    recovery,
-    recoveryKey,
-    body,
-    formatting,
-    meta.doc,
-    target,
-    replyId,
-  ]);
-  function clearRecovery() {
-    try {
-      sessionStorage.removeItem(recoveryKey);
-    } catch {}
-    setRecovery("");
+      setRecoveryError(false);
+    } catch {
+      setRecoveryError(true);
+    }
+  }, [dirty, editing, recovery, recoveryKey, body, meta.doc, target, replyId]);
+
+  function removeOffer() {
+    setRecovery(previous => previous?.slice(1) ?? null);
   }
   function restore() {
-    if (!mayLeave()) return;
-    try {
-      const saved = JSON.parse(recovery);
-      reset();
-      setFormatting(!!(saved.formatting ?? saved.note));
-      setReplyId(saved.replyId);
-      setSpace("All");
-      if (tool) location.hash = "";
-      setCollection("");
-      setView("Home");
-      setBody(saved.body);
-      setMeta({ doc: saved.doc, work: saved.work });
-    } catch {
-      notify("Couldn’t restore text.", "error");
-    }
-    clearRecovery();
+    const saved = recovery?.[0];
+    if (!saved || !mayLeave()) return;
+    reset();
+    newId.current = saved.newId;
+    setReplyId(saved.replyId);
+    setSpace("All");
+    if (tool) location.hash = "";
+    setCollection("");
+    setView("Home");
+    setBody(saved.body);
+    setMeta({ doc: saved.doc, work: saved.work });
+    removeOffer();
   }
   const hasContent = !!(body.trim() || files.length || meta.files?.length);
   useEffect(() => {
@@ -358,12 +330,11 @@ export function Desk({
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
   function reset(item: Entry | null = null) {
-    if (!recovery) clearRecovery();
+    newId.current = undefined;
     setEditing(item);
     setBody(item?.body ?? "");
     setMeta(item?.meta ?? {});
     setFiles([]);
-    setFormatting(!!item?.meta?.doc);
     setReplyId(item?.meta?.replyTo);
     setEpoch((v) => v + 1);
   }
@@ -375,6 +346,8 @@ export function Desk({
   function go(next: View, group = "", nextFilter: Filter = "All") {
     if (busy || recording) return;
     if (tool) location.hash = "";
+    if (tool || next !== view || group !== collection || nextFilter !== filter)
+      sounds.sound("navigate");
     setView(next);
     setCollection(group);
     setFilter(nextFilter);
@@ -386,6 +359,7 @@ export function Desk({
     if (dirty || editing || replying)
       setMeta((prev) => ({ ...prev, work: target }));
     else setMeta({});
+    sounds.sound("workspace");
     setSpace(next);
     setCollection("");
     if (!stream) scroll.current?.scrollTo(0, 0);
@@ -395,6 +369,10 @@ export function Desk({
     if (editing) {
       if (!mayLeave()) return;
       reset();
+    } else {
+      const destination = replyMove(hasContent, target, item);
+      if (destination && !confirm(`Move your unsent message to ${destination} to reply?`))
+        return;
     }
     setReplyId(item.id);
     setMeta((prev) => ({ ...prev, work: !!item.meta?.work }));
@@ -423,15 +401,6 @@ export function Desk({
       ...prev.filter((i) => i.id !== entry.id),
     ]);
   }
-  function failure(error: unknown) {
-    const message = error instanceof Error ? error.message : "";
-    notify(
-      /^(This entry|Update Workbench)/.test(message)
-        ? message
-        : "Couldn’t save. Check your connection and Workbench storage setup.",
-      "error",
-    );
-  }
   async function mark(item: Entry, key: "attention" | "queued") {
     if (busy || editing?.id === item.id) return;
     setBusy(true);
@@ -441,6 +410,9 @@ export function Desk({
         revision: item.revision + 1,
         meta: { ...item.meta, [key]: !item.meta?.[key] },
       });
+      sounds.sound(key);
+      if (key === "queued" && !item.meta?.queued)
+        setUsedQueues((previous) => new Set(previous).add(spaceOf(item.meta)));
       notify(
         key === "queued"
           ? item.meta?.queued
@@ -451,52 +423,53 @@ export function Desk({
             : "Flagged for attention",
       );
     } catch (e) {
-      failure(e);
+      sounds.sound("failure");
+      notify(entryFailure(e, "other"), "error");
     } finally {
       setBusy(false);
     }
   }
   async function save(draft = false, remove = false) {
     if (busy || recording || (!hasContent && !remove)) return;
-    if (remove && !confirm("Delete this entry and its attachments?")) return;
+    if (
+      remove &&
+      !confirm(
+        editing?.meta?.files?.length
+          ? "Delete this entry and its attachments?"
+          : "Delete this entry?",
+      )
+    )
+      return;
     setBusy(true);
-    const uploaded: Attachment[] = [];
     try {
-      if (!remove)
-        for (const file of files) {
-          uploaded.push(
-            demo
-              ? {
-                  name: file.name,
-                  type: file.type,
-                  path: URL.createObjectURL(file),
-                }
-              : await upload(file),
-          );
-        }
-      const kept = [...(meta.files ?? []), ...uploaded];
-      const updated = new Date().toISOString();
-      const next: Entry = {
-        id: editing?.id ?? crypto.randomUUID(),
-        kind: editing?.kind ?? "inbox",
-        body: body.trim() ? body : kept.map((f) => f.name).join("\n"),
-        updated,
-        revision: (editing?.revision ?? 0) + 1,
-        meta: {
-          ...meta,
-          replyTo: replyId,
-          files: kept,
-          work: target,
-          draft,
-          created:
-            editing && !(editing.meta?.draft && !draft)
-              ? created(editing)
-              : updated,
-        },
-      };
-      await persist(next, remove);
+      const next = await withUploads(remove ? [] : files, demo, async uploaded => {
+        const kept = [...(meta.files ?? []), ...uploaded];
+        const updated = new Date().toISOString();
+        const entry: Entry = {
+          id: editing?.id ?? (newId.current ??= crypto.randomUUID()),
+          kind: editing?.kind ?? "inbox",
+          body: body.trim() ? body : kept.map((f) => f.name).join("\n"),
+          updated,
+          revision: (editing?.revision ?? 0) + 1,
+          meta: {
+            ...meta,
+            replyTo: replyId,
+            files: kept,
+            work: target,
+            draft,
+            created:
+              editing && !(editing.meta?.draft && !draft)
+                ? created(editing)
+                : updated,
+          },
+        };
+        await persist(entry, remove);
+        return entry;
+      });
+      sounds.sound(remove ? "delete" : draft ? "draft" :
+        editing && !editing.meta?.draft ? "edit" : replying ? "reply" : "send");
       const discarded =
-        editing?.meta?.files?.filter((f) => remove || !kept.includes(f)) ?? [];
+        editing?.meta?.files?.filter((f) => remove || !next.meta?.files?.includes(f)) ?? [];
       reset();
       if (
         collection &&
@@ -520,27 +493,36 @@ export function Desk({
         setCollection("");
       }
       if (remove) notify("Deleted");
-      else if (draft) notify("Draft saved");
-      else if (editing && !editing.meta?.draft) notify("Changes saved");
+      else if (draft) {
+        const first =
+          !draftSaved.current && !initial.some((i) => i.meta?.draft);
+        notify(first ? "Draft saved in Library" : "Draft saved");
+        draftSaved.current = true;
+      } else if (editing && !editing.meta?.draft) notify("Changes saved");
       else if (!stream) notify("Sent to Stream");
       if (demo) discarded.forEach((f) => URL.revokeObjectURL(f.path));
       else
         await removeFiles(discarded).catch(() =>
-          notify("Entry updated. Some files couldn’t be removed.", "error"),
+          notify(
+            remove
+              ? "Entry deleted. Some attachments are still in storage"
+              : "Entry updated. Some files couldn’t be removed.",
+            "error",
+          ),
         );
     } catch (error) {
-      if (demo) uploaded.forEach((f) => URL.revokeObjectURL(f.path));
-      else await removeFiles(uploaded).catch(() => {});
-      failure(error);
+      sounds.sound("failure");
+      notify(
+        entryFailure(error, remove ? "delete" : body.trim() ? "text" : "other"),
+        "error",
+      );
     } finally {
       setBusy(false);
     }
   }
   function attach(batch: File[]) {
-    if (batch.some((f) => !f.size || f.size > 20 * 1024 * 1024)) {
-      notify("Choose non-empty files up to 20 MB each.", "error");
-      return;
-    }
+    const error = attachmentError(batch);
+    if (error) return notify(error, "error");
     setFiles((prev) => [...prev, ...batch]);
   }
   function entryMenu(i: Entry) {
@@ -591,7 +573,7 @@ export function Desk({
       />
     );
   }
-  function section(label: string, rows: Entry[], more?: Filter) {
+  function section(label: string, rows: Entry[], empty: string, more?: Filter) {
     return (
       <section className={s.section} key={label}>
         <h2>
@@ -600,24 +582,14 @@ export function Desk({
           {more && rows.length > 3 && (
             <Button
               size="sm"
-              trailing={<Icon icon={ArrowRight01Icon} />}
+              trailing={<Icon name="chevron-right" size={14} />}
               onClick={() => go("Library", "", more)}
             >
               View all
             </Button>
           )}
         </h2>
-        {!rows.length && (
-          <p>
-            {label === "Today"
-              ? "Nothing needs your attention."
-              : label === "Up next"
-                ? "Your queue is clear."
-                : label === "Continue"
-                  ? "No recent entries."
-                  : "Nothing here yet."}
-          </p>
-        )}
+        {!rows.length && <p className="text-pretty">{empty}</p>}
         {(more ? rows.slice(0, 3) : rows).map((i) => {
           const link = urlOf(i);
           const flag = i.meta?.attention
@@ -638,7 +610,7 @@ export function Desk({
                 disabled={busy || recording}
                 onClick={() => setReading(i)}
               >
-                <Icon icon={glyph(i)} />
+                <Icon name={glyph(i)} size={16} />
                 <span>{i.body.trim().split("\n")[0]}</span>
                 <small>
                   {i.meta?.draft
@@ -670,7 +642,7 @@ export function Desk({
                     rel="noreferrer"
                     aria-label="Open link"
                   >
-                    <Icon icon={ArrowUpRight01Icon} />
+                    <Icon name="arrow-up-right" size={16} />
                   </a>
                 </Tooltip>
               )}
@@ -710,7 +682,7 @@ export function Desk({
   const placeholder = replying
     ? "Write a reply…"
     : stream
-      ? "Message yourself…"
+      ? "Write a message…"
       : "What’s on your mind?";
   const sendLabel =
     editing && !editing.meta?.draft
@@ -720,7 +692,7 @@ export function Desk({
         : "Send";
   const composerPanel = (
     <div className={s.bottom}>
-      {toast}
+      {!tool && toast}
       <form
         ref={form}
         data-dirty={dirty || recording}
@@ -728,28 +700,6 @@ export function Desk({
         onSubmit={(e) => {
           e.preventDefault();
           void save();
-        }}
-        onKeyDownCapture={(e) => {
-          if (
-            e.nativeEvent.isComposing ||
-            e.defaultPrevented ||
-            e.key !== "Enter"
-          )
-            return;
-          if (
-            !(e.target instanceof HTMLElement) ||
-            !(e.target === composer.current || e.target.isContentEditable)
-          )
-            return;
-          if (
-            e.metaKey ||
-            e.ctrlKey ||
-            (stream && !formatting && !editing && !e.shiftKey && !e.altKey)
-          ) {
-            e.preventDefault();
-            e.stopPropagation();
-            e.currentTarget.requestSubmit();
-          }
         }}
         onPaste={(e) => {
           if (e.clipboardData.files.length) {
@@ -761,12 +711,12 @@ export function Desk({
         <fieldset disabled={busy} inert={busy}>
           {replying && (
             <div className={s.replying}>
-              <Icon icon={ReplyIcon} />
+              <Icon name="arrow-turn-left" size={16} />
               <span>{replying.body}</span>
               <Button
                 size="sm"
                 aria-label="Cancel reply"
-                leading={<Icon icon={Cancel01Icon} />}
+                leading={<Icon name="x" size={16} />}
                 onClick={() => {
                   setReplyId(undefined);
                   if (editing)
@@ -781,32 +731,19 @@ export function Desk({
               {editing.meta?.draft ? "Editing draft" : "Editing message"}
             </small>
           )}
-          {rich ? (
-            <Editor
-              key={epoch}
-              insertRef={insertRich}
-              placeholder={placeholder}
-              formatting={formatting}
-              disabled={busy}
-              body={body}
-              doc={meta.doc}
-              change={(text, doc) => {
-                setBody(text);
-                setMeta((prev) => ({ ...prev, doc }));
-              }}
-            />
-          ) : (
-            <textarea
-              aria-label="Message"
-              ref={composer}
-              rows={1}
-              value={body}
-              placeholder={placeholder}
-              onChange={(e) => {
-                setBody(e.target.value);
-              }}
-            />
-          )}
+          <Editor
+            key={epoch}
+            insertRef={insertRich}
+            placeholder={placeholder}
+            disabled={busy}
+            quickSend={stream && !editing}
+            body={body}
+            doc={meta.doc}
+            change={(text, doc) => {
+              setBody(text);
+              setMeta(prev => ({ ...prev, doc }));
+            }}
+          />
           {meta.files?.map((file) => (
             <Preview
               key={file.path}
@@ -827,23 +764,12 @@ export function Desk({
             />
           ))}
           <div className={s.tools} data-dictating={recording}>
-            <Tooltip label="Formatting">
-              <Button
-                variant="outline"
-                size="md"
-                aria-label="Formatting"
-                aria-pressed={formatting}
-                onClick={() => {
-                  setFormatting(!formatting);
-                  focusComposer();
-                }}
-                disabled={recording}
-                leading={<Icon icon={TextFontIcon} />}
-              />
-            </Tooltip>
             <Media
               add={attach}
-              insert={dictate}
+              insert={text => insertRich.current?.(text)}
+              work={target}
+              locked={busy || !!replying}
+              change={work => setMeta(prev => ({ ...prev, work }))}
               active={recording}
               setActive={setRecording}
               demo={demo}
@@ -852,78 +778,65 @@ export function Desk({
                 focusComposer();
               }}
             />
-            <WorkspaceSelect
-              size="md"
-              label="Save to workspace"
-              changes={theme.components}
-              disabled={busy || !!replying}
-              value={target ? "Clueso" : "Personal"}
-              change={(value) =>
-                setMeta((prev) => ({
-                  ...prev,
-                  work: value === "Clueso",
-                }))
-              }
-            />
-            <i />
-            {editing && (
-              <Tooltip label="Delete">
+            <div className={s.submission}>
+              {editing && !recording && (
+                <Tooltip label="Delete">
+                  <Button
+                    size="md"
+                    aria-label="Delete"
+                    onClick={() => save(false, true)}
+                    leading={<Icon name="trash-can" size={16} />}
+                  />
+                </Tooltip>
+              )}
+              {editing && !recording && (
+                <Tooltip label="Cancel">
+                  <Button
+                    size="md"
+                    aria-label="Cancel"
+                    onClick={() => {
+                      if (mayLeave()) reset();
+                    }}
+                    leading={<Icon name="x" size={16} />}
+                  />
+                </Tooltip>
+              )}
+              {!recording && hasContent && (!editing || editing.meta?.draft) && (
+                <Tooltip label="Save draft">
+                  <Button
+                    size="md"
+                    aria-label="Save draft"
+                    leading={<Icon name="clock" size={16} />}
+                    onClick={() => save(true)}
+                  />
+                </Tooltip>
+              )}
+              <Tooltip label={sendLabel}>
                 <Button
+                  type="submit"
+                  variant="solid"
                   size="md"
-                  aria-label="Delete"
-                  disabled={recording}
-                  onClick={() => save(false, true)}
-                  leading={<Icon icon={Delete02Icon} />}
+                  leading={<Icon name="arrow-up" size={16} />}
+                  className={s.primary}
+                  disabled={!hasContent || recording}
+                  aria-label={sendLabel}
                 />
               </Tooltip>
-            )}
-            {(editing || formatting) && (
-              <Tooltip label="Cancel">
-                <Button
-                  size="md"
-                  aria-label="Cancel"
-                  disabled={recording}
-                  onClick={() => {
-                    if (mayLeave()) reset();
-                  }}
-                  leading={<Icon icon={Cancel01Icon} />}
-                />
-              </Tooltip>
-            )}
-            {hasContent && (!editing || editing.meta?.draft) && (
-              <Tooltip label="Save draft">
-                <Button
-                  size="md"
-                  aria-label="Save draft"
-                  leading={<Icon icon={Clock01Icon} />}
-                  disabled={recording}
-                  onClick={() => save(true)}
-                />
-              </Tooltip>
-            )}
-            <Tooltip label={sendLabel}>
-              <Button
-                type="submit"
-                variant="solid"
-                size="md"
-                leading={<Icon icon={ArrowUp02Icon} />}
-                className={s.primary}
-                disabled={!hasContent || recording}
-                aria-label={sendLabel}
-              />
-            </Tooltip>
+            </div>
           </div>
         </fieldset>
       </form>
       <div className={s.feedback}>
         <div role="status">
-          {recovery && (
+          {recoveryError && <span>Couldn’t update recovery. Copy your text before reloading</span>}
+          {recovery && recovery.length > 0 && (
             <>
+              <span>{spaceOf(recovery[0])}{recovery.length > 1 ? ` · ${recovery.length} unsaved` : ""}</span>
               <Button variant="soft" size="sm" onClick={restore}>
                 Restore unsaved text
               </Button>
-              <Button size="sm" onClick={clearRecovery}>
-                Dismiss
+              <Button size="sm" onClick={removeOffer}>
+                Discard unsaved text
               </Button>
             </>
           )}
@@ -935,28 +848,20 @@ export function Desk({
   return (
     <Controls changes={theme.components} style={theme.style}>
       <main className={s.shell} data-collapsed={collapsed} style={theme.style}>
-        {process.env.NODE_ENV === "development" && (
-          <div className={s.inspector}>
-            <LabControls title="Inspect appearance" startLeft={false}>
-              {roleIds.map((role) => (
-                <div key={role} className={s.token}>
-                  <span style={{ background: "var(--" + role + ")" }} />
-                  {role}
-                </div>
-              ))}
-            </LabControls>
-          </div>
-        )}
         <ButtonRules changes={theme.components} />
         <TabRules changes={theme.components} />
-        <SidebarRules changes={theme.components} />
         <ComposerRules changes={theme.components} />
         <Sidebar
+          photo={photo}
+          sounds={sounds}
           theme={theme}
           hash={hash}
           view={view}
-          collapsed={collapsed}
-          toggle={() => setCollapsed(!collapsed)}
+          collapsed={collapsed || phone}
+          toggle={() => {
+            sounds.sound(collapsed ? "expand" : "collapse");
+            setCollapsed(!collapsed);
+          }}
           go={go}
           search={() => setSearch(true)}
           collections={names}
@@ -964,26 +869,11 @@ export function Desk({
           create={() => setGrouping("new")}
           onLogout={onLogout}
         />
+        {photo.picker}
         {tool && (
           <div className={s.tool}>
-            <header className={s.top}>
-              <span>
-                {hash === "#appearance" ? "Settings" : "Tools / Design System"}
-              </span>
-              <Tooltip label="Back to workspace">
-                <a href="#" aria-label="Back to workspace">
-                  <Icon icon={Cancel01Icon} />
-                </a>
-              </Tooltip>
-            </header>
-            {hash === "#appearance" ? (
-              <div className={s.settings}>
-                <h1>Appearance</h1>
-                <ThemeList theme={theme} />
-              </div>
-            ) : (
-              <SystemTool theme={theme} />
-            )}
+            {toast}
+            <SystemTool theme={theme} sounds={sounds} />
           </div>
         )}
         <div className={s.canvas} hidden={tool} data-stream={stream}>
@@ -1000,6 +890,13 @@ export function Desk({
             />
           </header>
           <div className={s.scroll} ref={scroll}>
+            {theme.trial && (
+              <div className={s.trial}>
+                <small>Previewing {theme.trial.name}</small>
+                <Button size="sm" variant="outline" onClick={() => theme.tryDirection(null)}>End preview</Button>
+                <Button size="sm" onClick={() => { location.hash = "design-system"; }}>Back to Design System</Button>
+              </div>
+            )}
             <div className={s.content}>
               {home ? (
                 <>
@@ -1007,7 +904,7 @@ export function Desk({
                     <HomeTitle />
                     <Button
                       size="sm"
-                      trailing={<Icon icon={ArrowRight01Icon} />}
+                      trailing={<Icon name="chevron-right" size={14} />}
                       onClick={() => go("Stream")}
                     >
                       Open stream
@@ -1016,16 +913,23 @@ export function Desk({
                   {section(
                     "Today",
                     scoped.filter((i) => i.meta?.attention),
+                    "Flag an entry to see it here",
                     "Attention",
                   )}
                   {section(
                     "Continue",
                     scoped.filter((i) => !i.meta?.attention && !i.meta?.queued),
+                    scoped.length
+                      ? "Your recent entries are in Today or Up next"
+                      : "Save a draft below and pick it up here later",
                     "All",
                   )}
                   {section(
                     "Up next",
                     scoped.filter((i) => i.meta?.queued),
+                    (space === "All" ? usedQueues.size : usedQueues.has(space))
+                      ? "Your queue is clear."
+                      : "Add an entry to your queue to come back to it later",
                     "Queue",
                   )}
                 </>
@@ -1041,14 +945,17 @@ export function Desk({
               ) : (
                 <>
                   <div className={s.title}>
-                    <h1>{collection || "Library"}</h1>
+                    <h1 className="text-balance">{collection || "Library"}</h1>
                     <SingleSelect
                       changes={theme.components}
                       options={filters}
                       label="Filter library"
                       format={(item) => (item === "All" ? "Everything" : item)}
                       value={filter}
-                      change={setFilter}
+                      change={(next) => {
+                        if (next !== filter) sounds.sound("filter");
+                        setFilter(next);
+                      }}
                     />
                     <Menu
                       label="Collections"
@@ -1068,7 +975,11 @@ export function Desk({
                       ]}
                     />
                   </div>
-                  {section("Recently updated", results)}
+                  {section(
+                    "Recently updated",
+                    results,
+                    emptyLibrary(filter, library.length > 0),
+                  )}
                 </>
               )}
             </div>
@@ -1087,7 +998,8 @@ export function Desk({
         {grouping && (
           <CollectionDialog
             item={grouping === "new" ? undefined : grouping}
-            items={scoped.filter((i) => i.id !== editing?.id)}
+            items={scoped}
+            editingId={editing?.id}
             names={names}
             close={() => setGrouping(null)}
             save={async (item, groups) => {

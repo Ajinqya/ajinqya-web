@@ -1,4 +1,6 @@
+import { Properties, PropertyGroups } from "./studio-properties";
 import { useState, type CSSProperties } from "react";
+import { workbenchDirection } from "@/lib/design-studio";
 import { IconPicker, glyph, type Glyph } from "./icon-picker";
 import {
   buttonChecks,
@@ -52,8 +54,8 @@ export function ButtonEditor({ theme }: { theme: Theme }) {
     label.trim() || (icons.Leading || icons.Trailing ? "" : "Save changes");
   const [state, setState] = useState<(typeof states)[number]>("Rest");
   const [loading, setLoading] = useState(false);
-  const [panel, setPanel] = useState<(typeof panels)[number]>("Size & type");
   const recipe = edits?.sizes?.[size] ?? buttonDefaults[size];
+  const initialSize = workbenchDirection.changes.button?.sizes?.[size];
   const motion = edits?.motion ?? buttonMotion;
   const update = (patch: ButtonEdits) =>
     stage({ ...changes, button: { ...edits, ...patch } });
@@ -135,113 +137,120 @@ export function ButtonEditor({ theme }: { theme: Theme }) {
           </label>
         </div>
       </div>
-      <div className={s.sampleContent}>
-        <Input
-          changes={theme.components}
-          aria-label="Sample label"
-          placeholder="Sample label"
-          maxLength={120}
-          value={label}
-          onChange={(e) => setLabel(e.target.value)}
-        />
-        <IconPicker sides={sides} icons={icons} change={setIcons} />
-      </div>
-      <div className={s.buttonOptions}>
-        <Tabs
-          label="Button settings"
-          value={panel}
-          options={panels}
-          change={setPanel}
-        />
-        {panel === "Size & type" && (
-          <Button
-            size="sm"
-            disabled={!edits?.sizes?.[size]}
-            onClick={() =>
-              update({ sizes: { ...edits?.sizes, [size]: undefined } })
-            }
-          >
-            Reset size
-          </Button>
-        )}
-      </div>
-      {panel === "Size & type" ? (
-        <>
-          <TextChoice
-            label="Label"
-            text={recipe.text}
-            edit={(patch) => resize({ text: { ...recipe.text, ...patch } })}
+      <Properties>
+        <div className={s.sampleContent}>
+          <Input
+            changes={theme.components}
+            aria-label="Sample label"
+            placeholder="Sample label"
+            maxLength={120}
+            value={label}
+            onChange={(e) => setLabel(e.target.value)}
           />
-          <SharedHeight theme={theme} size={size} />
-          {(Object.keys(controlRanges) as (keyof typeof controlRanges)[]).map(
-            (key) => (
-              <Range
-                key={key}
-                range={controlRanges[key]}
-                name={dimensions[key]}
-                value={recipe[key]}
-                edit={(value) => resize({ [key]: value })}
-              />
-            ),
-          )}
-        </>
-      ) : panel === "Colors" ? (
-        <>
-          <ColorChoice
-            component="Button"
-            label="Solid fill"
-            pair={pair}
-            current="bg-inverted"
-            options={["bg-inverted"]}
-            edit={() => {}}
-          />
-          <ColorChoice
-            component="Button"
-            label="Solid label"
-            pair={pair}
-            current="text-inverted"
-            options={["text-inverted"]}
-            edit={() => {}}
-          />
-          {buttonPartIds.map((part) => (
-            <ColorChoice
-              key={part}
-              component="Button"
-              label={buttonParts[part][0]}
-              pair={pair}
-              current={buttonRole(part, edits)}
-              options={buttonParts[part][1]}
-              edit={(role) => {
-                setVariant(
-                  part === "fill"
-                    ? "soft"
-                    : part === "border"
-                      ? "outline"
-                      : part,
-                );
-                update({ roles: { ...edits?.roles, [part]: role } });
-              }}
-            />
-          ))}
-        </>
-      ) : (
-        <>
-          <Range
-            name="Transition"
-            unit="ms"
-            range={[0, 300, 10]}
-            value={motion.duration}
-            edit={(duration) => update({ motion: { ...motion, duration } })}
-          />
-          <Range
-            name="Pressed scale"
-            unit="%"
-            range={[94, 100, 1]}
-            value={motion.press}
-            edit={(press) => update({ motion: { ...motion, press } })}
-          />
-        </>
-      )}
+          <IconPicker sides={sides} icons={icons} change={setIcons} />
+        </div>
+        <div className={s.buttonOptions}>
+          <Button size="sm" onClick={() => setLabel("Save changes")}>Short label</Button>
+          <Button size="sm" onClick={() => setLabel("Save this version and return to the workspace")}>Long label</Button>
+          <Button size="sm" onClick={() => setLabel("बदल जतन करा")}>Marathi</Button>
+          <Button size="sm" onClick={() => { setIcons({ Leading: "check", Trailing: null }); setLabel(""); }}>Icon only</Button>
+          <Button size="sm" onClick={() => setSize(size === "lg" ? "sm" : "lg")}>Replay resize</Button>
+        </div>
+        <PropertyGroups labels={panels}>
+          {panel => <>
+            <div className={s.buttonOptions}>
+              {panel === "Size & type" && (
+                <Button
+                  size="sm"
+                  disabled={JSON.stringify(edits?.sizes?.[size]) === JSON.stringify(initialSize)}
+                  onClick={() =>
+                    update({ sizes: { ...edits?.sizes, [size]: initialSize } })
+                  }
+                >
+                  Reset size
+                </Button>
+              )}
+            </div>
+            {panel === "Size & type" ? (
+              <>
+                <TextChoice
+                  label="Label"
+                  text={recipe.text}
+                  edit={(patch) => resize({ text: { ...recipe.text, ...patch } })}
+                />
+                <SharedHeight theme={theme} size={size} />
+                {(Object.keys(controlRanges) as (keyof typeof controlRanges)[]).map(
+                  (key) => (
+                    <Range
+                      key={key}
+                      range={controlRanges[key]}
+                      name={dimensions[key]}
+                      value={recipe[key]}
+                      edit={(value) => resize({ [key]: value })}
+                    />
+                  ),
+                )}
+              </>
+            ) : panel === "Colors" ? (
+              <>
+                <ColorChoice
+                  component="Button"
+                  label="Solid fill"
+                  pair={pair}
+                  current="bg-inverted"
+                  options={["bg-inverted"]}
+                  edit={() => {}}
+                />
+                <ColorChoice
+                  component="Button"
+                  label="Solid label"
+                  pair={pair}
+                  current="text-inverted"
+                  options={["text-inverted"]}
+                  edit={() => {}}
+                />
+                {buttonPartIds.map((part) => (
+                  <ColorChoice
+                    key={part}
+                    component="Button"
+                    label={buttonParts[part][0]}
+                    pair={pair}
+                    current={buttonRole(part, edits)}
+                    options={buttonParts[part][1]}
+                    edit={(role) => {
+                      setVariant(
+                        part === "fill"
+                          ? "soft"
+                          : part === "border"
+                            ? "outline"
+                            : part,
+                      );
+                      update({ roles: { ...edits?.roles, [part]: role } });
+                    }}
+                  />
+                ))}
+              </>
+            ) : (
+              <>
+                <Range
+                  name="Transition"
+                  unit="ms"
+                  range={[0, 300, 10]}
+                  value={motion.duration}
+                  edit={(duration) => update({ motion: { ...motion, duration } })}
+                />
+                <Range
+                  name="Pressed scale"
+                  unit="%"
+                  range={[94, 100, 1]}
+                  value={motion.press}
+                  edit={(press) => update({ motion: { ...motion, press } })}
+                />
+              </>
+            )}
+          </>}
+        </PropertyGroups>
+      </Properties>
     </div>
   );
 }

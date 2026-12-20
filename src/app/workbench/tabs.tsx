@@ -14,6 +14,7 @@ import {
   tabRecipe,
   workspaceTabDefaults,
   tabRole,
+  selectionCss,
   textFont,
   type Changes,
   type LineTabEdits,
@@ -54,6 +55,8 @@ export function lineIcons(edits?: LineTabEdits) {
       Select: "chevrons-up-down",
       Input: "Notes",
       Tooltip: "Attention",
+      Toast: "circle-check",
+      KBD: "overlapping-squares",
       Slider: "Settings",
       Menu: "chevrons-up-down",
       Sidebar: "Sidebar",
@@ -66,17 +69,20 @@ export function lineIcons(edits?: LineTabEdits) {
 export function TabRules({
   changes,
   sample = false,
+  scope,
 }: {
   changes: Changes;
   sample?: boolean;
+  scope?: "baseline" | "candidate" | `corner-${number}` | "corner-draft";
 }) {
   const root =
-    "." + s.shell + (sample ? " ." + s.tabSamples : "") + " ." + s.tabs;
+    "." + s.shell + (scope ? " [data-study=" + scope + "]" : "") +
+    (sample ? " ." + s.tabSamples : "") + " ." + s.tabs;
   const line = lineTabRecipe(changes);
   const rule = root + "[data-line]";
   const geometry = (selector: string, v: ReturnType<typeof tabRecipe>) => `
     ${selector} {
-      gap:${v.gap}px; padding:${v.inset}px; border-radius:${v.radius + (v.radius ? 1 : 0)}px;
+      gap:${v.gap}px; padding:${v.inset}px; border-radius:${v.trackRadius}px;
       --slide:${v.duration}ms; --pad:${v.padding}px; --tab-height:${v.height}px;
       --tab-icon:${v.icon}px; --tab-icon-gap:${v.iconGap}px;
     }
@@ -88,7 +94,7 @@ export function TabRules({
       ${geometry(root, tabRecipe(changes))}
       ${geometry(root + "[data-workspace]", tabRecipe(changes, changes.tabs?.size ?? workspaceTabDefaults.size))}
       ${root} {background:var(--${tabRole("track", changes)})}
-      ${root} > span {background:var(--${tabRole("selection", changes)})}
+      ${root} > span {background:${selectionCss(changes.tabs?.roles?.selection)}}
       ${root} button {
         color:var(--${tabRole("label", changes)});
       }
@@ -160,6 +166,7 @@ export function Tabs<T extends string>({
   children,
   state,
   workspace,
+  disabled,
   icons,
   layout = "Label",
 }: {
@@ -171,6 +178,7 @@ export function Tabs<T extends string>({
   children?: ReactNode;
   state?: string;
   workspace?: boolean;
+  disabled?: boolean;
   icons?: Record<T, Glyph | null>;
   layout?: TabEdits["layout"];
 }) {
@@ -178,6 +186,8 @@ export function Tabs<T extends string>({
   const track = useRef<HTMLDivElement>(null);
   const panels = children != null;
   const index = value === null ? -1 : options.indexOf(value);
+  // Preview hover on a different choice without moving the selection.
+  const previewIndex = state === "Hover" ? (index + 1) % options.length : index;
   const position = useCallback(() => {
     const group = track.current!;
     const indicator = group.firstElementChild as HTMLElement;
@@ -269,15 +279,16 @@ export function Tabs<T extends string>({
             <Tooltip key={option} label={iconOnly ? option : undefined}>
               <button
                 type="button"
+                disabled={disabled}
                 role={panels ? "tab" : undefined}
                 aria-label={iconOnly ? option : undefined}
                 data-icon-only={iconOnly || undefined}
                 id={panels ? id + "-tab-" + i : undefined}
-                aria-controls={panels ? id + "-panel-" + i : undefined}
+                aria-controls={panels ? id + "-panel" : undefined}
                 aria-selected={panels ? index === i : undefined}
                 aria-pressed={panels ? undefined : index === i}
                 tabIndex={panels && index !== i ? -1 : 0}
-                data-state={i === index ? state : undefined}
+                data-state={i === previewIndex ? state : undefined}
                 onClick={() => change(option)}
               >
                 {variant === "line" ? (
@@ -290,18 +301,11 @@ export function Tabs<T extends string>({
           );
         })}
       </div>
-      {panels &&
-        options.map((option, i) => (
-          <div
-            key={option}
-            role="tabpanel"
-            id={id + "-panel-" + i}
-            aria-labelledby={id + "-tab-" + i}
-            hidden={index !== i}
-          >
-            {index === i && children}
-          </div>
-        ))}
+      {panels && (
+        <div role="tabpanel" id={id + "-panel"} aria-labelledby={id + "-tab-" + index} hidden={index < 0}>
+          {index >= 0 && children}
+        </div>
+      )}
     </>
   );
 }

@@ -1,39 +1,36 @@
 import { useId, useState } from "react";
 import { Tooltip } from "./controls";
 import { Icon, iconNames, type IconName } from "@/components/ui/icon";
-import { WorkbenchIcon, workbenchIcons } from "@/components/ui/workbench-icon";
+import { aliases, objectName } from "@/lib/icon-drawings";
 import s from "./workspace.module.css";
 
-export type Glyph = IconName | (typeof workbenchIcons)[number];
+export type Glyph = IconName;
 
-const iconOptions = [null, ...workbenchIcons, ...iconNames.toSorted()];
-
-function isShared(name: Glyph): name is IconName {
-  return iconNames.some((icon) => icon === name);
-}
+const iconOptions = [null, ...iconNames];
 
 export function isGlyph(value: unknown): value is Glyph {
-  return value != null && iconOptions.some((name) => name === value);
+  return typeof value === "string" &&
+    (Object.hasOwn(aliases, value) || iconNames.some((name) => name === value));
 }
 
 export function glyph(name: Glyph) {
-  return isShared(name) ? <Icon name={name} /> : <WorkbenchIcon name={name} />;
+  return <Icon name={name} />;
 }
 
 function iconTitle(name: Glyph | null) {
-  if (!name) return "None";
-  if (!isShared(name)) return "Workbench: " + name;
-  return name[0].toUpperCase() + name.slice(1).replaceAll("-", " ");
+  return name ? objectName(name).replaceAll("-", " ") : "None";
 }
 
 export function IconPicker<Side extends string>({
   sides,
   icons,
   change,
+  required = false,
 }: {
   sides: readonly Side[];
   icons: Record<Side, Glyph | null>;
   change: (icons: Record<Side, Glyph | null>) => void;
+  required?: boolean;
 }) {
   const [open, setOpen] = useState<Side | null>(null);
   const id = useId();
@@ -73,11 +70,11 @@ export function IconPicker<Side extends string>({
         hidden={!open}
       >
         {open &&
-          iconOptions.map((name) => (
+          (required ? iconNames : iconOptions).map((name) => (
             <Tooltip key={name ?? "none"} label={iconTitle(name)}>
               <button
                 aria-label={iconTitle(name)}
-                aria-pressed={icons[open] === name}
+                aria-pressed={(icons[open] ? objectName(icons[open]) : null) === name}
                 onClick={() => change({ ...icons, [open]: name })}
               >
                 {name ? glyph(name) : <span className={s.noIcon} />}

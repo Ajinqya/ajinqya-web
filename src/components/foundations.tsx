@@ -19,7 +19,7 @@ export function Foundations() {
           <Text as="p" variant="heading" style={{ fontWeight: weight }}>Overused Grotesk</Text><Text variant="caption" tone="secondary">{weight === 200 ? "Thin" : weight === 300 ? "Light" : "Regular"} / {weight}</Text>
         </Stack>)}</div>
       </Stack>
-      <Stack gap={6}><Text as="h2" variant="heading">Hugeicons Free</Text>
+      <Stack gap={6}><Text as="h2" variant="heading">Workbench icons</Text>
         <div className="lab-icon-specimens">{iconNames.map((name) => <Stack key={name} gap={3}><Icon name={name} size="lg" /><Text variant="caption" tone="secondary">{name}</Text></Stack>)}</div>
       </Stack>
       <Stack gap={6}><Text as="h2" variant="heading">Layout</Text>

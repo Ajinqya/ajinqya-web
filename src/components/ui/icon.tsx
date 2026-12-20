@@ -1,28 +1,43 @@
-import { HugeiconsIcon, type HugeiconsProps } from "@hugeicons/react";
-import {
-  ArrowRight02Icon, AudioWave01Icon, Bookmark01Icon, Tick02Icon, ArrowLeft01Icon,
-  ArrowRight01Icon, UnfoldMoreIcon, Cancel01Icon, CodeIcon, Copy01Icon,
-  Download01Icon, ComputerIcon, Moon02Icon, PauseIcon, SmartPhone01Icon, PlayIcon,
-  Add01Icon, GameController01Icon, RefreshIcon, SlidersHorizontalIcon, Sun03Icon, SwatchBookIcon, Tablet01Icon,
-} from "@hugeicons/core-free-icons";
+import type { SVGProps } from "react";
 import { cn } from "@/lib/utils";
+import { drawing, objectName, type IconName } from "@/lib/icon-drawings";
 
-const icons = {
-  game: GameController01Icon,
-  "arrow-right": ArrowRight02Icon, "audio-lines": AudioWave01Icon, bookmark: Bookmark01Icon,
-  check: Tick02Icon, "chevron-left": ArrowLeft01Icon, "chevron-right": ArrowRight01Icon,
-  "chevrons-up-down": UnfoldMoreIcon, close: Cancel01Icon, code: CodeIcon, copy: Copy01Icon,
-  download: Download01Icon, monitor: ComputerIcon, moon: Moon02Icon, pause: PauseIcon,
-  phone: SmartPhone01Icon, play: PlayIcon, plus: Add01Icon, reset: RefreshIcon,
-  settings: SlidersHorizontalIcon, sun: Sun03Icon, swatches: SwatchBookIcon, tablet: Tablet01Icon,
+export { iconNames, type IconName } from "@/lib/icon-drawings";
+
+type IconProps = Omit<SVGProps<SVGSVGElement>, "name" | "size"> & {
+  size?: "sm" | "md" | "lg" | number;
+  label?: string;
 };
-export type IconName = keyof typeof icons;
-export const iconNames = Object.keys(icons) as IconName[];
-type IconProps = Omit<HugeiconsProps, "icon" | "size" | "name"> & { size?: "sm" | "md" | "lg"; label?: string };
 
 export function Icon({ name, size = "md", label, className, ...props }: IconProps & { name: IconName }) {
-  return <HugeiconsIcon icon={icons[name]} strokeWidth={1.75} {...props} className={cn("wb-icon", className)} data-size={size}
-    aria-hidden={label ? undefined : true} aria-label={label} role={label ? "img" : undefined} />;
+  const fixed = typeof size === "number";
+  const pixels = fixed ? size : { sm: 16, md: 20, lg: 24 }[size];
+  const { grid, path } = drawing(name, pixels);
+  const object = objectName(name);
+  // Keep the divider independently transformable without scaling the panel outline.
+  const divider = object === "split-panel" ? path.lastIndexOf("M") : -1;
+  return (
+    <svg
+      {...props}
+      className={cn(!fixed && "wb-icon", className)}
+      data-icon={object}
+      data-size={size}
+      width={pixels}
+      height={pixels}
+      viewBox={`0 0 ${grid} ${grid}`}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden={label ? undefined : true}
+      aria-label={label}
+      role={label ? "img" : undefined}
+    >
+      <path d={divider > 0 ? path.slice(0, divider) : path} vectorEffect="non-scaling-stroke" />
+      {divider > 0 && <path data-divider="" d={path.slice(divider)} vectorEffect="non-scaling-stroke" />}
+    </svg>
+  );
 }
 
 function namedIcon(name: IconName) {

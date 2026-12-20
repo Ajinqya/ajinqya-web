@@ -6,6 +6,7 @@ import {
   selectPartIds,
   selectRecipe,
   selectRole,
+  selectionCss,
   textFont,
   type Changes,
   type ControlSize,
@@ -53,6 +54,7 @@ export function WorkspaceSelect(
 export function SingleSelect<T extends string>({
   options,
   format = (item) => item,
+  swatch,
   icons,
   label,
   value,
@@ -64,6 +66,7 @@ export function SingleSelect<T extends string>({
 }: Props<T> & {
   options: readonly T[];
   format?: (item: T) => string;
+  swatch?: (item: T) => string;
   icons?: Partial<Record<T, Glyph | null>>;
 }) {
   const [open, setOpen] = useState(false);
@@ -75,7 +78,7 @@ export function SingleSelect<T extends string>({
     ...Object.fromEntries(
       selectPartIds.map((part) => [
         "--pick-" + part,
-        "var(--" + selectRole(part, changes) + ")",
+        part === "selection" ? selectionCss(changes.select?.roles?.selection) : "var(--" + selectRole(part, changes) + ")",
       ]),
     ),
     "--pick-height": r.height + "px",
@@ -92,6 +95,8 @@ export function SingleSelect<T extends string>({
   } as CSSProperties;
   const pinned = preview === "Open";
   const mark = (item: T) => {
+    if (swatch) return <span aria-hidden="true" style={{ display: "block", width: 14, height: 14, flex: "none",
+      background: swatch(item), boxShadow: "inset 0 0 0 1px var(--border-normal)" }} />;
     const name = icons?.[item];
     return name ? glyph(name) : null;
   };

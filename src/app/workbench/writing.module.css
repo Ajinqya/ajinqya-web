@@ -1,0 +1,99 @@
+.preview {
+  container-type: inline-size;
+}
+.field {
+  display: grid;
+  gap: 6px;
+  margin-block: 16px;
+  font: var(--font-sm);
+  font-weight: var(--weight-medium);
+}
+.field textarea {
+  width: 100%;
+  min-width: 0;
+  resize: vertical;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 0;
+  background: var(--canvas);
+  color: var(--foreground);
+  font: var(--font-md);
+}
+.row {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: 12px;
+  padding-block: 20px;
+  border-top: 1px solid var(--line);
+}
+.row small {
+  display: block;
+  color: var(--secondary-ink);
+  font: var(--font-xs);
+}
+.row p {
+  white-space-collapse: preserve;
+  overflow-wrap: anywhere;
+  border-inline-end: 1px solid var(--line);
+}
+@container (max-width: 520px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .row small {
+    display: inline;
+    margin-inline-start: 12px;
+  }
+}
+.writing {
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+}
+.writing small,
+.library > p,
+.library article > p:first-of-type {
+  color: var(--secondary-ink);
+  font: var(--font-sm);
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-block: 24px 14px;
+}
+.fields .field {
+  margin: 0;
+}
+.fields label:nth-child(n + 3) {
+  grid-column: 1/-1;
+}
+@container (max-width: 500px) {
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .field textarea[name="reason"] {
+    min-height: calc(4lh + 18px);
+  }
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.library {
+  margin-top: 36px;
+}
+.library article {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  padding: 16px 0;
+}
+.library h3 {
+  font-weight: var(--weight-medium);
+}
+.library p {
+  margin-block: 6px;
+  white-space-collapse: preserve;
+}

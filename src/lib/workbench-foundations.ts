@@ -1,4 +1,7 @@
 import Color from "colorjs.io";
+import {
+  defaultColors, interactionValues, resolveColors, semanticColors, staticColors, type SemanticColor,
+} from "./studio-colors";
 import { compositeColor, contrastRatio } from "./color-foundations";
 import { appearanceVariables, type SavedTheme } from "./appearance";
 import { baseFont, colorValue } from "./brand";
@@ -6,27 +9,29 @@ import { baseFont, colorValue } from "./brand";
 export const families = {
   "Overused Grotesk": baseFont,
   Aspekta: "var(--font-aspekta), sans-serif",
+  Inter: '"Workbench Inter", system-ui, sans-serif',
+  Aileron: "var(--font-aileron), sans-serif",
   System: "system-ui, sans-serif",
 };
 
 // IDs describe size, never the HTML element or the component using it.
 export const weights = { regular: 300, medium: 400, strong: 470 };
-export const leading = { tight: 1.15, normal: 1.4, relaxed: 1.55 };
+export const leading = { tight: 1.15, normal: 1.4, relaxed: 1.5 };
 export const scale = {
   xs: [11, "relaxed", "Last updated"],
   sm: [14, "relaxed", "Captures"],
   md: [16, "relaxed", "Review the latest changes"],
-  lg: [17, "normal", "What makes an interface feel expensive?"],
-  xl: [22, "normal", "Design principles"],
-  "2xl": [28, "tight", "Appearance"],
-  "3xl": [36, "tight", "Today"],
-  "4xl": [48, "tight", "Today"],
+  lg: [18, "normal", "What makes an interface feel expensive?"],
+  xl: [20, "normal", "Design principles"],
+  "2xl": [24, "tight", "Appearance"],
+  "3xl": [32, "tight", "Today"],
+  "4xl": [40, "tight", "Today"],
 } as const satisfies Record<
   string,
   readonly [number, keyof typeof leading, string]
 >;
 export type Step = keyof typeof scale;
-export const minTextSize = (id: Step) => (id === "xs" ? 11 : 12);
+export const minTextSize = 1;
 export const steps = Object.keys(scale) as Step[];
 export type Weight = keyof typeof weights;
 export type Leading = keyof typeof leading;
@@ -116,6 +121,10 @@ export function typeVariables(changes: Changes) {
   const type = typography(changes.typography);
   const vars: Record<string, string> = {
     "--face": families[changes.family ?? "Overused Grotesk"],
+    "--text-4xl-color": "var(--text-normal)",
+    "--text-4xl-casing": "none",
+    "--text-4xl-decoration": "none",
+    "--text-4xl-slant": "normal",
   };
   for (const [id, value] of Object.entries(type.weights))
     vars["--weight-" + id] = String(value);
@@ -157,10 +166,7 @@ function validEdits(edits: TypeEdits) {
         value <= max,
     );
   return (
-    valid(edits.sizes, scale, minTextSize("xs"), 48) &&
-    steps.every(
-      (id) => (edits.sizes?.[id] ?? scale[id][0]) >= minTextSize(id),
-    ) &&
+    valid(edits.sizes, scale, minTextSize, 48) &&
     steps.slice(0, 4).every((id) => (edits.sizes?.[id] ?? 0) <= 20) &&
     valid(edits.weights, weights, 300, 900) &&
     valid(edits.leading, leading, 1, 2) &&
@@ -182,7 +188,7 @@ export const slots = {
   "--canvas": ["Workspace", "bg-neutral"],
   "--background": ["Entry preview", "bg-neutral"],
   "--raised": ["Menus and controls", "bg-neutral-normal"],
-  "--selected": ["Selected controls and themes", "bg-neutral-strong"],
+  "--selected": ["Strong neutral surfaces", "bg-neutral-strong"],
   "--foreground": ["Headings and entered text", "text-normal"],
   "--body": ["Entry titles", "text-normal"],
   "--secondary-ink": ["Control labels", "text-subtle"],
@@ -212,8 +218,9 @@ export const bindings = {
   "bg-brand-strong": ["brand-600", "brand-400"],
   "text-on-brand": ["contrast-0", "contrast-1000"],
 } as const;
-export type Role = keyof typeof bindings;
-export const roleIds = Object.keys(bindings) as Role[];
+type BoundRole = keyof typeof bindings;
+export type Role = BoundRole | SemanticColor | "overlay-selected" | "overlay-inverted-selected";
+export const roleIds = Object.keys(bindings) as BoundRole[];
 export type Changes = {
   heights?: Partial<Record<ControlSize, number>>;
   button?: ButtonEdits;
@@ -221,6 +228,8 @@ export type Changes = {
   lineTabs?: LineTabEdits;
   select?: SelectEdits;
   input?: InputEdits;
+  toast?: Partial<typeof toastDefaults>;
+  kbd?: Partial<typeof kbdDefaults>;
   tooltip?: TooltipEdits;
   slider?: SliderEdits;
   menu?: MenuEdits;
@@ -231,14 +240,30 @@ export type Changes = {
   curve?: number;
   roles?: Partial<Record<Role, [string, string]>>;
   sidebar?: Partial<Record<Part, Role>>;
+  sidebarLayout?: Partial<typeof sidebarDefaults>;
+  sidebarOptions?: {
+    search?: "Row" | "Input";
+    collapse?: string;
+    expand?: string;
+    dividers?: SidebarBoundary[];
+  };
   sidebarText?: Partial<typeof sidebarText>;
   composerText?: Partial<typeof composerText>;
   composer?: Partial<Record<ComposerPart, Role>>;
   surfaces?: Partial<Record<Source, Role>>;
 };
 
-const text = ["text-normal", "text-subtle", "text-strong"] as const;
-const quietText = ["text-subtle", "text-normal", "text-strong"] as const;
+// Keep each recipe's first choice as its default, including older aliases.
+function eligible(...roles: Role[]) {
+  return [...new Set(roles)];
+}
+const backgrounds = eligible("bg-neutral", "bg-inverted", ...semanticColors("bg"));
+const borders = eligible("border-subtle", "border-normal", ...semanticColors("border"));
+export const textRoles = eligible("text-normal", "text-subtle", "text-strong", "text-inverted", "text-on-brand", ...semanticColors("text"));
+const text = textRoles;
+const quietText = eligible("text-subtle", ...text);
+const icons = eligible("text-subtle", ...semanticColors("icon"), ...text);
+const selections = eligible("bg-neutral-strong", "overlay-selected", "overlay-inverted-selected", ...backgrounds);
 export const buttonVariants = ["solid", "soft", "outline", "ghost"] as const;
 export type ButtonVariant = (typeof buttonVariants)[number];
 export const controlSizes = ["sm", "md", "lg"] as const;
@@ -281,11 +306,8 @@ export const buttonDefaults: Record<ControlSize, ButtonGeometry> = {
   },
 };
 export const buttonParts = {
-  fill: [
-    "Soft fill",
-    ["bg-neutral-strong", "bg-neutral-normal", "bg-neutral-subtle"],
-  ],
-  border: ["Outline border", ["border-subtle", "border-normal"]],
+  fill: ["Soft fill", eligible("bg-neutral-strong", ...backgrounds)],
+  border: ["Outline border", borders],
   soft: ["Soft label", text],
   outline: ["Outline label", text],
   ghost: ["Ghost label", text],
@@ -302,11 +324,16 @@ export function buttonRole(part: ButtonPart, edits?: ButtonEdits): Role {
   return edits?.roles?.[part] ?? buttonParts[part][1][0];
 }
 
-export function controlSizeIssues(c: Changes) {
+export function controlSizeIssues(
+  c: Changes,
+  styles?: Partial<Record<Step, { leading?: number }>>,
+) {
   const t = typography(c.typography);
   const lineHeight = (text: ComponentText) =>
     t.size(text.size) *
-    t.leading[text.line === "auto" ? t.line(text.size) : text.line];
+    (text.line === "auto"
+      ? styles?.[text.size]?.leading ?? t.leading[t.line(text.size)]
+      : t.leading[text.line]);
   const issues: string[] = [];
   let previous = 0;
   for (const id of controlSizes) {
@@ -348,55 +375,91 @@ export function controlSizeIssues(c: Changes) {
   }
   return issues;
 }
+export const sidebarDefaults = {
+  width: 224, height: 36, collection: 32, padding: 11, gap: 11, spacing: 3, radius: 5,
+  searchGap: 13, leadingIcon: 18, buttonIcon: 20, toggleIcon: 18,
+  avatarSize: 24, avatarRadius: 12,
+};
+export const sidebarRanges = {
+  width: [192, 320, 1], height: [28, 48, 1], collection: [24, 48, 1],
+  padding: [4, 20, 1], gap: [0, 20, 1], spacing: [0, 12, 1], radius: [0, 14, 1],
+  searchGap: [0, 48, 1], leadingIcon: [12, 24, 1], buttonIcon: [12, 24, 1],
+  toggleIcon: [12, 24, 1], avatarSize: [16, 48, 1], avatarRadius: [0, 16, 1],
+} as const satisfies Record<keyof typeof sidebarDefaults, readonly [number, number, number]>;
+
+export const sidebarBoundaries = {
+  search: "Search", home: "Home", stream: "Stream", library: "Library",
+  collections: "Collections heading", between: "Every collection after the first",
+  design: "Design System", account: "Account",
+};
+export type SidebarBoundary = keyof typeof sidebarBoundaries | `collection-${number}`;
+export function sidebarDividers(c: Changes): SidebarBoundary[] {
+  return c.sidebarOptions?.dividers ?? ["collections"];
+}
+
+export function collectionDivider(index: number, dividers: readonly SidebarBoundary[]) {
+  return (index > 0 && dividers.includes("between")) || dividers.includes(`collection-${index + 1}`);
+}
+
+function validSidebarOptions(options: NonNullable<Changes["sidebarOptions"]>) {
+  return validSettings(options, {}, (key, value) => {
+    if (key === "search") return value === "Row" || value === "Input";
+    if (key === "collapse" || key === "expand")
+      return typeof value === "string" && /^[a-zA-Z-]{1,40}$/.test(value);
+    return key === "dividers" && Array.isArray(value) && new Set(value).size === value.length &&
+      value.every(slot => typeof slot === "string" &&
+        (Object.hasOwn(sidebarBoundaries, slot) || /^collection-[1-9]\d*$/.test(slot)));
+  });
+}
+
+export function sidebarVariables(changes: Changes) {
+  const vars: Record<string, string> = {};
+  for (const key of Object.keys(sidebarDefaults) as (keyof typeof sidebarDefaults)[]) {
+    vars["--sidebar-" + key] = (changes.sidebarLayout?.[key] ?? sidebarDefaults[key]) + "px";
+  }
+  for (const part of parts) {
+    vars["--sidebar-" + part] = part === "selection"
+      ? selectionCss(changes.sidebar?.selection)
+      : "var(--" + assignment(part, changes) + ")";
+  }
+  const field = inputRecipe(changes);
+  vars["--sidebar-search-border"] = "var(--" + inputRole("border", changes) + ")";
+  vars["--sidebar-search-fill"] = field.variant === "soft" ? "var(--" + inputRole("fill", changes) + ")" : "var(--bg-neutral)";
+  vars["--sidebar-search-radius"] = field.radius + "px";
+  vars["--sidebar-title-font"] = textFont(changes.sidebarText?.title ?? sidebarText.title);
+  vars["--sidebar-row-font"] = changes.type?.nav && !changes.sidebarText?.rows
+    ? "var(--type-nav)" : textFont(changes.sidebarText?.rows ?? sidebarText.rows);
+  return vars;
+}
+
 export const sidebar = {
-  background: [
-    "Background",
-    [
-      "bg-neutral-subtle",
-      "bg-neutral",
-      "bg-neutral-normal",
-      "bg-neutral-strong",
-    ],
-  ],
-  divider: ["Divider", ["border-subtle", "border-normal"]],
+  background: ["Background", eligible("bg-neutral-subtle", ...backgrounds)],
+  divider: ["Divider", borders],
   title: ["Title", text],
   label: ["Label", text],
-  count: ["Count at rest", quietText],
+  count: ["Search shortcut", quietText],
+  shortcutBorder: ["Shortcut border", borders],
+  avatarFill: ["Avatar fill", eligible("bg-neutral-strong", ...backgrounds)],
+  avatarInk: ["Avatar ink", text],
   active: ["Active label", text],
-  selection: [
-    "Selection",
-    [
-      "bg-neutral-strong",
-      "bg-neutral-normal",
-      "bg-neutral",
-      "bg-neutral-subtle",
-    ],
-  ],
+  selection: ["Selection", selections],
   hover: ["Hover", ["overlay-hover"]],
   pressed: ["Pressed", ["overlay-pressed"]],
-  focus: ["Focus", ["ring-focus"]],
+  focus: ["Focus", eligible("ring-focus", ...borders)],
 } as const satisfies Record<string, readonly [string, readonly Role[]]>;
 export const composer = {
-  background: [
-    "Background",
-    [
-      "bg-neutral-normal",
-      "bg-neutral-subtle",
-      "bg-neutral",
-      "bg-neutral-strong",
-    ],
-  ],
-  border: ["Border", ["border-normal", "border-subtle"]],
+  background: ["Background", eligible("bg-neutral-normal", ...backgrounds)],
+  border: ["Border", eligible("border-normal", ...borders)],
   input: ["Input", text],
   placeholder: ["Placeholder", quietText],
-  controls: ["Controls", quietText],
-  active: ["Active control", text],
-  selection: ["Selected tool", sidebar.selection[1]],
+  controls: ["Controls", icons],
+  active: ["Active control", eligible("text-normal", ...icons)],
+  selection: ["Selected tool", selections],
   hover: sidebar.hover,
   pressed: sidebar.pressed,
   focus: sidebar.focus,
   action: ["Send", ["bg-inverted"]],
-  icon: ["Send icon", ["text-inverted"]],
+  icon: ["Send icon", eligible("text-inverted", ...icons)],
 } as const satisfies Record<string, readonly [string, readonly Role[]]>;
 export type ComposerPart = keyof typeof composer;
 export const tabParts = {
@@ -433,7 +496,7 @@ export const selectVariants = ["ghost", "outline", "soft"] as const;
 export const defaultSelectSize = "lg";
 export const triggerGapRange = [0, 32, 1] as const;
 export const selectParts = {
-  fill: ["Soft fill", sidebar.selection[1]],
+  fill: buttonParts.fill,
   border: ["Border", buttonParts.border[1]],
   label: ["Trigger label", text],
   menu: ["Menu fill", sidebar.background[1]],
@@ -481,7 +544,7 @@ export const menuParts = {
   fill: selectParts.menu,
   border: selectParts.border,
   item: ["Label", text],
-  icon: ["Icons", quietText],
+  icon: ["Icons", icons],
   divider: ["Divider", buttonParts.border[1]],
 } as const;
 type MenuPart = keyof typeof menuParts;
@@ -530,9 +593,9 @@ export const inputVariants = ["outline", "soft"] as const;
 export const inputParts = {
   fill: ["Soft fill", composer.background[1]],
   border: selectParts.border,
-  value: ["Value", ["text-strong", "text-normal", "text-subtle"]],
+  value: ["Value", eligible("text-strong", ...text)],
   placeholder: composer.placeholder,
-  icon: ["Icons", quietText],
+  icon: ["Icons", icons],
 } as const;
 type InputPart = keyof typeof inputParts;
 export const inputPartIds = Object.keys(inputParts) as InputPart[];
@@ -567,6 +630,40 @@ export function inputRecipe(
 }
 export function inputRole(part: InputPart, c: Changes): Role {
   return c.input?.roles?.[part] ?? inputParts[part][1][0];
+}
+
+export const toastRanges = {
+  padding: [0, 24, 1], vertical: [0, 20, 1], end: [0, 24, 1],
+  gap: [0, 20, 1], radius: [0, 32, 1], width: [200, 600, 10],
+  icon: [12, 24, 1], shadow: [0, 40, 1], duration: [0, 500, 10],
+  success: [1000, 15000, 500], error: [1000, 20000, 500],
+} as const;
+export const toastDefaults = {
+  padding: 14, vertical: 8, end: 8, gap: 9, radius: 8, width: 420,
+  icon: 18, shadow: 12, duration: 150, success: 3000, error: 8000,
+  text: { size: "sm", weight: "regular", line: "auto" } as ComponentText,
+};
+export const kbdRanges = {
+  height: [14, 32, 1], padding: [0, 12, 1], radius: [0, 16, 1], border: [0, 3, 1],
+} as const;
+export const kbdDefaults = {
+  height: 18, padding: 4, radius: 3, border: 1,
+  text: { size: "xs", weight: "regular", line: "auto" } as ComponentText,
+};
+
+export function noticeVariables(c: Changes) {
+  const vars: Record<string, string> = {};
+  for (const [name, recipe] of [
+    ["kbd", { ...kbdDefaults, ...c.kbd }],
+    ["toast", { ...toastDefaults, ...c.toast }],
+  ] as const) {
+    for (const [key, value] of Object.entries(recipe)) {
+      const unit = key === "shadow" ? "%" : ["duration", "success", "error"].includes(key) ? "ms" : "px";
+      vars["--" + name + "-" + key] = typeof value === "number" ? value + unit :
+        c[name]?.text ? textFont(value) : "var(--font-" + value.size + ")";
+    }
+  }
+  return vars;
 }
 
 export const tooltipRanges = {
@@ -604,16 +701,11 @@ export const sliderRanges = {
   growth: [0, 4, 1],
   duration: tabRanges.duration,
 } as const;
+const sliderInk = eligible("text-strong", ...text, ...backgrounds);
 export const sliderParts = {
-  rail: ["Track", ["border-normal", "border-subtle", "bg-neutral-strong"]],
-  fill: [
-    "Fill",
-    ["text-strong", "text-normal", "text-subtle", "bg-brand-strong"],
-  ],
-  handle: [
-    "Thumb",
-    ["text-strong", "text-normal", "text-subtle", "bg-brand-strong"],
-  ],
+  rail: ["Track", eligible("border-normal", ...borders, ...backgrounds)],
+  fill: ["Fill", sliderInk],
+  handle: ["Thumb", sliderInk],
 } as const;
 export type SliderPart = keyof typeof sliderParts;
 export const sliderPartIds = Object.keys(sliderParts) as SliderPart[];
@@ -637,6 +729,8 @@ export const componentTabs = [
   "Select",
   "Input",
   "Tooltip",
+  "Toast",
+  "KBD",
   "Slider",
   "Menu",
   "Sidebar",
@@ -657,7 +751,7 @@ export const lineTabRanges = {
 export const lineTabParts = {
   label: tabParts.label,
   active: ["Active label", text],
-  indicator: ["Indicator", text],
+  indicator: ["Indicator", eligible(...text, ...borders)],
 } as const;
 export type LineTabPart = keyof typeof lineTabParts;
 export type LineTabEdits = {
@@ -729,6 +823,7 @@ export function tabRecipe(changes: Changes = {}, size: ControlSize = "md") {
   return {
     ...recipe,
     height: controlHeight(changes, size) - 2 * recipe.inset,
+    trackRadius: recipe.radius === 0 ? 0 : recipe.radius + recipe.inset,
     duration: edits?.duration ?? tabDefaults.duration,
   };
 }
@@ -745,7 +840,13 @@ export function tabRole(part: TabPart, changes: Changes): Role {
 
 export const composerParts = Object.keys(composer) as ComposerPart[];
 export function composerRole(part: ComposerPart, changes: Changes): Role {
+  if (part === "controls" && !changes.composer?.controls) return buttonRole("ghost", changes.button);
   return changes.composer?.[part] ?? composer[part][1][0];
+}
+export function composerInputFont(changes: Changes) {
+  return changes.type?.reading && !changes.composerText?.input
+    ? "var(--type-reading)"
+    : textFont(changes.composerText?.input ?? composerText.input);
 }
 export type Part = keyof typeof sidebar;
 export const parts = Object.keys(sidebar) as Part[];
@@ -797,7 +898,7 @@ export function usages(role: Role, c: Changes) {
 export function roleFor(slot: Slot, changes: Changes): Role {
   return changes.surfaces?.[slot] ?? slots[slot][1];
 }
-export function choices(slot: Slot) {
+export function choices(slot: Slot): Role[] {
   const group = (name: Role) =>
     name.startsWith("bg-neutral")
       ? "surface"
@@ -839,6 +940,9 @@ export function resolveFoundation(
   item: SavedTheme,
   brands: string[],
   changes: Changes,
+  generatedStops?: Record<string, string>,
+  lightRoles?: Partial<Record<Role, string>>,
+  semantic?: Record<string, string>,
 ) {
   const raw: Record<string, string> = {};
   for (const [index, dark] of [false, true].entries()) {
@@ -868,11 +972,34 @@ export function resolveFoundation(
       alpha +
       "%)";
   }
+  Object.assign(raw, generatedStops);
   const palette = { ...raw, ...changes.raw };
+  // Where there is no second-mode mapping, preview the chosen token as-is.
+  // Do not manufacture a dark palette by reversing the light ramps.
+  const extra: Record<string, string> = {
+    "--static-white": staticColors["static-white"],
+    "--static-black": staticColors["static-black"],
+  };
+  for (const mapping of [changes.sidebar, changes.composer, changes.button?.roles,
+    changes.tabs?.roles, changes.lineTabs?.roles, changes.select?.roles, changes.menu?.roles,
+    changes.input?.roles, changes.slider?.roles]) {
+    for (const role of Object.values(mapping ?? {})) {
+      if (!role || Object.hasOwn(bindings, role) || role === "overlay-selected") continue;
+      const key = "--" + role;
+      if (Object.hasOwn(extra, key)) continue;
+      if (!semantic) {
+        // A standalone component or older direction may not supply a Studio wall.
+        const fallback = resolveColors(defaultColors);
+        semantic = { ...fallback.values, ...interactionValues(fallback.interactions) };
+      }
+      extra[key] = semantic[key];
+    }
+  }
   function resolve(index: number) {
-    const colors = {} as Record<Slot | `--${Role}`, string>;
+    const colors = { ...extra } as Record<Slot | `--${Role}`, string>;
     for (const role of roleIds)
       colors[`--${role}`] =
+        (index === 0 ? lightRoles?.[role] : undefined) ??
         palette[(changes.roles?.[role] ?? bindings[role])[index]];
     for (const slot of slotIds) {
       const role = roleFor(slot, changes);
@@ -974,8 +1101,19 @@ export function contrastChecks(colors: ResolvedColors) {
   return results;
 }
 
+export function selectionCss(choice?: Role) {
+  return !choice || choice === "overlay-selected"
+    ? "var(--overlay-selected, var(--bg-neutral-strong))"
+    : "var(--" + choice + ")";
+}
+
+function selectedFill(colors: Record<`--${Role}`, string>, base: string, choice?: Role) {
+  const fill = colors[`--${choice ?? "overlay-selected"}`] ?? colors["--bg-neutral-strong"];
+  return new Color(fill).alpha === 1 ? fill : compositeColor(fill, base);
+}
+
 export function sidebarChecks(
-  colors: Record<`--${Role}`, string>,
+  colors: ResolvedColors,
   changes: Changes,
 ) {
   const get = (part: Part) => colors[`--${assignment(part, changes)}`];
@@ -998,22 +1136,39 @@ export function sidebarChecks(
   const base = get("background");
   check("title", "Rest", get("title"), base);
   check("divider", "Rest", get("divider"), base, 1.01);
-  check("selection", "Rest", get("selection"), base, 1.01);
+  const field = changes.sidebarOptions?.search === "Input";
+  const inputFill = inputRecipe(changes).variant === "soft"
+    ? colors[`--${inputRole("fill", changes)}`] : colors["--bg-neutral"];
+  const search = field ? inputFill : base;
+  for (const state of ["Rest", "Hover", "Pressed"] as const) {
+    const bg = state === "Rest" ? search : compositeColor(get(state === "Hover" ? "hover" : "pressed"), search);
+    check("count", state, get("count"), bg);
+    if (field) {
+      const ink = state === "Rest" ? "label" : "active";
+      check(ink, "Search · " + state, get(ink), bg);
+      check("focus", "Search · " + state, get("focus"), bg, 3);
+    }
+  }
+  const selection = selectedFill(colors, base, changes.sidebar?.selection);
+  check("selection", "Rest", selection, base, 1.01);
   for (const selected of [false, true]) {
-    const fill = selected ? get("selection") : base;
+    const fill = selected ? selection : base;
     const hover = compositeColor(get("hover"), fill);
     const pressed = compositeColor(get("pressed"), fill);
     const prefix = selected ? "Selected · " : "";
-    check("hover", prefix + "Rest", hover, fill, 1.01);
-    check("pressed", prefix + "Hover", pressed, hover, 1.01);
+    if (!selected) {
+      check("hover", "Rest", hover, fill, 1.01);
+      if (!("--overlay-selected" in colors))
+        check("pressed", "Hover", pressed, hover, 1.01);
+    }
     for (const [state, bg] of [
       ["Rest", fill],
       ["Hover", hover],
       ["Pressed", pressed],
     ]) {
+      if (selected && state === "Hover") continue;
       const label = selected || state !== "Rest" ? "active" : "label";
       check(label, prefix + state, get(label), bg);
-      if (label === "label") check("count", prefix + state, get("count"), bg);
       check("focus", prefix + state, get("focus"), bg, 3);
     }
   }
@@ -1035,7 +1190,9 @@ export function composerChecks(colors: ResolvedColors, changes: Changes) {
     });
   }
   check("border", base, "Rest", 1.01);
-  check("selection", base, "Rest", 1.01);
+  const selection = selectedFill(colors, base, changes.composer?.selection);
+  results.push({ name: composer.selection[0] + " · Rest", role: composerRole("selection", changes),
+    score: contrastRatio(selection, base), min: 1.01 });
   check("input");
   check("input", get("selection"), "Inline code");
   check("placeholder");
@@ -1054,7 +1211,7 @@ export function composerChecks(colors: ResolvedColors, changes: Changes) {
   );
   check("action", base, "Rest", 1.01);
   for (const selected of [false, true]) {
-    const fill = selected ? get("selection") : base;
+    const fill = selected ? selection : base;
     const prefix = selected ? "Selected · " : "";
     for (const [state, bg] of [
       ["Rest", fill],
@@ -1084,22 +1241,26 @@ function variantChecks(
       ? colors[`--${buttonRole("fill", changes.button)}`]
       : surface;
   for (const state of ["rest", "hover", "pressed", "disabled"] as const) {
-    const ink = state === "disabled" ? "text-subtle" : role;
-    const bg =
-      state === "disabled"
-        ? solid || variant === "soft"
-          ? colors["--bg-neutral-normal"]
-          : surface
-        : state === "rest"
-          ? fill
-          : compositeColor(stateLayer(colors, solid, state), fill);
+    const legacyDisabled = state === "disabled" && !("--disabled-ink-opacity" in colors);
+    const ink = legacyDisabled ? "text-subtle" : role;
+    let paint = colors[`--${ink}`];
+    let bg = fill;
+    if (state === "hover" || state === "pressed") {
+      bg = compositeColor(stateLayer(colors, solid, state), fill);
+    } else if (state === "disabled" && "--disabled-ink-opacity" in colors) {
+      const faded = new Color(paint);
+      faded.alpha *= Number(colors["--disabled-ink-opacity"]);
+      paint = faded.toString();
+    } else if (legacyDisabled && (solid || variant === "soft")) {
+      bg = colors["--bg-neutral-normal"];
+    }
     result.push({
       variant,
       state,
       name: variant + " / " + state,
       role: ink,
       min: 4.5,
-      score: contrastRatio(colors[`--${ink}`], bg),
+      score: contrastRatio(paint, bg),
     });
   }
   return result;
@@ -1115,16 +1276,18 @@ export function tabChecks(colors: ResolvedColors, changes: Changes) {
   const checks: { name: string; role: Role; score: number; min: number }[] = [];
   const track = colors[`--${tabRole("track", changes)}`];
   const selection = tabRole("selection", changes);
+  const active = selectedFill(colors, track, changes.tabs?.roles?.selection);
   checks.push({
     name: "Selection on track",
     role: selection,
     min: 1.01,
-    score: contrastRatio(colors[`--${selection}`], track),
+    score: contrastRatio(active, track),
   });
   for (const selected of [false, true]) {
-    const fill = selected ? colors[`--${selection}`] : track;
+    const fill = selected ? active : track;
     const prefix = selected ? "Selected" : "Unselected";
     for (const state of ["rest", "hover", "pressed"] as const) {
+      if (selected && state === "hover") continue;
       const bg =
         state === "rest"
           ? fill
@@ -1159,6 +1322,7 @@ export function lineTabChecks(colors: ResolvedColors, c: Changes) {
         : compositeColor(colors[`--overlay-${state}`], colors["--canvas"]);
     for (const part of lineTabPartIds) {
       if (state !== "rest" && part === "label") continue;
+      if (state === "hover" && part === "indicator") continue;
       const role = lineTabRole(part, c);
       checks.push({
         name: lineTabParts[part][0] + " / " + state,
@@ -1270,7 +1434,7 @@ export function selectChecks(colors: ResolvedColors, c: Changes) {
       c.select?.variant === "soft" ? fill("fill") : colors["--canvas"],
     ],
     ["Option", "item", fill("menu")],
-    ["Selected", "active", fill("selection")],
+    ["Selected", "active", selectedFill(colors, fill("menu"), c.select?.roles?.selection)],
   ] as const) {
     for (const state of ["rest", "hover", "pressed"] as const) {
       const bg =
@@ -1323,6 +1487,7 @@ export function failures(
         );
     }
     if (
+      !("--overlay-selected" in colors) &&
       new Color(colors["--overlay-pressed"]).alpha <=
       new Color(colors["--overlay-hover"]).alpha
     )
@@ -1786,6 +1951,17 @@ function validButton(edits: ButtonEdits) {
   );
 }
 
+// A previously valid sparse edit can now cross a neighbouring default.
+// Keep the former values only for the affected scale, then validate normally.
+export function preserveTypeOverrides(c: Changes) {
+  const t = c.typography;
+  if (!t) return;
+  if (t.sizes && typeIssues({ sizes: t.sizes }).length)
+    t.sizes = { lg: 17, xl: 22, "2xl": 28, "3xl": 36, "4xl": 48, ...t.sizes };
+  if (t.leading && typeIssues({ leading: t.leading }).length)
+    t.leading = { relaxed: 1.55, ...t.leading };
+}
+
 export function readChanges(raw: string | null, legacy = false): Changes {
   try {
     const c: Changes = JSON.parse(raw ?? "{}");
@@ -1798,6 +1974,7 @@ export function readChanges(raw: string | null, legacy = false): Changes {
     )
       return {};
     if (legacy) migrateFoundations(c);
+    else preserveTypeOverrides(c);
     // Retire the state role before validation without overriding the strong ramp.
     const retired: string = "bg-neutral-selected";
     if (c.roles) Reflect.deleteProperty(c.roles, retired);
@@ -1848,9 +2025,18 @@ export function readChanges(raw: string | null, legacy = false): Changes {
       delete c.lineTabs;
     if (c.select !== undefined && !validSelect(c.select)) delete c.select;
     if (c.input !== undefined && !validInput(c.input)) delete c.input;
+    for (const key of ["toast", "kbd"] as const) {
+      const edits = c[key];
+      if (edits !== undefined && !validSettings(edits, key === "toast" ? toastRanges : kbdRanges,
+        field => field === "text" && validComponentText(edits.text!))) delete c[key];
+    }
     if (c.tooltip !== undefined && !validTooltip(c.tooltip)) delete c.tooltip;
     if (c.slider !== undefined && !validSlider(c.slider)) delete c.slider;
     if (c.menu !== undefined && !validMenu(c.menu)) delete c.menu;
+    if (c.sidebarLayout !== undefined && !validSettings(c.sidebarLayout, sidebarRanges, () => false))
+      delete c.sidebarLayout;
+    if (c.sidebarOptions !== undefined && !validSidebarOptions(c.sidebarOptions))
+      delete c.sidebarOptions;
     if (c.typography && !validEdits(c.typography)) return {};
     for (const [defaults, edits] of [
       [sidebarText, c.sidebarText],
@@ -1882,7 +2068,7 @@ export function readChanges(raw: string | null, legacy = false): Changes {
         return {};
     for (const [id, pair] of Object.entries(c.roles ?? {}))
       if (
-        !roleIds.includes(id as Role) ||
+        !roleIds.includes(id as BoundRole) ||
         !Array.isArray(pair) ||
         pair.length !== 2 ||
         !pair.every((p) => primitiveChoices(id as Role).includes(p))

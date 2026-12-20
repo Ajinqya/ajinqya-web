@@ -86,3 +86,47 @@ test("dictation separates adjacent words without doubling spaces", () => {
   assert.equal(views.dictatedText("start ", " hello", " end"), "hello");
   assert.equal(views.dictatedText("", "hello", ""), "hello");
 });
+
+test("Library finds links behind formatted labels and ignores unsupported marks", () => {
+  const link = href => ({ type: "link", attrs: { href } });
+  const label = { type: "text", text: "Read the brief", marks: [
+    { type: "bold" }, link("mailto:someone@example.org"), link("https://example.org/brief"),
+  ] };
+  const doc = { type: "doc", content: [{ type: "blockquote", content: [
+    { type: "paragraph", content: [label] },
+  ] }] };
+  const entry = { ...note, body: label.text, meta: { doc } };
+  assert.equal(views.matches(entry, "Links"), true);
+  assert.equal(views.urlOf(entry), "https://example.org/brief");
+  label.marks.pop();
+  assert.equal(views.matches(entry, "Links"), false);
+  assert.equal(views.urlOf({ ...entry, body: capture.body }), capture.body);
+});
+
+test("only moving existing content across workspaces needs reply confirmation", () => {
+  const work = { ...note, meta: { work: true } };
+  for (const parent of [note, work]) {
+    for (const target of [false, true])
+      assert.equal(views.replyMove(false, target, parent), null);
+  }
+  assert.equal(views.replyMove(true, false, note), null);
+  assert.equal(views.replyMove(true, true, work), null);
+  assert.equal(views.replyMove(true, true, note), "Personal");
+  assert.equal(views.replyMove(true, false, work), "Clueso");
+});
+
+test("recovery keeps earlier offers through edits, erasure and successive reloads", () => {
+  const first = { body: "first", work: true, note: true };
+  const pending = views.readRecovery(JSON.stringify(first));
+  const current = { body: "second", work: false, newId: "stable", replyId: "original" };
+  const reload = views.readRecovery(views.recoveryText(pending, current));
+  assert.deepEqual(reload, [current, first]);
+  assert.deepEqual(views.readRecovery(views.recoveryText(reload, { body: "third" })),
+    [{ body: "third" }, current, first]);
+  for (const erased of [undefined, { body: "" }, { body: "   " }]) {
+    assert.deepEqual(views.readRecovery(views.recoveryText(pending, erased)), [first]);
+    assert.equal(views.recoveryText([], erased), null);
+  }
+  assert.deepEqual(views.readRecovery(null), []);
+  assert.throws(() => views.readRecovery('[{"body":false}]'));
+});

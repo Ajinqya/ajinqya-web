@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "@/components/ui/icon";
 import { WorkbenchIcon } from "@/components/ui/workbench-icon";
+import { noMatches } from "@/lib/product-copy";
 import { useControlChanges } from "./controls";
 import { Input } from "./input";
 import { Button } from "./button";
@@ -8,14 +9,18 @@ import { searchEntries, spaceOf } from "./entry-views";
 import type { Entry } from "./store";
 import s from "./workspace.module.css";
 
-function Dialog({
+export function Dialog({
   title,
   children,
   close,
+  busy = false,
+  className = "",
 }: {
   title: string;
   children: ReactNode;
   close: () => void;
+  busy?: boolean;
+  className?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -27,17 +32,18 @@ function Dialog({
   return (
     <dialog
       ref={ref}
-      className={s.popup}
+      className={`${s.popup} ${className}`}
       aria-label={title}
       onCancel={(e) => {
         e.preventDefault();
-        close();
+        if (!busy) close();
       }}
     >
       <header>
-        <h2>{title}</h2>
+        <h2 className="text-balance">{title}</h2>
         <Button
           aria-label="Close"
+          disabled={busy}
           leading={<Icon name="close" />}
           onClick={close}
         />
@@ -52,11 +58,13 @@ function EntryPicker({
   select,
   selected,
   label,
+  empty,
 }: {
   items: Entry[];
   select: (item: Entry) => void;
   selected?: Entry | null;
   label: string;
+  empty: string;
 }) {
   const changes = useControlChanges();
   const [query, setQuery] = useState("");
@@ -102,7 +110,9 @@ function EntryPicker({
         }}
       >
         {!results.length && (
-          <p>{items.length ? "No matches." : "No saved entries yet."}</p>
+          <p className="text-pretty" role="status">
+            {items.length ? noMatches(query) : empty}
+          </p>
         )}
         {results.map((item) => (
           <button
@@ -134,7 +144,12 @@ export function SearchDialog({
 }) {
   return (
     <Dialog title="Search" close={close}>
-      <EntryPicker items={items} select={open} label="Search all workspaces" />
+      <EntryPicker
+        items={items}
+        select={open}
+        label="Search all workspaces"
+        empty="Once you save something, you can search for it here"
+      />
     </Dialog>
   );
 }
@@ -142,12 +157,14 @@ export function SearchDialog({
 export function CollectionDialog({
   item,
   items,
+  editingId,
   names,
   save,
   close,
 }: {
   item?: Entry;
   items: Entry[];
+  editingId?: string;
   names: string[];
   save: (item: Entry, names: string[]) => Promise<void>;
   close: () => void;
@@ -185,7 +202,7 @@ export function CollectionDialog({
             setError(
               err instanceof Error && err.message.startsWith("This entry")
                 ? err.message
-                : "Could not save this collection.",
+                : "Couldn't save the collection. Try saving again",
             );
             setBusy(false);
           }
@@ -200,7 +217,11 @@ export function CollectionDialog({
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
-          {!item && existing && <p>That collection already exists.</p>}
+          {!item && existing && (
+            <p className="text-pretty" role="status">
+              {`There’s already a collection called "${existing}". Try another name`}
+            </p>
+          )}
           {item ? (
             <section>
               {names.map((group) => (
@@ -224,13 +245,22 @@ export function CollectionDialog({
             </section>
           ) : (
             <EntryPicker
-              items={items}
+              items={items.filter((entry) => entry.id !== editingId)}
               selected={selected}
               select={setSelected}
-              label="Choose the first entry"
+              label="Search for an entry to add"
+              empty={
+                items.length
+                  ? "Finish editing your entry before adding it to a collection"
+                  : "Save your first entry in this workspace, then add it to a collection"
+              }
             />
           )}
-          {error && <p role="alert">{error}</p>}
+          {error && (
+            <p className="text-pretty" role="alert">
+              {error}
+            </p>
+          )}
           <Button
             type="submit"
             variant="solid"

@@ -1,3 +1,4 @@
+import { Properties, PropertyGroups } from "./studio-properties";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import {
   modes,
@@ -66,7 +67,6 @@ export function TooltipEditor({ theme }: { theme: Theme }) {
   const update = (patch: TooltipEdits) =>
     stage({ ...changes, tooltip: { ...changes.tooltip, ...patch } });
   const [label, setLabel] = useState("Add to queue");
-  const [panel, setPanel] = useState("Size & type");
   const [state, setState] = useState("Pinned");
   const [side, setSide] = useState<"top" | "bottom">("top");
   const pinned = state === "Pinned";
@@ -131,43 +131,43 @@ export function TooltipEditor({ theme }: { theme: Theme }) {
           change={setState}
         />
       </div>
-      <Tabs
-        label="Tooltip settings"
-        options={["Size & type", "Motion"]}
-        value={panel}
-        change={setPanel}
-      />
-      {panel === "Size & type" && (
-        <>
-          <label className={s.setting}>
-            Sample label
-            <Input
-              changes={theme.components}
-              value={label}
-              maxLength={60}
-              onChange={(e) => setLabel(e.target.value)}
-            />
-          </label>
-          <TextChoice
-            label="Text"
-            text={r.text}
-            edit={(patch) => update({ text: { ...r.text, ...patch } })}
-          />
-        </>
-      )}
-      {(panel === "Motion"
-        ? (["delay", "duration"] as const)
-        : (["padding", "vertical", "radius", "offset"] as const)
-      ).map((key) => (
-        <Range
-          key={key}
-          name={tooltipLabels[key]}
-          value={r[key]}
-          range={tooltipRanges[key]}
-          unit={panel === "Motion" ? "ms" : "px"}
-          edit={(v) => update({ [key]: v })}
-        />
-      ))}
+      <Properties>
+        <PropertyGroups labels={["Size & type", "Motion"]}>
+          {panel => <>
+            {panel === "Size & type" && (
+              <>
+                <label className={s.setting}>
+                  Sample label
+                  <Input
+                    changes={theme.components}
+                    value={label}
+                    maxLength={60}
+                    onChange={(e) => setLabel(e.target.value)}
+                  />
+                </label>
+                <TextChoice
+                  label="Text"
+                  text={r.text}
+                  edit={(patch) => update({ text: { ...r.text, ...patch } })}
+                />
+              </>
+            )}
+            {(panel === "Motion"
+              ? (["delay", "duration"] as const)
+              : (["padding", "vertical", "radius", "offset"] as const)
+            ).map((key) => (
+              <Range
+                key={key}
+                name={tooltipLabels[key]}
+                value={r[key]}
+                range={tooltipRanges[key]}
+                unit={panel === "Motion" ? "ms" : "px"}
+                edit={(v) => update({ [key]: v })}
+              />
+            ))}
+          </>}
+        </PropertyGroups>
+      </Properties>
     </div>
   );
 }
@@ -189,7 +189,6 @@ export function SliderEditor({ theme }: { theme: Theme }) {
     Hue: 220,
   });
   const [state, setState] = useState<(typeof sliderStates)[number]>("Rest");
-  const [panel, setPanel] = useState("Size");
   const [sample, setSample] = useState("Standard");
   const value = values[sample];
   const hue = sample === "Hue";
@@ -203,15 +202,12 @@ export function SliderEditor({ theme }: { theme: Theme }) {
             options={["Standard", "Hue"]}
             change={setSample}
           />
-          <output>
-            {value}
-            {hue ? "°" : "%"}
-          </output>
         </div>
         <Samples theme={theme} kind="Slider">
           {(mode) => (
             <Slider
               aria-label={mode + " slider"}
+              unit={hue ? "°" : "%"}
               preview={state}
               changes={changes}
               disabled={state === "Disabled"}
@@ -231,37 +227,37 @@ export function SliderEditor({ theme }: { theme: Theme }) {
           change={setState}
         />
       </div>
-      <Tabs
-        label="Slider settings"
-        options={["Size", "Colors", "Motion"]}
-        value={panel}
-        change={setPanel}
-      />
-      {panel === "Colors"
-        ? sliderPartIds.map((part) => (
-            <ColorChoice
-              key={part}
-              component="Slider"
-              label={sliderParts[part][0]}
-              options={sliderParts[part][1]}
-              current={sliderRole(part, changes)}
-              pair={theme.pair}
-              edit={(role) => update({ roles: { ...r.roles, [part]: role } })}
-            />
-          ))
-        : (panel === "Motion"
-            ? (["growth", "duration"] as const)
-            : (["track", "thumb", "radius"] as const)
-          ).map((key) => (
-            <Range
-              key={key}
-              name={sliderLabels[key]}
-              value={r[key]}
-              range={sliderRanges[key]}
-              unit={key === "duration" ? "ms" : "px"}
-              edit={(v) => update({ [key]: v })}
-            />
-          ))}
+      <Properties>
+        <PropertyGroups labels={["Size", "Colors", "Motion"]}>
+          {panel => <>
+            {panel === "Colors"
+              ? sliderPartIds.map((part) => (
+                  <ColorChoice
+                    key={part}
+                    component="Slider"
+                    label={sliderParts[part][0]}
+                    options={sliderParts[part][1]}
+                    current={sliderRole(part, changes)}
+                    pair={theme.pair}
+                    edit={(role) => update({ roles: { ...r.roles, [part]: role } })}
+                  />
+                ))
+              : (panel === "Motion"
+                  ? (["growth", "duration"] as const)
+                  : (["track", "thumb", "radius"] as const)
+                ).map((key) => (
+                  <Range
+                    key={key}
+                    name={sliderLabels[key]}
+                    value={r[key]}
+                    range={sliderRanges[key]}
+                    unit={key === "duration" ? "ms" : "px"}
+                    edit={(v) => update({ [key]: v })}
+                  />
+                ))}
+          </>}
+        </PropertyGroups>
+      </Properties>
     </div>
   );
 }

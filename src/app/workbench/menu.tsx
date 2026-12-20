@@ -5,8 +5,7 @@ import {
   type CSSProperties,
   type ReactElement,
 } from "react";
-import { MoreHorizontalIcon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { Icon } from "@/components/ui/icon";
 import {
   menuRecipe,
   menuRole,
@@ -16,11 +15,12 @@ import {
 } from "@/lib/workbench-foundations";
 import { glyph, type Glyph } from "./icon-picker";
 import { Button } from "./button";
-import { Tooltip } from "./controls";
+import { Kbd, Tooltip } from "./controls";
 import s from "./workspace.module.css";
 
 export type MenuAction = {
   label: string;
+  shortcut?: string;
   icon?: Glyph | null;
   separate?: boolean;
   disabled?: boolean;
@@ -73,11 +73,12 @@ export function Menu({
   } as CSSProperties;
   const hasIcons = r.icons && actions.some((item) => item.icon);
   const rows = (popup: boolean) =>
-    actions.map(({ label, icon, separate, disabled, run }, index) => {
+    actions.map(({ label, icon, shortcut, separate, disabled, run }, index) => {
       const content = (
         <>
           {hasIcons && <span aria-hidden="true">{icon && glyph(icon)}</span>}
           {label}
+          {shortcut && <Kbd>{shortcut}</Kbd>}
         </>
       );
       const unavailable = disabled || (index === 0 && preview === "Disabled");
@@ -107,7 +108,7 @@ export function Menu({
         </Fragment>
       );
     });
-  const more = <HugeiconsIcon icon={MoreHorizontalIcon} size={16} />;
+  const more = <Icon name="ellipsis" size={16} />;
   const trigger = (
     <Dropdown.Root modal={false} open={open} onOpenChange={setOpen}>
       <Tooltip label={customTrigger ? undefined : label}>

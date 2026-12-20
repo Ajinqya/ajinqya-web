@@ -13,7 +13,7 @@ import {
 import type { Theme } from "./appearance";
 import { Button } from "./button";
 import { SingleSelect } from "./select";
-import { Slider } from "./controls";
+import { Slider, SliderRow } from "./controls";
 import s from "./workspace.module.css";
 
 export function TextChoice({
@@ -83,11 +83,11 @@ export function ColorChoice({
     <div className={s.setting}>
       {label}
       <div className={s.binding}>
-        {modes.map((mode) => (
+        {options.length === 1 && modes.map((mode) => (
           <i
             key={mode}
             title={mode}
-            style={{ backgroundColor: pair[mode][`--${current}`] }}
+            style={{ backgroundColor: pair[mode][`--${current}`] ?? pair.light[`--${current}`] }}
           />
         ))}
         {options.length === 1 ? (
@@ -97,6 +97,7 @@ export function ColorChoice({
             label={component + " " + label}
             value={current}
             options={options}
+            swatch={role => pair.light[`--${role}`]}
             change={edit}
           />
         )}
@@ -141,21 +142,17 @@ export function Range({
   edit: (value: number) => void;
 }) {
   return (
-    <label className={s.slider}>
+    <SliderRow>
       {name}
       <Slider
         aria-label={name}
-        aria-valuetext={value + unit}
+        unit={unit}
         min={range[0]}
         max={range[1]}
         step={range[2]}
         value={value}
         onChange={(e) => edit(e.target.valueAsNumber)}
       />
-      <output>
-        {value}
-        {unit}
-      </output>
-    </label>
+    </SliderRow>
   );
 }

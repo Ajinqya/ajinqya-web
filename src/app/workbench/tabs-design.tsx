@@ -1,4 +1,6 @@
+import { Properties, PropertyGroups } from "./studio-properties";
 import { useState, type CSSProperties } from "react";
+import { workbenchDirection } from "@/lib/design-studio";
 import {
   modes,
   lineTabRecipe,
@@ -126,7 +128,6 @@ export function LineTabsEditor({ theme }: { theme: Theme }) {
     });
   const [state, setState] = useState("Rest");
   const [value, setValue] = useState<(typeof componentTabs)[number]>("Tabs");
-  const [panel, setPanel] = useState("Size & type");
   return (
     <div className={s.buttonEditor}>
       <TabRules changes={changes} sample />
@@ -169,84 +170,84 @@ export function LineTabsEditor({ theme }: { theme: Theme }) {
           })}
         </div>
       </div>
-      <div className={s.buttonOptions}>
-        <Tabs
-          label="Line tabs settings"
-          options={["Size & type", "Icons", "Colors", "Motion"]}
-          value={panel}
-          change={setPanel}
-        />
-        {panel === "Size & type" && (
-          <Button
-            size="sm"
-            disabled={!edits?.sizes?.[size]}
-            onClick={() =>
-              update({ sizes: { ...edits?.sizes, [size]: undefined } })
-            }
-          >
-            Reset size
-          </Button>
-        )}
-      </div>
-      {panel === "Size & type" && (
-        <>
-          <TextChoice
-            label="Label"
-            text={text}
-            edit={(patch) => resize({ text: { ...text, ...patch } })}
-          />
-          <SharedHeight theme={theme} size={size} />
-          {(["padding", "gap", "lineGap"] as const).map((key) => (
-            <Range
-              key={key}
-              name={key === "gap" ? "Tab gap" : fields[key]}
-              range={lineTabRanges[key]}
-              value={recipe[key]}
-              edit={(n) => resize({ [key]: n })}
-            />
-          ))}
-          <Range
-            name={fields.thickness}
-            range={lineTabRanges.thickness}
-            value={recipe.thickness}
-            edit={(thickness) => update({ thickness })}
-          />
-        </>
-      )}
-      {panel === "Icons" && (
-        <TabIconFields
-          name="Component tabs"
-          options={componentTabs}
-          icons={lineIcons(edits)}
-          layout={layout}
-          recipe={recipe}
-          update={update}
-          resize={resize}
-        />
-      )}
-      {panel === "Motion" && (
-        <Range
-          name={fields.duration}
-          range={lineTabRanges.duration}
-          value={recipe.duration}
-          unit="ms"
-          edit={(duration) => update({ duration })}
-        />
-      )}
-      {panel === "Colors" &&
-        lineTabPartIds.map((part) => (
-          <ColorChoice
-            key={part}
-            component="Line tabs"
-            label={lineTabParts[part][0]}
-            options={lineTabParts[part][1]}
-            current={lineTabRole(part, changes)}
-            pair={pair}
-            edit={(role) =>
-              update({ roles: { ...edits?.roles, [part]: role } })
-            }
-          />
-        ))}
+      <Properties>
+        <PropertyGroups labels={["Size & type", "Icons", "Colors", "Motion"]}>
+          {panel => <>
+            <div className={s.buttonOptions}>
+              {panel === "Size & type" && (
+                <Button
+                  size="sm"
+                  disabled={!edits?.sizes?.[size]}
+                  onClick={() =>
+                    update({ sizes: { ...edits?.sizes, [size]: undefined } })
+                  }
+                >
+                  Reset size
+                </Button>
+              )}
+            </div>
+            {panel === "Size & type" && (
+              <>
+                <TextChoice
+                  label="Label"
+                  text={text}
+                  edit={(patch) => resize({ text: { ...text, ...patch } })}
+                />
+                <SharedHeight theme={theme} size={size} />
+                {(["padding", "gap", "lineGap"] as const).map((key) => (
+                  <Range
+                    key={key}
+                    name={key === "gap" ? "Tab gap" : fields[key]}
+                    range={lineTabRanges[key]}
+                    value={recipe[key]}
+                    edit={(n) => resize({ [key]: n })}
+                  />
+                ))}
+                <Range
+                  name={fields.thickness}
+                  range={lineTabRanges.thickness}
+                  value={recipe.thickness}
+                  edit={(thickness) => update({ thickness })}
+                />
+              </>
+            )}
+            {panel === "Icons" && (
+              <TabIconFields
+                name="Component tabs"
+                options={componentTabs}
+                icons={lineIcons(edits)}
+                layout={layout}
+                recipe={recipe}
+                update={update}
+                resize={resize}
+              />
+            )}
+            {panel === "Motion" && (
+              <Range
+                name={fields.duration}
+                range={lineTabRanges.duration}
+                value={recipe.duration}
+                unit="ms"
+                edit={(duration) => update({ duration })}
+              />
+            )}
+            {panel === "Colors" &&
+              lineTabPartIds.map((part) => (
+                <ColorChoice
+                  key={part}
+                  component="Line tabs"
+                  label={lineTabParts[part][0]}
+                  options={lineTabParts[part][1]}
+                  current={lineTabRole(part, changes)}
+                  pair={pair}
+                  edit={(role) =>
+                    update({ roles: { ...edits?.roles, [part]: role } })
+                  }
+                />
+              ))}
+          </>}
+        </PropertyGroups>
+      </Properties>
     </div>
   );
 }
@@ -256,6 +257,11 @@ export function TabsEditor({ theme }: { theme: Theme }) {
   const edits = changes.tabs;
   const size = edits?.size ?? workspaceTabDefaults.size;
   const recipe = tabRecipe(changes, size);
+  const initial = workbenchDirection.changes.tabs;
+  const initialRecipe = tabRecipe(workbenchDirection.changes, size);
+  const sizeChanged = (Object.keys(tabDefaults) as (keyof typeof tabDefaults)[]).some(
+    key => key !== "duration" && JSON.stringify(recipe[key]) !== JSON.stringify(initialRecipe[key]),
+  );
   const layout = edits?.layout ?? workspaceTabDefaults.layout;
   const update = (patch: TabEdits) =>
     stage({ ...changes, tabs: { ...changes.tabs, ...patch } });
@@ -270,16 +276,15 @@ export function TabsEditor({ theme }: { theme: Theme }) {
         });
   const reset = () => {
     if (size !== "md")
-      return update({ sizes: { ...edits?.sizes, [size]: undefined } });
+      return update({ sizes: { ...edits?.sizes, [size]: initial?.sizes?.[size] } });
     const { sizes, roles, duration, icons, layout } = edits ?? {};
     stage({
       ...changes,
-      tabs: { sizes, roles, duration, icons, layout, size },
+      tabs: { ...initial, sizes, roles, duration, icons, layout, size },
     });
   };
   const [value, setValue] = useState<(typeof spaces)[number]>("Personal");
   const [state, setState] = useState("Rest");
-  const [panel, setPanel] = useState("Size & type");
   return (
     <div className={s.buttonEditor}>
       <TabRules changes={changes} sample />
@@ -325,87 +330,80 @@ export function TabsEditor({ theme }: { theme: Theme }) {
           })}
         </div>
       </div>
-      <div className={s.buttonOptions}>
-        <Tabs
-          label="Tabs settings"
-          options={["Size & type", "Icons", "Colors", "Motion"]}
-          value={panel}
-          change={setPanel}
-        />
-        {panel === "Size & type" && (
-          <Button
-            size="sm"
-            onClick={reset}
-            disabled={
-              size === "md"
-                ? !Object.keys(tabDefaults).some(
-                    (key) =>
-                      key !== "duration" && Object.hasOwn(edits ?? {}, key),
-                  )
-                : !edits?.sizes?.[size]
-            }
-          >
-            Reset size
-          </Button>
-        )}
-      </div>
-      {panel === "Icons" ? (
-        <TabIconFields
-          name="Workspace tabs"
-          options={spaces}
-          icons={spaceIcons(edits)}
-          layout={layout}
-          recipe={recipe}
-          update={update}
-          resize={resize}
-        />
-      ) : panel === "Colors" ? (
-        tabPartIds.map((part) => (
-          <ColorChoice
-            key={part}
-            component="Tabs"
-            label={tabParts[part][0]}
-            pair={pair}
-            current={tabRole(part, changes)}
-            options={tabParts[part][1]}
-            edit={(role) =>
-              update({ roles: { ...edits?.roles, [part]: role } })
-            }
-          />
-        ))
-      ) : (
-        <>
-          {panel === "Size & type" && (
-            <TextChoice
-              label="Label"
-              text={recipe.text}
-              edit={(patch) => resize({ text: { ...recipe.text, ...patch } })}
-            />
-          )}
-          {panel === "Size & type" && (
-            <SharedHeight theme={theme} size={size} />
-          )}
-          {(Object.keys(tabRanges) as (keyof typeof tabRanges)[]).map(
-            (key) =>
-              key !== "icon" &&
-              key !== "iconGap" &&
-              (key === "duration") === (panel === "Motion") && (
-                <Range
-                  key={key}
-                  name={fields[key]}
-                  value={recipe[key]}
-                  range={tabRanges[key]}
-                  unit={key === "duration" ? "ms" : "px"}
-                  edit={(value) =>
-                    key === "duration"
-                      ? update({ duration: value })
-                      : resize({ [key]: value })
+      <Properties>
+        <PropertyGroups labels={["Size & type", "Icons", "Colors", "Motion"]}>
+          {panel => <>
+            <div className={s.buttonOptions}>
+              {panel === "Size & type" && (
+                <Button
+                  size="sm"
+                  onClick={reset}
+                  disabled={!sizeChanged}
+                >
+                  Reset size
+                </Button>
+              )}
+            </div>
+            {panel === "Icons" ? (
+              <TabIconFields
+                name="Workspace tabs"
+                options={spaces}
+                icons={spaceIcons(edits)}
+                layout={layout}
+                recipe={recipe}
+                update={update}
+                resize={resize}
+              />
+            ) : panel === "Colors" ? (
+              tabPartIds.map((part) => (
+                <ColorChoice
+                  key={part}
+                  component="Tabs"
+                  label={tabParts[part][0]}
+                  pair={pair}
+                  current={part === "selection" ? edits?.roles?.selection ?? "overlay-selected" : tabRole(part, changes)}
+                  options={tabParts[part][1]}
+                  edit={(role) =>
+                    update({ roles: { ...edits?.roles, [part]: role } })
                   }
                 />
-              ),
-          )}
-        </>
-      )}
+              ))
+            ) : (
+              <>
+                {panel === "Size & type" && (
+                  <TextChoice
+                    label="Label"
+                    text={recipe.text}
+                    edit={(patch) => resize({ text: { ...recipe.text, ...patch } })}
+                  />
+                )}
+                {panel === "Size & type" && (
+                  <SharedHeight theme={theme} size={size} />
+                )}
+                {(Object.keys(tabRanges) as (keyof typeof tabRanges)[]).map(
+                  (key) =>
+                    key !== "icon" &&
+                    key !== "iconGap" &&
+                    (key === "duration") === (panel === "Motion") && (
+                      <Range
+                        key={key}
+                        name={fields[key]}
+                        value={recipe[key]}
+                        range={tabRanges[key]}
+                        unit={key === "duration" ? "ms" : "px"}
+                        edit={(value) =>
+                          key === "duration"
+                            ? update({ duration: value })
+                            : resize({ [key]: value })
+                        }
+                      />
+                    ),
+                )}
+              </>
+            )}
+          </>}
+        </PropertyGroups>
+      </Properties>
     </div>
   );
 }

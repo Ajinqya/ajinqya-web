@@ -1,13 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  Attachment01Icon,
-  Mic01Icon,
-  Cancel01Icon,
-} from "@hugeicons/core-free-icons";
+import { Icon } from "@/components/ui/icon";
 import { cloud, download, type Attachment } from "./store";
 import { Tooltip } from "./controls";
 import { Button } from "./button";
+import type { Phase } from "./dictation";
+import { CaptureActions } from "./capture-actions";
 import s from "./workspace.module.css";
 
 export function Preview({
@@ -52,46 +49,12 @@ export function Preview({
       </a>
       {remove && (
         <Tooltip label="Remove attachment">
-          <button type="button" aria-label="Remove attachment" onClick={remove}>
-            <HugeiconsIcon icon={Cancel01Icon} size={16} />
-          </button>
+          <Button aria-label="Remove attachment" size="md" onClick={remove}
+            leading={<Icon name="x" size={16} />} />
         </Tooltip>
       )}
     </div>
   );
-}
-
-type Phase =
-  "starting" | "listening" | "stopping" | "ready" | "sending" | "retry";
-
-function Meter({ stream }: { stream: MediaStream }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const ctx = canvas.current?.getContext("2d");
-    if (!ctx || !window.AudioContext) return;
-    const audio = new AudioContext();
-    const analyser = audio.createAnalyser();
-    analyser.fftSize = 512;
-    audio.createMediaStreamSource(stream).connect(analyser);
-    const samples = new Uint8Array(analyser.fftSize);
-    const levels = Array<number>(40).fill(2);
-    ctx.fillStyle = getComputedStyle(ctx.canvas).color;
-    const timer = setInterval(() => {
-      analyser.getByteTimeDomainData(samples);
-      let peak = 0;
-      for (const sample of samples)
-        peak = Math.max(peak, Math.abs(sample - 128));
-      levels.shift();
-      levels.push(Math.min(24, 2 + peak * 0.5));
-      ctx.clearRect(0, 0, 160, 24);
-      levels.forEach((h, i) => ctx.fillRect(i * 4, 12 - h / 2, 2, h));
-    }, 80);
-    return () => {
-      clearInterval(timer);
-      void audio.close();
-    };
-  }, [stream]);
-  return <canvas ref={canvas} width={160} height={24} aria-hidden="true" />;
 }
 
 function release(stream?: MediaStream) {
@@ -103,13 +66,42 @@ const messages: Record<number, string> = {
   403: "Only the Workbench owner can dictate.",
   413: "This clip is too large. Try a shorter recording.",
   415: "This audio format isn’t supported.",
-  422: "No clear speech detected. Try again.",
+  422: "Couldn't make out what you said. Try recording again",
   429: "Groq’s transcription limit was reached. Retry later.",
   503: "Transcription isn’t configured on this server.",
 };
 
+function transcriptionError(code: unknown) {
+  switch (code) {
+    case "owner_timeout":
+      return "Sign-in check timed out. Retry your clip.";
+    case "owner_response":
+    case "owner_invalid":
+    case "owner_connection":
+      return "Couldn’t verify your Workbench account. Retry your clip.";
+    case "upload_connection":
+      return "Workbench couldn’t read the upload. Retry your clip.";
+    case "groq_key":
+      return "Groq rejected the API key. Check the key in Vercel.";
+    case "groq_access":
+      return "Groq denied transcription access. Check the project permissions.";
+    case "groq_timeout":
+      return "Transcription took too long. Choose Retry to use the same recording";
+    case "groq_connection":
+      return "Workbench couldn’t connect to Groq. Retry your clip.";
+    case "groq_response":
+    case "groq_invalid":
+      return "Groq couldn’t transcribe this clip. Retry later.";
+    default:
+      return "Couldn’t transcribe this clip.";
+  }
+}
+
 export function Media({
   add,
+  work,
+  change,
+  locked,
   active,
   setActive,
   insert,
@@ -117,13 +109,15 @@ export function Media({
   demo,
 }: {
   add: (files: File[]) => void;
+  work: boolean;
+  change: (work: boolean) => void;
+  locked: boolean;
   active: boolean;
   setActive: (value: boolean) => void;
   error: (message: string) => void;
   insert: (text: string) => void;
   demo: boolean;
 }) {
-  const input = useRef<HTMLInputElement>(null);
   const informed = useRef(false);
   const current = useRef<AbortController | null>(null);
   const [phase, setPhase] = useState<Phase>("starting");
@@ -178,14 +172,15 @@ export function Media({
         method: "POST",
         headers: { Authorization: "Bearer " + token },
         body: audio,
-        signal: AbortSignal.any([signal, AbortSignal.timeout(45000)]),
+        signal: AbortSignal.any([signal, AbortSignal.timeout(50000)]),
       });
       if (!response.ok) {
+        const details = await response.json().catch(() => null);
         if (signal.aborted) return;
         if (response.status === 429 || response.status >= 500)
           setPhase("retry");
         else cancel();
-        error(messages[response.status] ?? "Couldn’t transcribe this clip.");
+        error(messages[response.status] ?? transcriptionError(details?.error));
         return;
       }
       const { text } = await response.json();
@@ -213,7 +208,7 @@ export function Media({
     if (
       !informed.current &&
       !confirm(
-        "Done sends your audio to Groq for transcription. Workbench keeps only the text you save. Start recording?",
+        "Stop and transcribe sends your audio to Groq. Workbench keeps only the text you save. Start recording?",
       )
     )
       return;
@@ -288,81 +283,17 @@ export function Media({
       cancel();
       error(
         reason instanceof DOMException && reason.name === "NotAllowedError"
-          ? "Microphone access denied. Check browser and system permissions."
+          ? "Allow microphone access for Workbench in your browser. If it’s already on, check your device settings"
           : "Couldn’t start recording. Check your microphone.",
       );
     }
   }
 
-  if (active)
-    return (
-      <div className={s.dictation}>
-        <Tooltip label="Cancel dictation">
-          <Button
-            aria-label="Cancel dictation"
-            variant="outline"
-            onClick={cancel}
-            leading={<HugeiconsIcon icon={Cancel01Icon} />}
-          />
-        </Tooltip>
-        <span role="status">
-          {phase === "starting"
-            ? "Opening microphone…"
-            : phase === "sending"
-              ? "Transcribing…"
-              : phase === "retry"
-                ? "Clip ready to retry"
-                : phase === "ready"
-                  ? "Recording stopped"
-                  : phase === "stopping"
-                    ? "Stopping…"
-                    : "Recording"}
-        </span>
-        {phase === "listening" && recorder && (
-          <Meter stream={recorder.stream} />
-        )}
-        <time>
-          {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
-        </time>
-        <Button
-          variant="solid"
-          loading={phase === "sending"}
-          disabled={phase === "starting" || phase === "stopping"}
-          onClick={() => (clip ? void transcribe(clip) : recorder?.done())}
-        >
-          {phase === "retry" ? "Retry" : "Done"}
-        </Button>
-      </div>
-    );
-
   return (
-    <>
-      <input
-        hidden
-        type="file"
-        multiple
-        ref={input}
-        onChange={(e) => {
-          add(Array.from(e.target.files ?? []));
-          e.target.value = "";
-        }}
-      />
-      <Tooltip label="Attach files or images">
-        <Button
-          variant="outline"
-          aria-label="Attach files or images"
-          onClick={() => input.current?.click()}
-          leading={<HugeiconsIcon icon={Attachment01Icon} />}
-        />
-      </Tooltip>
-      <Tooltip label="Dictate">
-        <Button
-          variant="outline"
-          aria-label="Dictate"
-          onClick={start}
-          leading={<HugeiconsIcon icon={Mic01Icon} />}
-        />
-      </Tooltip>
-    </>
+    <CaptureActions add={add} dictate={start} work={work} change={change} locked={locked}
+      recording={active ? {
+        phase, stream: recorder?.stream, seconds, cancel,
+        done: () => clip ? void transcribe(clip) : recorder?.done(),
+      } : undefined} />
   );
 }

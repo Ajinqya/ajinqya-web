@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-20
+
+- Added search above Foundations, a square floating scrollbar in the Design System sidebar and a larger Copy decisions button.
+
+- Made [Copy decisions](design-system.md#studio) default to changes in the current editor. Choose Global for shared settings or All for the entire draft. Kept the copy controls at the bottom of the phone drawer on short pages.
+
+- Added a collapsible [Properties panel](design-system.md#studio) across Design System. The heading reads “Tune properties” in every editor. Copy decisions stays visible as the controls scroll. Extended the column dividers and separated sidebar categories with smaller nested labels and more space.
+
+- Made Design System page labels smaller and spaced them farther apart. The selected edge follows the text line while the full row stays clickable.
+
+- Anchored the Design System sidebar to the left and centred editors in the remaining space. Hover darkens the label. Selection also darkens the left edge.
+
+- Grouped [Design System](design-system.md#workbench-runtime) navigation into Foundations and Components. The sidebar and mobile picker share the same collapsible groups and existing editor links.
+
+- Moved Design System sections to the left, with a picker on narrow screens. Added [Toast](design-system.md#workbench-toasts) and [KBD](design-system.md#workbench-keyboard-shortcuts) to Components. Search, tooltips and menu actions share shortcut styling.
+
 ## 2026-12-17
 
 - Replaced browser speech recognition with owner-only Groq dictation. Record, cancel, retry or review the transcript before sending it from the composer.

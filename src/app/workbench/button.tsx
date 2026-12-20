@@ -22,15 +22,18 @@ import s from "./workspace.module.css";
 export function ButtonRules({
   changes,
   sample = false,
+  scope,
 }: {
   changes: Changes;
   sample?: boolean;
+  scope?: "baseline" | "candidate" | `corner-${number}` | "corner-draft";
 }) {
   const edits = changes.button;
   const motion = edits?.motion ?? buttonMotion;
   const root =
     "." +
     s.shell +
+    (scope ? " [data-study=" + scope + "]" : "") +
     (sample ? " ." + s.buttonPreview : "") +
     " button." +
     s.action;

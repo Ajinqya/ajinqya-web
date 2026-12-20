@@ -1,12 +1,17 @@
-import { WorkbenchIcon } from "@/components/ui/workbench-icon";
+import { Fragment } from "react";
 import { Icon } from "@/components/ui/icon";
-import type { Theme } from "./appearance";
-import { Tooltip } from "./controls";
+import { objectName } from "@/lib/icon-drawings";
+import { collectionDivider, sidebarDefaults, sidebarDividers, type SidebarBoundary } from "@/lib/workbench-foundations";
+import type { WorkbenchTheme } from "./appearance";
+import { Button } from "./button";
+import { Avatar, Divider, Kbd, searchShortcut, Tooltip } from "./controls";
+import { isGlyph } from "./icon-picker";
 import { Menu } from "./menu";
+import type { useProfilePhoto } from "./profile-photo";
 import s from "./workspace.module.css";
 
-const destinations = ["Home", "Stream", "Library"] as const;
-export type View = (typeof destinations)[number];
+const destinations = { Home: "home", Stream: "stream", Library: "library" } as const;
+export type View = keyof typeof destinations;
 
 export function Sidebar({
   view,
@@ -19,124 +24,161 @@ export function Sidebar({
   collection,
   create,
   theme,
+  sounds,
+  photo,
   onLogout,
+  preview,
 }: {
   view: View;
   hash: string;
   collapsed: boolean;
   toggle: () => void;
   go: (view: View, collection?: string) => void;
-  search: () => void;
+  search?: () => void;
   collections: string[];
   collection: string;
-  create: () => void;
-  theme: Theme;
+  create?: () => void;
+  theme: WorkbenchTheme;
+  sounds?: { enabled: boolean; toggle: () => void };
+  photo?: ReturnType<typeof useProfilePhoto>;
   onLogout?: () => void;
+  preview?: { mode: string; state: string; openDesign: () => void };
 }) {
-  const tool = hash === "#design-system" || hash === "#appearance";
+  const tool = hash === "#design-system";
+  const { sidebarLayout, sidebarOptions } = theme.components;
+  const { leadingIcon, buttonIcon, toggleIcon } = { ...sidebarDefaults, ...sidebarLayout };
+  const collapseIcon = isGlyph(sidebarOptions?.collapse) ? sidebarOptions.collapse : "Sidebar";
+  const expandIcon = isGlyph(sidebarOptions?.expand) ? sidebarOptions.expand : "Sidebar";
+  const morphPanel = objectName(collapseIcon) === "split-panel" && expandIcon === "open-panel";
+  const toggleGlyph = collapsed && !morphPanel ? expandIcon : collapseIcon;
+  const dividers = sidebarDividers(theme.components);
+  const divider = (before: SidebarBoundary) =>
+    dividers.includes(before) ? <Divider className={s.sidebarDivider} /> : null;
+  const staticAction = preview ? { "aria-disabled": true, tabIndex: -1 } : {};
+  const design = (
+    <>
+      <Icon name="Lab" size={leadingIcon} />
+      <span>Design System</span>
+    </>
+  );
+  const account = (
+    <button ref={photo?.account} aria-label="Account" className={s.account}>
+      <Avatar seed={photo?.seed} src={photo?.src} />
+      <span>Ajinkya</span>
+      <span className={s.accountSettings}>
+        <Icon name="chevrons-up-down" size={buttonIcon} />
+      </span>
+    </button>
+  );
   return (
-    <aside className={s.side}>
+    <aside className={s.side} data-compact={collapsed || undefined}
+      aria-label={preview ? preview.mode + " sidebar preview" : undefined}>
       <header>
         <strong>Workbench</strong>
         <Tooltip
           label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           side="right"
         >
-          <button
+          <Button
+            className={s.sidebarToggle}
+            variant="ghost"
             aria-expanded={!collapsed}
             aria-label="Toggle sidebar"
             onClick={toggle}
-          >
-            <WorkbenchIcon name="Sidebar" />
-          </button>
+            leading={<Icon name={toggleGlyph} size={toggleIcon} className={morphPanel ? s.panelMorph : undefined} />}
+          />
         </Tooltip>
       </header>
+      {divider("search")}
       <nav aria-label="Workspace navigation">
-        <Tooltip label={collapsed ? "Search" : undefined} side="right">
+        <Tooltip label="Search" shortcut={searchShortcut} enabled={collapsed} side="right">
           <button
             aria-label="Search"
-            aria-keyshortcuts="Meta+k Control+k"
+            data-search={sidebarOptions?.search ?? "Row"}
+            {...staticAction}
+            aria-keyshortcuts={preview ? undefined : "Meta+k Control+k"}
             onClick={search}
           >
-            <WorkbenchIcon name="Search" />
+            <Icon name="Search" size={leadingIcon} />
             <span>Search</span>
-            <small aria-hidden="true">⌘ K</small>
+            <Kbd>{searchShortcut}</Kbd>
           </button>
         </Tooltip>
-        {destinations.map((key) => (
-          <Tooltip key={key} label={collapsed ? key : undefined} side="right">
-            <button
-              aria-label={key}
-              aria-current={
-                !tool && view === key && !collection ? "page" : undefined
-              }
-              onClick={() => go(key)}
-            >
-              <WorkbenchIcon name={key} />
-              <span>{key}</span>
-            </button>
-          </Tooltip>
+        {(Object.keys(destinations) as View[]).map((key) => (
+          <Fragment key={key}>
+            {divider(destinations[key])}
+            <Tooltip label={key} enabled={collapsed} side="right">
+              <button
+                aria-label={key}
+                data-state={key === "Stream" ? preview?.state : undefined}
+                aria-current={
+                  !tool && view === key && (!collection || collapsed) ? "page" : undefined
+                }
+                onClick={() => go(key)}
+              >
+                <Icon name={key} size={leadingIcon} />
+                <span>{key}</span>
+              </button>
+            </Tooltip>
+          </Fragment>
         ))}
       </nav>
-      <section className={s.collections} aria-label="Collections">
-        <div>
-          <span>Collections</span>
-          <Tooltip label="New collection">
-            <button aria-label="New collection" onClick={create}>
-              <Icon name="plus" />
-            </button>
-          </Tooltip>
+      <section className={s.collectionReveal} aria-label="Collections" inert={collapsed}>
+        <div className={s.collections}>
+          {divider("collections")}
+          <div>
+            <span>Collections</span>
+            <Tooltip label="New collection">
+              <Button size="sm" aria-label="New collection" onClick={create} {...staticAction}
+                leading={<Icon name="plus" size={buttonIcon} />} />
+            </Tooltip>
+          </div>
+          {collections.map((name, index) => (
+            <Fragment key={name}>
+              {collectionDivider(index, dividers) && <Divider className={s.sidebarDivider} />}
+              <button
+                title={name}
+                aria-current={!tool && !collapsed && collection === name ? "page" : undefined}
+                onClick={() => go("Library", name)}
+              >
+                <Icon name="Collection" size={leadingIcon} />
+                <span>{name}</span>
+              </button>
+            </Fragment>
+          ))}
         </div>
-        {collections.map((name) => (
-          <button
-            key={name}
-            title={name}
-            aria-current={!tool && collection === name ? "page" : undefined}
-            onClick={() => go("Library", name)}
-          >
-            <WorkbenchIcon name="Collection" />
-            <span>{name}</span>
-          </button>
-        ))}
       </section>
       <footer>
-        <Tooltip label={collapsed ? "Design System" : undefined} side="right">
-          <a
-            href="#design-system"
-            aria-label="Design System"
-            aria-current={hash === "#design-system" ? "page" : undefined}
-          >
-            <WorkbenchIcon name="Lab" />
-            <span>Design System</span>
-          </a>
+        {divider("design")}
+        <Tooltip label="Design System" enabled={collapsed} side="right">
+          {preview ? (
+            <button aria-label="Design System" aria-current={tool ? "page" : undefined} onClick={preview.openDesign}>
+              {design}
+            </button>
+          ) : (
+            <a href="#design-system" aria-label="Design System" aria-current={tool ? "page" : undefined}>
+              {design}
+            </a>
+          )}
         </Tooltip>
-        <Tooltip label={collapsed ? "Settings" : undefined} side="right">
-          <a
-            href="#appearance"
-            aria-label="Settings"
-            aria-current={hash === "#appearance" ? "page" : undefined}
-          >
-            <WorkbenchIcon name="Settings" />
-            <span>Settings</span>
-          </a>
-        </Tooltip>
+        {divider("account")}
         <Menu
           label="Account"
           changes={theme.components}
           style={theme.style}
-          trigger={
-            <button aria-label="Account" className={s.account}>
-              <b>AJ</b>
-              <span>Ajinkya</span>
-              <Icon name="chevrons-up-down" />
-            </button>
-          }
+          trigger={account}
           actions={[
+            ...(photo?.actions ?? []),
             {
               label: "ajinqya.com",
               icon: "External",
+              disabled: !!preview,
               run: () => window.open("/", "_blank", "noopener,noreferrer"),
             },
+            ...(sounds ? [{
+              label: sounds.enabled ? "Turn off UI sounds" : "Turn on UI sounds",
+              run: sounds.toggle,
+            }] : []),
             ...(onLogout
               ? [
                   {
