@@ -42,6 +42,7 @@ export function Menu({
   changes,
   style,
   preview = "Live",
+  showTrigger = true,
 }: {
   label: string;
   trigger?: ReactElement;
@@ -49,6 +50,7 @@ export function Menu({
   changes: Changes;
   style: CSSProperties;
   preview?: (typeof menuStates)[number];
+  showTrigger?: boolean;
 }) {
   const r = menuRecipe(changes);
   const [open, setOpen] = useState(false);
@@ -134,8 +136,8 @@ export function Menu({
   );
   if (live) return trigger;
   return (
-    <div className={s.menuExample} style={{ gap: r.surface.offset }}>
-      {trigger}
+    <div className={s.menuExample} inert={!showTrigger} style={{ gap: r.surface.offset }}>
+      {showTrigger && trigger}
       <div
         className={s.actionMenu}
         role="group"

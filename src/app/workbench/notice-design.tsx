@@ -1,13 +1,16 @@
 import { Properties, PropertyGroups } from "./studio-properties";
 import { useCallback, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import {
-  kbdDefaults, kbdRanges, modes, toastDefaults, toastRanges,
+  kbdColors, kbdDefaults, kbdRanges, modes, noticeVariables, sidebarVariables, toastDefaults, toastRanges,
 } from "@/lib/workbench-foundations";
 import type { Theme } from "./appearance";
 import { Button } from "./button";
 import { Range, TextChoice } from "./component-fields";
 import { Kbd, searchShortcut, tooltipStyle } from "./controls";
 import { Input } from "./input";
+import { Icon } from "@/components/ui/icon";
+import { Menu } from "./menu";
+import { SingleSelect } from "./select";
 import { Tabs } from "./tabs";
 import { Toast, type Notice } from "./toast";
 import s from "./workspace.module.css";
@@ -34,22 +37,61 @@ const labels = {
 export function KbdEditor({ theme }: { theme: Theme }) {
   const { changes, stage } = theme;
   const r = { ...kbdDefaults, ...changes.kbd };
-  const update = (patch: Partial<typeof r>) => stage({ ...changes, kbd: { ...changes.kbd, ...patch } });
+  const update = (patch: typeof changes.kbd) => {
+    const kbd = { ...changes.kbd, ...patch };
+    if (!kbd.fill) delete kbd.fill;
+    if (!kbd.borderColor) delete kbd.borderColor;
+    if (!kbd.textColor) delete kbd.textColor;
+    stage({ ...changes, kbd: Object.keys(kbd).length ? kbd : undefined });
+  };
   const [keys, setKeys] = useState(searchShortcut);
   const sample = keys.trim() || searchShortcut;
   return (
     <div className={s.buttonEditor}>
       <div className={s.buttonPreview}>
-        <Samples theme={theme}>
-          <Kbd>{sample}</Kbd>
-          <span className={s.tooltip} style={tooltipStyle(changes)}>Search<Kbd>{sample}</Kbd></span>
-        </Samples>
+        <div className={s.buttonModes + " " + s.controlSamples}>
+          {modes.map(mode => (
+            <div key={mode} style={{ ...theme.pair[mode], ...sidebarVariables(changes), ...noticeVariables(changes, theme.pair[mode]) } as CSSProperties}>
+              <small>{mode}</small>
+              <div className={s.kbdSamples}>
+                <div className={s.keyRow}><Kbd>{sample}</Kbd><Kbd>Esc</Kbd><Kbd>↵</Kbd></div>
+                <div className={s.searchSample}>
+                  <Icon name="Search" size={16} />
+                  Search
+                  <Kbd>{sample}</Kbd>
+                </div>
+                <Menu changes={changes} style={{}} label={mode + " menu preview"} preview="Open" showTrigger={false}
+                  actions={[
+                    { label: "Search", shortcut: sample, run: () => {} },
+                    { label: "Duplicate", shortcut: "⌘ D", run: () => {} },
+                    { label: "Rename", shortcut: "↵", run: () => {} },
+                  ]} />
+                <span className={s.tooltip} style={tooltipStyle(changes)}>Search<Kbd>{sample}</Kbd></span>
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
       <Properties>
         <label className={s.setting}>
           Shortcut
           <Input changes={changes} value={keys} maxLength={16} onChange={e => setKeys(e.target.value)} />
         </label>
+        {(["fill", "borderColor", "textColor"] as const).map(key => {
+          const label = { fill: "Fill color", borderColor: "Border color", textColor: "Text color" }[key];
+          const fallback = key === "fill" ? "Transparent" : "Auto";
+          return (
+            <div className={s.setting} key={key}>
+              {label}
+              <div className={s.binding}>
+                <SingleSelect label={"KBD " + label} options={[fallback, ...kbdColors[key]]}
+                  value={changes.kbd?.[key] ?? fallback}
+                  swatch={role => role === "Transparent" || role === "Auto" ? "transparent" : theme.pair.light[`--${role}`]}
+                  change={role => update({ [key]: role === fallback ? undefined : role })} />
+              </div>
+            </div>
+          );
+        })}
         <TextChoice label="Text" text={r.text} edit={patch => update({ text: { ...r.text, ...patch } })} />
         {(Object.keys(kbdRanges) as (keyof typeof kbdRanges)[]).map(key => (
           <Range key={key} name={labels[key]} value={r[key]} range={kbdRanges[key]} edit={v => update({ [key]: v })} />
