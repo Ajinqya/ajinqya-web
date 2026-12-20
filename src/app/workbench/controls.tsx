@@ -37,7 +37,8 @@ export function Avatar({ seed = "Workbench", src, label, className }: {
         <Image src={src} alt="" unoptimized width={256} height={256} onError={() => setFailed(src)} />
       ) : (
         <BoringAvatar name={seed} variant="bauhaus" square size={28}
-          colors={["var(--avatar-ink)", "var(--avatar-fill)", "var(--bg-brand-strong)", "var(--bg-warning-strong)"]} />
+          colors={["var(--avatar-ink, var(--icon-neutral-subtle))", "var(--avatar-fill, var(--bg-neutral-strong))",
+            "var(--bg-brand-strong)", "var(--bg-accent-strong)"]} />
       )}
     </b>
   );

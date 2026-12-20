@@ -64,8 +64,8 @@
 }
 .editor button:enabled:active { scale: 0.96; }
 .editor .footer .apply {
-  background: var(--foreground);
-  color: var(--canvas);
+  background: var(--bg-inverted-strong);
+  color: var(--text-inverted-strong);
   padding: 0 14px;
   font-weight: var(--weight-medium);
 }
@@ -104,6 +104,7 @@
   container-type: size;
   padding: 14px;
 }
+.editor svg { color: var(--icon-neutral-normal); }
 .canvas {
   display: block;
   width: min(100cqw, 100cqh);
@@ -115,9 +116,9 @@
 .canvas:focus-visible { outline: 1px solid var(--ring); outline-offset: 3px; }
 .part { cursor: grab; }
 .canvas:active, .part:active { cursor: grabbing; }
-.part[data-active="true"] { stroke: var(--ring); }
+.part[data-active="true"] { stroke: var(--icon-accent-normal); }
 @media (hover: hover) {
-  .part:hover { stroke: var(--bg-brand-strong); }
+  .part:hover { stroke: var(--icon-accent-normal); }
 }
 .compare {
   display: grid;
@@ -160,7 +161,7 @@
   border: 1px solid var(--line);
   font: var(--font-xs);
 }
-.editor .chips button[aria-pressed="true"] { border-color: var(--ring); }
+.editor .chips button[aria-pressed="true"] { border-color: var(--border-neutral-strong); }
 .pad { gap: 0; }
 .editor .tools .pad button { padding: 0; min-width: 32px; }
 .value {
@@ -180,7 +181,8 @@
   outline: none;
 }
 .value input::-webkit-inner-spin-button { appearance: none; }
-.value:has(input:disabled) { opacity: .5; }
+.value:has(input:disabled) { position: relative; }
+.value:has(input:disabled)::after { content: ""; position: absolute; inset: 0; background: var(--overlay-disabled); pointer-events: none; }
 .fit { margin-top: 12px; gap: 12px; }
 .fields {
   display: grid;
@@ -206,9 +208,9 @@
   width: 5px;
   height: 5px;
   border-radius: 1px;
-  background: var(--secondary-ink);
+  background: var(--icon-neutral-subtle);
 }
-.anchors button[aria-pressed=true]::before { background: var(--ring); width: 9px; height: 9px; }
+.anchors button[aria-pressed=true]::before { background: var(--icon-accent-normal); width: 9px; height: 9px; }
 .reason { display: grid; gap: 6px; margin-top: 12px; }
 .editor .reason textarea { resize: vertical; padding: 7px 9px; min-height: 56px; width: 100%; }
 @media (max-width: 840px) {

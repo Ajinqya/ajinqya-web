@@ -8,7 +8,7 @@ import {
   applications, defaultColors, emphases, oklch, sentiments, tokenName, toneFor, tones,
   addHue, removeHue, parseBase, alphaBorder, white, staticColors, baseFor,
   curveRange, curvesFor, defaultCurves, overrideCurve,
-  inkRoles, inkKeys, inkAlpha, defaultInverted, type InkRole,
+  inkRoles, invertedInk, defaultInverted, type InkRole,
   type Application, type Base, type Colors, type Emphasis, type Hue, type Sentiment, type resolveColors,
 } from "@/lib/studio-colors";
 import { Button } from "./button";
@@ -35,16 +35,12 @@ function ColorPreview({ sentiment, resolved, inverted }: {
     text: "normal", icon: "normal", border: "strong",
   });
   const [mix, setMix] = useState(false);
-  const ink = (role: InkRole, level: Emphasis) => inverted
-    ? values["--" + inkKeys(role, sentiment, level).local]
-    : tokens[tokenName(role, sentiment, level)];
-  const inverse = "bg-" + sentiment + "-inverted";
-  const surfaces: [string, string][] = inverted
-    ? [["bg-inverted", values["--bg-inverted"]], [inverse, values["--" + inverse]]]
-    : [["bg-neutral · grey-0", white], ...emphases.map((level): [string, string] => {
-      const name = tokenName("bg", sentiment, level);
-      return [name, tokens[name]];
-    })];
+  const ink = (role: InkRole, level: Emphasis) => tokens[tokenName(role, sentiment, level)];
+  const surfaces: [string, string][] = emphases.map(level => {
+    const name = tokenName("bg", sentiment, level);
+    return [name, tokens[name]];
+  });
+  if (!inverted) surfaces.unshift(["bg-neutral · grey-0", white]);
 
   function sample(fill: string, level?: Emphasis) {
     const text = ink("text", level ?? emphasis.text);
@@ -108,7 +104,7 @@ function ColorPreview({ sentiment, resolved, inverted }: {
         </>}
       </details>
       {inverted && <div className={x.hierarchy} style={{
-        backgroundColor: values["--" + inverse], borderColor: ink("border", "normal"),
+        backgroundColor: values["--bg-inverted-normal"], borderColor: ink("border", "normal"),
       }}>
         <div className={x.between}>
           <span style={{ color: ink("text", "strong") }}>Voice notes.m4a</span>
@@ -124,107 +120,92 @@ function ColorPreview({ sentiment, resolved, inverted }: {
 type InvertedProps = {
   colors: Colors;
   resolved: Palette;
-  sentiment: Sentiment;
   change: (next: Colors) => void;
 };
 
-function InvertedMatrix({ colors, resolved, sentiment, change, edit }: InvertedProps & {
+function InvertedMatrix({ colors, resolved, change, edit }: InvertedProps & {
   edit: (cell: InkCell) => void;
 }) {
   const { inverted, values } = resolved;
-  const id = "bg-" + sentiment + "-inverted";
-  const fill = values["--" + id];
-  const ramp = colors.ramps[sentiment];
+  const fill = values["--bg-inverted-normal"];
+  const ramp = colors.ramps.inverted;
   const warnings: string[] = [];
   for (const role of inkRoles) {
-    const strengths = emphases.map(level => inkAlpha(inverted, role, sentiment, level));
+    const strengths = emphases.map(level => inverted.alpha[invertedInk(role, level)]);
     if (strengths[0] >= strengths[1] || strengths[1] >= strengths[2])
       warnings.push(labels[role] + " opacity should increase from subtle to strong.");
     const weak = emphases.filter(level => {
-      const ink = values["--" + inkKeys(role, sentiment, level).local];
+      const ink = values["--" + invertedInk(role, level)];
       return contrastRatio(ink, fill) < (role === "text" ? 4.5 : role === "icon" ? 3 : 1.01);
     });
     if (weak.length) warnings.push(labels[role] + " has low contrast: " + weak.join(", ") + ".");
   }
   return <>
-    <div className={x.inverseFill}>
-      <code>{id}</code>
-      <ColorPicker label={id} options={tones} value={inverted.backgrounds[sentiment]}
-        format={tone => ramp + "-" + tone} swatch={tone => resolved.ramps[ramp][tone]}
-        change={tone => change({ ...colors, inverted: { ...inverted,
-          backgrounds: { ...inverted.backgrounds, [sentiment]: tone } } })} />
-    </div>
     <table>
-      <thead><tr><th scope="col">White</th>{emphases.map(e => <th key={e} scope="col">{title(e)}</th>)}</tr></thead>
+      <thead><tr><th scope="col">Use</th>{emphases.map(e => <th key={e} scope="col">{title(e)}</th>)}</tr></thead>
+      <tbody><tr>
+        <th scope="row">Background</th>
+        {emphases.map(level => {
+          const id = tokenName("bg", "inverted", level);
+          return <td key={id}><ColorPicker label={id} compact options={tones} value={toneFor(colors, "bg", "inverted", level)}
+            format={tone => ramp + "-" + tone} swatch={tone => resolved.ramps[ramp][tone]}
+            change={tone => change({ ...colors, shades: { ...colors.shades, [id]: tone } })} /></td>;
+        })}
+      </tr></tbody>
       <tbody>{inkRoles.map(role => <tr key={role}>
         <th scope="row">{labels[role]}</th>
         {emphases.map(level => {
-          const { shared, local } = inkKeys(role, sentiment, level);
-          const custom = inverted.overrides[local] !== undefined;
-          const percent = inkAlpha(inverted, role, sentiment, level);
-          const ink = values["--" + local];
+          const shared = invertedInk(role, level);
+          const percent = inverted.alpha[shared];
+          const ink = values["--" + shared];
           return <td key={level}>
-            <button type="button" className={x.inkCell} aria-label={"Edit " + local + ", " + percent + "%"}
-              title={custom ? local : local + " → " + shared}
+            <button type="button" className={x.inkCell} aria-label={"Edit " + shared + ", " + percent + "%"}
+              title={shared}
               onClick={() => edit([role, level])}>
               <span style={{ background: fill, color: ink }}>
                 {role === "text" ? "Aa" : role === "icon" ? <Icon name="paperclip" size={16} /> : <i />}
               </span>
-              {percent}%{custom && " •"}
+              {percent}%
             </button>
           </td>;
         })}
       </tr>)}</tbody>
     </table>
-    <small>Choose a percentage to tune it. A dot marks an override for {title(sentiment)}.</small>
+    <small>Choose a percentage to tune it.</small>
     {warnings.length > 0 && <div role="status">{warnings.map(message => <p key={message}>{message}</p>)}</div>}
   </>;
 }
 
-function InkControls({ colors, resolved, sentiment, change, cell, select }: InvertedProps & {
+function InkControls({ colors, resolved, change, cell, select }: InvertedProps & {
   cell: InkCell; select: (cell: InkCell) => void;
 }) {
   const [role, level] = cell;
   const { inverted } = resolved;
-  const { shared, local } = inkKeys(role, sentiment, level);
-  const custom = inverted.overrides[local] !== undefined;
-  const percent = inkAlpha(inverted, role, sentiment, level);
-  const fill = resolved.values["--bg-" + sentiment + "-inverted"];
-  const ink = resolved.values["--" + local];
-  function override(value?: number) {
-    const overrides = { ...inverted.overrides };
-    if (value === undefined) delete overrides[local];
-    else overrides[local] = value;
-    change({ ...colors, inverted: { ...inverted, overrides } });
-  }
+  const shared = invertedInk(role, level);
+  const percent = inverted.alpha[shared];
+  const fill = resolved.values["--bg-inverted-normal"];
+  const ink = resolved.values["--" + shared];
   function setAlpha(value: number) {
-    if (custom) return override(value);
     change({ ...colors, inverted: { ...inverted, alpha: { ...inverted.alpha, [shared]: value } } });
   }
   return <>
     <div className={x.row}>
       <ColorPicker<InkRole> label="Inverted role" options={inkRoles} value={role} format={title}
-        inverted swatch={r => resolved.values["--" + inkKeys(r, sentiment, level).local]}
+        inverted swatch={r => resolved.values["--" + invertedInk(r, level)]}
         change={next => select([next, level])} />
       <ColorPicker<Emphasis> label="Inverted emphasis" options={emphases} value={level} format={title}
-        inverted swatch={e => resolved.values["--" + inkKeys(role, sentiment, e).local]}
+        inverted swatch={e => resolved.values["--" + invertedInk(role, e)]}
         change={next => select([role, next])} />
     </div>
-    <code>{custom ? local : shared}</code>
+    <code>{shared}</code>
     <div className={x.attachment} style={{ backgroundColor: fill, borderColor: role === "border" ? ink : "transparent" }}>
       <span style={{ color: role === "icon" ? ink : white }}><Icon name="paperclip" size={16} /></span>
       <span style={{ color: role === "text" ? ink : white }}>Voice notes.m4a</span>
     </div>
-    <small>{contrastRatio(ink, fill).toFixed(2)}:1 on bg-{sentiment}-inverted</small>
-    <div className={x.between}>
-      <span>{custom ? title(sentiment) + " only" : "Shared across sentiments"}</span>
-      <Button variant="outline" size="sm" onClick={() => override(custom ? undefined : percent)}>
-        {custom ? "Use shared " + inverted.alpha[shared] + "%" : "Override for " + title(sentiment)}
-      </Button>
-    </div>
+    <small>{contrastRatio(ink, fill).toFixed(2)}:1 on bg-inverted-normal</small>
     <Tune label="White %" min={0} max={100} value={percent} change={setAlpha} />
-    {!custom && <Button size="sm" disabled={percent === defaultInverted.alpha[shared]}
-      onClick={() => setAlpha(defaultInverted.alpha[shared])}>Reset shared value</Button>}
+    <Button size="sm" disabled={percent === defaultInverted.alpha[shared]}
+      onClick={() => setAlpha(defaultInverted.alpha[shared])}>Reset opacity</Button>
   </>;
 }
 
@@ -264,13 +245,17 @@ export function ColorEditor({ colors, resolved, change, changes }: {
   const [input, setInput] = useState<string | null>(null);
   const parsed = input ? parseBase(input) : null;
   const [scope, setScope] = useState<"Global" | "Per hue" | "Opacity" | "States">("Global");
-  const [polarity, setPolarity] = useState<"Standard" | "Inverted">("Standard");
-  const inverted = polarity === "Inverted";
   const [inkCell, chooseInk] = useState<InkCell>(["text", "normal"]);
   const global = colors.curves ?? defaultCurves;
   const perHue = scope === "Per hue";
   const curves = perHue ? curvesFor(colors, hue) : global;
-  const [sentiment, select] = useState<Sentiment>("neutral");
+  const [sentiment, setSentiment] = useState<Sentiment>("neutral");
+  const inverted = sentiment === "inverted";
+  function select(id: Sentiment) {
+    setSentiment(id);
+    if (id === "inverted") setScope("Opacity");
+    else if (scope === "Opacity") setScope("Global");
+  }
   const [cell, inspect] = useState<[Application, Emphasis]>(["bg","subtle"]);
   const base = colors.bases[hue];
   const grey = hue === "grey";
@@ -351,10 +336,8 @@ export function ColorEditor({ colors, resolved, change, changes }: {
       <section className={x.matrix} aria-label="Semantic tokens">
         <div className={x.between}>
           <h2>{title(sentiment)} tokens</h2>
-          <Tabs label="Polarity" options={["Standard", "Inverted"] as const} value={polarity}
-            change={value => { setPolarity(value); setScope(value === "Inverted" ? "Opacity" : "Global"); }} />
         </div>
-        {inverted ? <InvertedMatrix colors={colors} resolved={resolved} sentiment={sentiment}
+        {inverted ? <InvertedMatrix colors={colors} resolved={resolved}
           change={change} edit={target => { chooseInk(target); setScope("Opacity"); openPanel(); }} /> : <>
         <table>
           <thead><tr><th scope="col">Use</th>{emphases.map(e => <th key={e} scope="col">{title(e)}</th>)}</tr></thead>
@@ -389,7 +372,7 @@ export function ColorEditor({ colors, resolved, change, changes }: {
         <Tabs label="Colour controls" options={inverted ? ["Global", "Per hue", "Opacity", "States"] as const : ["Global", "Per hue", "States"] as const} value={scope} change={setScope} />
         {scope === "States" ? <InteractionControls settings={resolved.interactions}
           change={interactions => change({ ...colors, interactions })} />
-        : scope === "Opacity" ? <InkControls colors={colors} resolved={resolved} sentiment={sentiment}
+        : scope === "Opacity" ? <InkControls colors={colors} resolved={resolved}
           change={change} cell={inkCell} select={chooseInk} /> : <>
         {perHue && <>
         <div className={x.between}>

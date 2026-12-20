@@ -22,13 +22,12 @@ export function InteractionPreview({ palette, sentiment, edit }: {
   const { values, interactions } = palette;
   const layers = interactionValues(interactions);
   const surfaces = [
-    { name: "bg-neutral", role: "neutral", inverse: false },
-    { name: "bg-" + sentiment + "-normal", role: sentiment, inverse: false },
-    { name: "bg-" + sentiment + "-inverted", role: sentiment, inverse: true },
+    { name: "bg-neutral", role: "neutral" },
+    { name: "bg-" + sentiment + "-normal", role: sentiment },
+    { name: "bg-inverted-strong", role: "inverted" },
   ];
   const warnings: string[] = [];
-  const weakSelection = interactions.selected <= interactions.hover ||
-    interactions.invertedSelected <= interactions.invertedHover;
+  const weakSelection = interactions.selected <= interactions.hover;
   return <section className={x.block} aria-label="Interaction preview">
     <div className={x.between}>
       <h2>Interactions</h2>
@@ -40,12 +39,11 @@ export function InteractionPreview({ palette, sentiment, edit }: {
     </div>
     {states.map(state => <div className={x.stateRow} role="group" key={state.name} aria-label={state.name}>
       <span>{state.name}</span>
-      {surfaces.map(({ name, role, inverse }) => {
-        const hover = inverse ? layers["--overlay-inverted-hover"] : layers["--overlay-hover"];
-        const selected = inverse ? layers["--overlay-inverted-selected"] : layers["--overlay-selected"];
-        const fill = state.selected ? compositeColor(selected, values["--" + name]) : values["--" + name];
-        const background = state.hover ? compositeColor(hover, fill) : fill;
-        const suffix = role + (inverse ? "-inverted" : "") + "-normal";
+      {surfaces.map(({ name, role }) => {
+        const base = values["--" + name];
+        const fill = state.selected ? compositeColor(layers["--overlay-selected"], base) : base;
+        const background = state.hover ? compositeColor(layers["--overlay-hover"], fill) : fill;
+        const suffix = role + "-normal";
         const color = values["--text-" + suffix];
         const icon = values["--icon-" + suffix];
         const textRatio = contrastRatio(color, background);
@@ -54,20 +52,19 @@ export function InteractionPreview({ palette, sentiment, edit }: {
         if (!state.disabled && (textRatio < 4.5 || iconRatio < 3)) {
           warnings.push(state.name + " on " + name + " · " + ratios);
         }
-        const opacity = state.disabled ? layers["--disabled-ink-opacity"] : 1;
-        return <div key={name} className={x.stateSample} style={{ background, color }}
+        return <div key={name} className={x.stateSample} style={{ background, color }} data-disabled={state.disabled || undefined}
           title={name + " · " + state.name + (state.disabled ? "" : " · " + ratios)}>
-          <span style={{ opacity }}>
+          <span>
             <span style={{ color: icon }}><Icon name="paperclip" size={16} /></span>
             Notes
           </span>
+          {state.disabled && <i aria-hidden="true" style={{ background: layers["--overlay-disabled"] }} />}
         </div>;
       })}
     </div>)}
     <div className={x.stateLegend}>
       <small>Black · Hover {interactions.hover}% · Selected {interactions.selected}%</small>
-      <small>White · Hover {interactions.invertedHover}% · Selected {interactions.invertedSelected}%</small>
-      <small>Disabled · {interactions.disabledInk}% text and icon opacity</small>
+      <small>White · Disabled {interactions.disabled}%</small>
     </div>
     {weakSelection && <small role="status">Selection is no stronger than hover. Compare the two rows above.</small>}
     {warnings.length > 0 && <details className={x.issues}>
@@ -94,12 +91,8 @@ export function InteractionControls({ settings, change }: {
     {field("Hover %", "hover")}
     {field("Selected %", "selected")}
     <hr />
-    <h2>White on inverted fills</h2>
-    {field("Inv. hover %", "invertedHover")}
-    {field("Inv. selected %", "invertedSelected")}
-    <hr />
-    <h2>Text and icon opacity</h2>
-    {field("Disabled %", "disabledInk")}
+    <h2>White overlay</h2>
+    {field("Disabled %", "disabled")}
     <small>These settings follow the light draft into previews and exports.</small>
   </>;
 }

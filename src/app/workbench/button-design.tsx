@@ -172,16 +172,16 @@ export function ButtonEditor({ theme }: { theme: Theme }) {
                   component="Button"
                   label="Solid fill"
                   pair={pair}
-                  current="bg-inverted"
-                  options={["bg-inverted"]}
+                  current="bg-inverted-strong"
+                  options={["bg-inverted-strong"]}
                   edit={() => {}}
                 />
                 <ColorChoice
                   component="Button"
                   label="Solid label"
                   pair={pair}
-                  current="text-inverted"
-                  options={["text-inverted"]}
+                  current="text-inverted-strong"
+                  options={["text-inverted-strong"]}
                   edit={() => {}}
                 />
                 {buttonPartIds.map((part) => (

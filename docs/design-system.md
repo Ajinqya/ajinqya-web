@@ -51,8 +51,8 @@ Package names, release automation and hosting remain open until the second-app p
 [Graphite light](../src/lib/design-studio.ts) is the single active direction for Workbench on the web, including sign-in and the demo. The workspace and Design System start from the same [colour decisions](../src/lib/studio-colors.ts), [type scale and component recipes](../src/lib/workbench-foundations.ts). Editing a study does not silently change the workspace. Voice and public pages are separate consumers.
 
 - Keep one control for each decision. Foundations and Components share a square-cornered sidebar. Each group expands independently. On narrow screens, open the same navigation above the editor. Changing editors preserves the draft.
-- Workspace, entry preview and composer use grey-0, the sidebar uses grey-10 and the segmented track uses grey-20. The [colour vocabulary](color-nomenclature.md) distinguishes shared semantic roles from consumer assignments. Focus follows accent text. The main action stays neutral and inverted.
-- Hover composites over the current fill. Selected tabs and sidebar destinations keep their resting appearance on hover. Press reuses the hover colour. Disabled controls ignore hover and soften ink. Keyboard focus remains independent. See [interaction rules](color-nomenclature.md#interaction-study).
+- Workspace, entry preview and composer use grey-0, the sidebar uses grey-10 and the segmented track uses grey-20. The [colour vocabulary](color-nomenclature.md) distinguishes shared semantic roles from consumer assignments. Focus uses accent step 60 independently of text. The main action stays neutral and inverted.
+- Hover composites over the current fill. Selected tabs and sidebar destinations keep their resting appearance on hover. Press reuses the hover colour. Disabled controls ignore hover and use a shared overlay. Keyboard focus remains independent. See [interaction rules](color-nomenclature.md#interaction-study).
 - Contrast warnings are advisory during visual review. Check text at 4.5:1 and focus and active icons at 3:1. A 1.01:1 check catches disappearing lines and fills. These checks do not certify accessibility. Never adjust reviewed colours automatically.
 - There is no active theme library, Appearance picker or development inspector. Old theme and foundation keys are neither applied nor erased. Dark specimens are isolated checks, not a second product theme.
 
@@ -84,35 +84,30 @@ Design System opens in Typography. Move through Colors, Space, Corners, Icons an
 2. Edit a text style against short, long or mixed-script copy. Family, weight, leading and slant feed the step font. Other properties, including case, alignment, colour, tracking and wrapping, export as additional variables. Use them where the text style applies. Component labels retain their explicit typography, state colours and alignment. Never apply heading case to an editable field. An installed family falls back to the chosen bundled or system face. Exports contain names, not font files.
 3. Colors starts with one light mapping. Add hue takes one solid base colour, for example `#008b82` or `oklch(0.6 0.1 180)`. The name is assigned once and stays stable through edits. Choose a row to edit its OKLCH base or remove it. Replace a ramp in use before removing it. Keep at least one. The ten steps run from 10 to 100, with five tints, the base at 60 and four shades. Only `grey-0` is a fixed white reference, independent of the removable ramps. Earlier saved steps 1 through 10 migrate to 10 through 100.
    The generator keeps hue, reduces chroma towards the extremes and fits the result to sRGB. In Ramps > Global, adjust tints and shades independently. Exponents start at 1. Higher values approach white or black faster. Values near zero bunch the steps near the base. Zero would collapse them. In Per hue, change either curve independently or choose Use global to resume inheritance. There are no manual stops.
-4. Assign a ramp to each sentiment. Neutral starts with grey, positive with green, negative with red, accent with blue, warning with yellow and brand with purple. Select a sentiment to map its background, text, border and icon to subtle, normal and strong steps. For example, change Positive to Blue and `text-positive-normal` keeps its step but follows Blue. Several sentiments can use one ramp. The name stays stable when the hue changes.
+4. Assign a ramp to each sentiment. Neutral starts with grey, positive with green, negative with red, accent with blue, brand with purple and inverted with grey. Select a sentiment to map its background, text, border and icon to subtle, normal and strong steps. For example, change Positive to Blue and `text-positive-normal` keeps its step but follows Blue. Several sentiments can use one ramp. The name stays stable when the hue changes.
 5. Space starts with a Home sample without borders or fills. Toggle Spacing only to check the same layout with its surfaces restored. Hover or focus a spacing control in Properties to highlight its distance. See [Spacing relationships](#spacing-relationships) before changing the values. Older versions retain their original unit, phone percentage and nested corners until you explicitly switch the draft to Workbench spacing.
 6. Corners shows [three nested surfaces](#corner-relationships). Compare the draft with 0px, 4px and 8px on medium controls. Select Outline or Solid to change the button in each example.
 7. Icons uses the draft palette. Drawing feedback stays in the icon review tool. Components edits one recipe at a time. Start with Button: compare short, long, Marathi and icon-only labels, replay a size change and check the motion settings. Live composer samples never send or record. Empty disables Send. Press and hover use the same colour. Focus is independent. Disabled prevents editing.
 
 Open an editable component colour field or Typography’s Text colour field to search all semantic colours. The recommended family comes first, even if the current value belongs to another family. Search by name or combine words such as `icon positive`. Arrow keys move through matches, Enter applies a choice and Escape closes the picker. Inverted ink swatches use a dark backing so you can compare their opacity. A choice follows the token when its ramp changes. In Colors, the same picker searches the valid options for each field. Search by hue name, ramp step such as `grey-60`, or emphasis. Each step stays linked to the assigned ramp.
 
-Solid primary actions still use the neutral inverted fill. The selected option, current navigation item and selected composer tool use `overlay-selected` by default. Choosing a fill replaces that layer. Graphite light uses a solid fill for [segmented tabs](#workbench-tabs). The overlay remains available. A token without a dark mapping uses its light value in the second specimen until that mapping exists.
+Solid primary actions use `bg-inverted-strong`. The selected option, current navigation item and selected composer tool use `overlay-selected` by default. Choosing a fill replaces that layer. Graphite light uses a solid fill for [segmented tabs](#workbench-tabs). The overlay remains available. A token without a dark mapping uses its light value in the second specimen until that mapping exists.
 
-Colors starts with Graphite light. Grey starts at OKLCH 0.6, 0, 360. Zero chroma keeps it untinted. The two standard mappings below read as subtle, normal, strong. The five coloured sentiments start from Positive’s steps, each on its own ramp. Editing one later leaves the others alone. Earlier versions keep their saved choices and the original defaults for any missing steps.
+Colors starts with Graphite light. Grey starts at OKLCH 0.6, 0, 360. Zero chroma keeps it untinted. The mappings below read as subtle, normal, strong. The four coloured sentiments start from Positive’s steps, each on its own ramp. Editing one later leaves the others alone. Earlier versions keep their saved choices and the original defaults for any missing steps.
 
 | Sentiment | Background | Text | Border | Icon |
 | --- | --- | --- | --- | --- |
-| Neutral | 10, 20, 30 | 60, 80, 100 | 20, 30, 40 | 70, 80, 90 |
-| Positive, Negative, Warning, Accent, Brand | 10, 20, 60 | 60, 70, 90 | 30, 40, 50 | 60, 70, 90 |
+| Neutral | 10, 20, 30 | 60, 80, 100 | 20, 30, 90 | 70, 80, 90 |
+| Positive, Negative, Accent, Brand | 10, 20, 60 | 60, 70, 90 | 30, 40, 50 | 60, 70, 90 |
+| Inverted | 80, 90, 100 | 50%, 81%, 96% | 15%, 25%, 40% | 50%, 81%, 96% |
 
 Grey-60 text falls below the text contrast check on white. The subtle border and normal surface both use grey-20, so an outline can disappear on the normal surface. Graphite's composer uses a neutral surface to separate it from the outlined tools. Keep these findings visible without changing the chosen values.
 
 Tint greys edits the grey base chroma. Custom uses its own hue. Brand follows the hue of the assigned brand ramp without overwriting the custom angle. Zero strength removes the cast. The two fixed swatches under the wall stay white and black, even if Grey is tinted or removed.
 
-Interactions shows the [six state combinations](color-nomenclature.md#interaction-study) on white, the chosen sentiment’s normal fill and its inverted fill. Graphite light uses 4% hover and 6% selected in black, 6% and 10% in white on inverted fills. Disabled ink uses 50% opacity. The visual review keeps the chosen values even when a pairing triggers a warning. Contrast checks in the comparison use the composited fill for enabled samples.
+Interactions shows [six state combinations](color-nomenclature.md#interaction-study) on the page base, the selected sentiment’s normal fill and the strong inverted fill. Hover and press use 4% black. Selection uses 6% black. Disabled uses 50% white over the control. The dark preview reverses the overlay colours.
 
-Colors exports the light palette and the static pair. Copy decisions includes all current bases, the optional Brand tint link, assignments, 72 standard bindings, inverted fills, opacity settings, interaction values and overrides. CSS places fixed colours at the root and light bindings under the light theme. Versions still save the complete direction.
-
-Standard and Inverted follow the [polarity decision](color-nomenclature.md#inversion-in-colors). Choose Inverted for a dark surface in the light theme. Select a solid background step and choose a percentage to tune white opacity. The panel identifies whether the edit is shared. Choose Override for the current sentiment before editing a local exception. Use shared restores inheritance.
-
-Graphite light uses neutral 100 and step 80 for the other five inverted fills. White text and icons start at 50%, 81% and 96%. Borders stay at 15%, 25% and 40%. At 50%, subtle text falls below 4.5:1 on positive (4.00:1), negative (3.81:1), accent (4.28:1) and warning (3.36:1).
-
-Read across each background to compare subtle, normal and strong text, icons and borders together. On narrow screens the three examples stack. Standard shows `bg-neutral` (`grey-0`) and the sentiment’s three mapped fills. Inverted compares the neutral command fill with the sentiment fill. The note below shows all three text levels in one example. Expand Mix text, icon and border levels for independent choices without replacing the comparison.
+Colors exports the [79 semantic colours](color-nomenclature.md#semantic-inventory) and their source values. Choose Inverted in Sentiments to tune the three backgrounds and nine white opacity levels. Compare the results on all three surfaces. Expand Mix text, icon and border levels to choose emphasis independently.
 
 Solid uses the mapped border. Alpha uses the most transparent sRGB colour that still matches it on white. A zero channel can force full opacity. Contrast ratios use the composited result. A strong background may need different ink, even when both roles work on white. Low contrast flags use the existing text, icon and disappearing-line checks. A visible separator is not necessarily a sufficient interactive boundary. Preview controls do not change mappings or exports.
 
@@ -136,7 +131,7 @@ Use the [icon drawing guidelines](iconography.md) and editable examples when exp
 
 Choose wrapping independently of size. Use `text-balance` for short, multiline headings and `text-pretty` for explanatory copy. Keep the editor, user line breaks, single-line labels and truncated rows unchanged. Open Compare line breaks in [Writing](product-copy.md). The width button sets a maximum in `ch` for the preview only. The browser chooses the breaks. Normal wrapping is the fallback.
 
-Choose HTML for meaning and text size for visual hierarchy. Start with `text-md` (14px). Step down for density or up for prominence. Shared sizes from `text-xs` through `text-4xl` are 10, 12, 14, 16, 20, 24, 32 and 40px. The workspace page uses 4xl on desktop and 3xl on phones. The 4xl style uses text-normal, upright letters, original case and no decoration.
+Choose HTML for meaning and text size for visual hierarchy. Start with `text-md` (14px). Step down for density or up for prominence. Shared sizes from `text-xs` through `text-4xl` are 10, 12, 14, 16, 20, 24, 32 and 40px. The workspace page uses 4xl on desktop and 3xl on phones. The 4xl style uses text-neutral-normal, upright letters, original case and no decoration.
 
 The Graphite study supplied the shared typography across themes. Only xl follows the generator at base 15 and ratio 1.25. The other seven sizes stay fixed so changing the ratio preserves the chosen hierarchy. The base is a generator input, separate from the 14px body size. Link all sizes explicitly opts into the generated scale. Existing overrides still win. If a previous size or leading override would cross a new neighbour, keep the earlier values for that scale to avoid losing a valid saved direction.
 
@@ -182,7 +177,7 @@ Controls inside a composer do not follow its perimeter. Graphite light uses squa
 
 ### Shared control heights
 
-Use the same size for buttons and segmented tabs that share a row. Shared height in either editor changes the same outer dimension: sm 24px, md 28px, lg 32px by default. Heights must increase in order. Padding, icons and label styles remain local to each component. Previous per-component heights no longer apply.
+Use the same size for buttons and segmented tabs that share a row. Tabs share the small (24px) and medium (28px) heights. Other controls also support large (32px). Heights must increase in order. Padding, icons and label styles remain local to each component. Previous per-component heights no longer apply.
 
 Icon-only controls are square. A button uses the full control height for both dimensions. A tab and its selection highlight use the inner height after subtracting both track insets. Center the icon and ignore label padding. If both button icons are configured, the leading icon takes precedence while the label is empty.
 
@@ -198,11 +193,11 @@ Size describes the whole control. Choose the label independently for legibility 
 | md | 28 | 8 | 6 | 16 | text-sm |
 | lg | 32 | 12 | 8 | 20 | text-md |
 
-Labels use medium weight and tight leading. Buttons follow the [control corners](#corner-relationships), with a 150ms transition and a 99% pressed scale. Outline uses `border-subtle`. Use sm for compact toolbar commands, md for standard actions and lg for prominent standalone actions such as sign-in.
+Labels use medium weight and tight leading. Buttons follow the [control corners](#corner-relationships), with a 150ms transition and a 99% pressed scale. Outline uses `border-neutral-subtle`. Use sm for compact toolbar commands, md for standard actions and lg for prominent standalone actions such as sign-in.
 
 The prototype responds to repeated presses without triggering loading. Toggle Loading to hold both previews in the busy state. Turning it off restores the prior state; choosing another state exits loading. Pick leading and trailing icons independently, or choose None. With an icon selected, clearing the sample label previews an icon-only button. These choices do not change icons on real actions.
 
-Size, spacing, icons and labels transition together using the button duration. Changes start from the current width without stretching glyphs. Press scales the content and control together without changing layout. Disabled actions use subtle text. Loading is opt-in for real actions and preserves the accessible name and dimensions. Reduced motion turns off transitions, scaling and spinner rotation. A keyboard focus ring stays independent of press and hover.
+Size, spacing, icons and labels transition together using the button duration. Changes start from the current width without stretching glyphs. Press scales the content and control together without changing layout. Disabled actions use `overlay-disabled`. Loading is opt-in for real actions and preserves the accessible name and dimensions. Reduced motion turns off transitions, scaling and spinner rotation. A keyboard focus ring stays independent of press and hover.
 
 ### Workbench tabs
 
@@ -210,11 +205,11 @@ Components / Tabs has two styles. Use Segmented for a compact choice such as a w
 
 [Line tabs](http://127.0.0.1:3000/workbench/demo?section=components&component=tabs&tabStyle=line#design-system) use the canvas and a sliding underline. They share control heights and keyboard behavior with segmented tabs. Size, padding, gaps, type, label colors, indicator color, thickness and motion are independent. Reset affects the style being edited. The line starts at 1px and must contrast at least 3:1 against the surface at rest and during press.
 
-Line tabs default to small, label only, with text-xs medium, 6px horizontal padding and a 12px tab gap. The Icons panel edits the icons in the line tabs specimen. Both styles offer label, leading, trailing and square icon-only layouts. With no icon, the label remains visible. Each size has its own icon size and icon gap. Extra line gap lifts the whole row of labels and icons without changing the target or underline position. It starts at 2px for each size.
+Both tab styles offer small and medium and default to medium. Saved large tabs open at medium using the medium geometry. Line tabs start with labels only, 8px horizontal padding and a 12px tab gap. Medium uses text-sm medium with normal leading. Graphite uses `border-brand-strong` for the indicator. Its light contrast is below the 3:1 target at rest and during press. The Icons panel edits the icons in the line tabs specimen. Both styles offer label, leading, trailing and square icon-only layouts. With no icon, the label remains visible. Each size has its own icon size and icon gap. Extra line gap lifts the whole row of labels and icons without changing the target or underline position. It starts at 2px for small and 4px for medium. Hover highlights only the label and icon. The space above the line stays clear and clickable.
 
-The workspace filter starts small with leading icons. Graphite uses zero radius for the track and selection at every size, including the medium switch beside Dictate. This replaces the earlier 1px selection and 4px track. Changing a button radius alone must not round the switch. Explicit corner studies can still link and round controls together.
+The workspace filter starts at medium with all three icons cleared. Graphite uses zero radius for the track and selection at every size, including the medium switch beside Dictate. This replaces the earlier 1px selection and 4px track. Changing a button radius alone must not round the switch. Explicit corner studies can still link and round controls together.
 
-Corner radius sets the inner tab and selection. At zero, the track stays square. Otherwise, add the actual inset to the inner radius so the curves share a centre. The track has no border. A 4px inner radius gives 6px, 7px and 8px outer radii at the default small, medium and large insets. Only the inner radius and inset are saved.
+Corner radius sets the inner tab and selection. At zero, the track stays square. Otherwise, add the actual inset to the inner radius so the curves share a centre. The track has no border. A 4px inner radius gives 6px and 7px outer radii at the default small and medium insets. Only the inner radius and inset are saved.
 
 | Size | Tab height | Inset | Track height | Icon | Label |
 | --- | ---: | ---: | ---: | ---: | --- |
@@ -242,7 +237,7 @@ Use Select to choose one value from a list, not to run a command. It controls De
 
 The default is a large outline trigger with a subtle border and square menu. Trigger icon gap controls spacing before the chevron, independently of leading icons and menu items. Older saved sizes inherit their existing gap until edited.
 
-Components / Select previews both modes on the composer surface. Rest is interactive. Open keeps both menus visible for tuning. The example value and simulated states are temporary. Save version records the size, trigger variant, optional workspace icons, menu geometry, motion and semantic assignments. Reset size affects local geometry and type only. Shared heights (24, 28 and 32px) also affect buttons and tabs.
+Components / Select previews both modes on the composer surface. Rest is interactive. Open keeps both menus visible for tuning. The example value and simulated states are temporary. Save version records the size, trigger variant, optional workspace icons, menu geometry, motion and semantic assignments. Reset size affects local geometry and type only. All three shared heights affect buttons. Small and medium also affect tabs.
 
 Ghost and outline inherit the composer background. Soft has its own fill. Options use the menu fill or a selection overlay with hover on top. A checkmark identifies the current option independently of color. Validate label contrast after blending and respect reduced motion.
 
@@ -282,7 +277,7 @@ Workbench uses medium text-xs, 4px vertical and trailing padding, square corners
 
 In Components > KBD, Fill color, Border color and Text color each search the full semantic palette. Choose Transparent to clear a fill or Auto to restore contextual border and text colours.
 
-Components > KBD controls the type, minimum height, padding, border width and radius of the shortcut in Search, tooltips and menu actions. Workbench uses square corners, bg-neutral-subtle fill and a border-subtle outline. Text color defaults to text-subtle. Auto chooses the higher contrast of normal and inverted text on filled keys and inherits the local text color on transparent keys. A selected text role applies everywhere. Border color set to Auto uses the sidebar border in Search, a tint of the tooltip label in tooltips and the subtle border elsewhere. The tooltip inherits its label colour. A shortcut label describes an existing binding. It does not register a key handler.
+Components > KBD controls the type, minimum height, padding, border width and radius of the shortcut in Search, tooltips and menu actions. Workbench uses square corners, bg-neutral-subtle fill and a border-neutral-subtle outline. Text color defaults to text-neutral-subtle. Auto chooses the higher contrast of normal and inverted text on filled keys and inherits the local text color on transparent keys. A selected text role applies everywhere. Border color set to Auto uses the sidebar border in Search, the normal border in tooltips and the subtle border elsewhere. The tooltip inherits its label colour. A shortcut label describes an existing binding. It does not register a key handler.
 
 ### Workbench sliders
 
@@ -290,15 +285,15 @@ Use a native range input for numeric adjustments. Keep a 32px interaction area i
 
 Save version records track height, thumb size, radius, semantic colors, hover growth and transition. Standard fill and thumb must each contrast at least 3:1 against the track and canvas. Preview state, values and the choice between Standard and Hue stay local to the playground.
 
-Graphite light uses a 2px `border-subtle` track. The fill and 12px square thumb use `bg-brand-strong`. The thumb stays the same size on hover. The transition is 150ms. Keep a number input beside each slider for precise edits.
+Graphite light uses a 2px `border-neutral-subtle` track. The fill and 12px square thumb use `bg-brand-strong`. The thumb stays the same size on hover. The transition is 150ms. Keep a number input beside each slider for precise edits.
 
 ### Workbench menus
 
 Use Menu for commands and Select for choosing a value. Use it for entry actions in Workbench. Radix handles arrow keys, typeahead, dismissal and focus return.
 
-Menu inherits Select's popup settings until overridden. Graphite light uses square corners, a 3px inset, `bg-neutral` for the fill and `icon-neutral-normal` for icons. The inset is a local exception to the [4px minimum](#spacing-relationships) between the menu edge and its rows. The rows keep their own content padding. Select retains its 4px inset. The 4px trigger offset, 150ms transition, `border-subtle` borders and dividers and `text-normal` labels still follow Select.
+Menu inherits Select's popup settings until overridden. Graphite light uses square corners, a 3px inset, `bg-neutral` for the fill and `icon-neutral-normal` for icons. The inset is a local exception to the [4px minimum](#spacing-relationships) between the menu edge and its rows. The rows keep their own content padding. Select retains its 4px inset. The 4px trigger offset, 150ms transition, `border-neutral-subtle` borders and dividers and `text-neutral-normal` labels still follow Select.
 
-The dark preview currently falls back to the light icon value. It measures 1.57:1 at rest, 1.42:1 on hover and 1.28:1 on press. Review the dark binding when defining that mode.
+The dark preview uses the paired neutral icon values. The light icon ramp stays independently editable.
 
 Rows start at medium with icons visible. All sizes use regular weight, tight line height and square corners.
 
@@ -314,11 +309,11 @@ Open keeps both examples visible. Hover, Pressed, Focus and Disabled target the 
 
 ### Workbench composer
 
-Use the composer to capture a thought, attach files or dictate text. Its border, fill and text colors stay constant on focus. Individual controls keep their keyboard focus indicators. Graphite light uses `bg-neutral`, `border-subtle` and regular `text-sm` with automatic leading. Attach comes first with a plus. Personal and Work are a labelled icon-only segmented group with tooltips. Replies lock the destination. Attach and Dictate use the medium outlined Button recipe.
+Use the composer to capture a thought, attach files or dictate text. Its border, fill and text colors stay constant on focus. Individual controls keep their keyboard focus indicators. Graphite light uses `bg-neutral`, `border-neutral-subtle` and regular `text-sm` with automatic leading. Attach comes first with a plus. Personal and Work are a labelled icon-only segmented group with tooltips. Replies lock the destination. Attach and Dictate use the medium outlined Button recipe.
 
-Send uses the solid inverted button. While unavailable, mix 40% inverted ink into the entire fill, including the transparent border area. This lightens a dark button and darkens a light one without muting the arrow. Text or an attachment enables Send unless the composer is busy or recording. Keep native disabled behaviour. This is a Composer trial, not a change to every disabled button.
+Send uses the solid inverted button. While unavailable, apply the same disabled overlay as other buttons. Text or an attachment enables Send unless the composer is busy or recording. Keep native disabled behaviour.
 
-Rich text is always available. Selecting text reveals formatting actions near the selection. The toolbar inherits ghost button ink unless explicitly overridden. Type `/` at the start of a block or after whitespace to choose a block format. Filter by typing, use arrow keys and Enter, or dismiss with Escape. Do not interpret URL slashes as commands.
+Rich text is always available. Selecting text reveals formatting actions near the selection. Toolbar icons use `icon-neutral-normal` at rest and `icon-neutral-strong` when active. Send uses `icon-inverted-strong`. Type `/` at the start of a block or after whitespace to choose a block format. Filter by typing, use arrow keys and Enter, or dismiss with Escape. Do not interpret URL slashes as commands.
 
 In [Components / Composer](http://127.0.0.1:3000/workbench/demo?section=components&component=composer#design-system), Properties edits the same wide and narrow padding as Space (8px for both), and the same 0px outer radius as Corners. Earlier versions keep their own values. Editing either padding shows its matching preview. Reset composer leaves other layout and corner decisions alone.
 
@@ -379,7 +374,7 @@ Properties starts with the reviewed Graphite light values. Reset sidebar restore
 | Toggle icon size | 14px | Choose Collapse and Expand separately. Check both with the labels hidden. |
 | Avatar size and radius | 28px and 0px | Match the row height. Check that the tile stays the same size during collapse and expansion. |
 
-**Search.** Search is a button that opens the command menu and focuses the real field. Graphite uses the Input treatment with a `bg-neutral` fill and the input recipe’s border and radius. Soft inputs keep their chosen fill. Keep the same surface around the magnifier on the compact rail and phone strip. Hide the label and shortcut there. Row remains a plain alternative. The shared `Kbd` uses `text-subtle` and `border-subtle`. The text binding keeps the saved key `count` so earlier choices still work.
+**Search.** Search is a button that opens the command menu and focuses the real field. Graphite uses the Input treatment with a `bg-neutral` fill and the input recipe’s border and radius. Soft inputs keep their chosen fill. Keep the same surface around the magnifier on the compact rail and phone strip. Hide the label and shortcut there. Row remains a plain alternative. The shared `Kbd` uses `text-neutral-subtle` and `border-neutral-subtle`. The text binding keeps the saved key `count` so earlier choices still work.
 
 **Actions and destinations.** Use [Button](#workbench-buttons) for the medium toggle and small New collection action. Both stay Ghost. Collapsing changes which action is available, so the toggle has no persistent pressed fill. The default `split-panel` and `open-panel` drawings share one closed frame. Removing a status dot must not leave a gap in the outline. Custom icons remain selectable. Destinations keep their navigation semantics and selection overlay. The 28px square targets share a centre line in the compact rail.
 

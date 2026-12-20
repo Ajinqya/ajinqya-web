@@ -63,7 +63,7 @@
   margin-bottom: 12px;
 }
 .notice [role="alert"] {
-  color: var(--text-negative);
+  color: var(--text-negative-strong, var(--text-neutral-strong));
 }
 .footer, .tools {
   display: flex;

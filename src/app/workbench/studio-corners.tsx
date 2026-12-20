@@ -38,7 +38,7 @@ export function CornerSpecimen({ draft, vars }: { draft: Direction; vars: Record
   const c = cornerValues(draft.corners);
   const rule = (key: "panel" | "surface", parent: number, inset: number) =>
     draft.corners?.[key] !== undefined ? "Manual" : `${parent} − ${inset} − ${c.border}${parent < inset + c.border ? " (min 0)" : ""}`;
-  const edge = { border: c.border + "px solid var(--border-normal)" };
+  const edge = { border: c.border + "px solid var(--border-neutral-normal)" };
   return <div className={x.corners} style={vars as CSSProperties}>
     <section className={x.cornerStudy}>
       <div className={x.cornerFrame} style={{ ...edge, borderRadius: c.frame, padding: c.frameInset }}>

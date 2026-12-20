@@ -18,65 +18,61 @@ For example, Workbench tabs use:
 | Idle tab | transparent |
 | Hover / press | overlay-hover over the current fill |
 | Selected segment in Graphite light | bg-neutral on the bg-neutral-normal track |
-| Idle label | text-subtle |
-| Selected label | text-normal |
+| Idle label | text-neutral-subtle |
+| Selected label | text-neutral-normal |
 | Keyboard focus | ring-focus |
 
 Selection uses a shared overlay rather than a new fill for each component. Grey-0 is white. The generated grey ramp runs from 10 to 100. Earlier definitions remain available to saved directions.
 
 ## Grammar
 
-Use `application-sentiment-emphasis` for mapped roles such as `text-accent-normal`. Applications are bg, text, icon and border. Emphasis is subtle, normal or strong. Neutral shorthand such as `text-normal` remains a component reference. Keep ring and interaction overlays separate.
+Use `application-sentiment-emphasis` for mapped roles such as `text-accent-normal`. Applications are bg, text, icon and border. Emphasis is subtle, normal or strong. Use the full neutral name in recipes. Saved shorthand such as `text-normal` becomes `text-neutral-normal` when restored. Keep ring and interaction overlays separate.
 
 ## Surfaces
 
 | Neutral fill | Light | Example |
 | --- | --- | --- |
-| bg-neutral | grey-0 | Workspace, entry preview |
+| bg-neutral | grey-0 | Workspace, entry preview, Graphite composer |
 | bg-neutral-subtle | grey-10 | Sidebar |
-| bg-neutral-normal | grey-20 | Composer, tab track |
+| bg-neutral-normal | grey-20 | Tab track |
 | bg-neutral-strong | grey-30 | Higher separation when needed |
 
 The unsuffixed fill is the base, not another emphasis level. Use it anywhere
 the surface should sit at the same level as the workspace. The other three
-steps increase contrast against that base. Use text-normal unless the content
+steps increase contrast against that base. Use text-neutral-normal unless the content
 itself needs more or less emphasis.
-
-Use `bg-inverted` (grey-100) with `text-inverted` (static white) for the highest-emphasis command. Keep this pair independent of accent and sentiment remapping. If the grey ramp is removed from a study, the command falls back to static black.
 
 ### Inversion in Colors
 
-Decision, 19 December 2026: keep polarity separate from emphasis for all four applications. A dark fill inside the light theme is an inverted surface. It does not switch the theme or add a fourth emphasis level.
+Inverted is one of six sentiments. Its backgrounds start at grey 80, 90 and 100. Its text, icons and borders use white at independently adjustable opacities. Solid commands pair `bg-inverted-strong` with `text-inverted-strong` and `icon-inverted-strong`.
 
-- Background: `bg-{sentiment}-inverted` selects one opaque step in the assigned ramp. The existing `bg-inverted` and `text-inverted` command pair stays independent, even when Neutral is reassigned.
-- Foreground: use `text-inverted-subtle`, `text-inverted-normal` and `text-inverted-strong` for a hierarchy on the same dark surface. Icon and border follow the same pattern, with independent strengths. White at partial opacity blends with the actual fill. Never dim the whole container.
-- Inheritance: `text-positive-inverted-normal` follows `text-inverted-normal` until a measured pairing needs an exception. Returning to the shared value removes the exception. An explicit override of the same percentage stays independent.
+## Semantic inventory
 
-Use the [reviewed percentages](design-system.md#studio). Check each foreground after compositing, especially when the background changes. Strong does not guarantee enough contrast for white ink.
+Workbench has 79 colour tokens. The 72 regular names combine four applications (text, icon, bg and border), six sentiments (neutral, brand, accent, positive, negative and inverted) and three emphasis levels (subtle, normal and strong). A shared ramp step can serve multiple roles.
 
-## Sentiment Examples
+The seven exceptions are `static-white`, `static-black`, `bg-neutral`, `overlay-hover`, `overlay-selected`, `overlay-disabled` and `ring-focus`. The ring follows step 60 on the assigned accent ramp in both previews.
 
-Neutral, positive, negative, accent, warning and brand each have a ramp. For example, pair `bg-positive-subtle` with `text-positive-normal` and `icon-positive-normal`. Choose the background independently of the foreground. Compare all three emphasis levels on the actual surface.
+On restore, old Warning references use Neutral at the same emphasis. Old inverted references use the corresponding Inverted role. Only neutral opacity overrides carry forward. Saved originals remain untouched. Yellow remains available as a raw ramp.
 
 ## Text, Icons And Borders
 
 | Token | Use |
 | --- | --- |
-| text-subtle | Supporting descriptions, metadata and placeholders |
-| text-normal | Titles, body copy, entered field values |
-| text-strong | Highest-emphasis neutral text, grey-100 |
+| text-neutral-subtle | Supporting descriptions, metadata and placeholders |
+| text-neutral-normal | Titles, body copy, entered field values |
+| text-neutral-strong | Highest-emphasis neutral text, grey-100 |
 | text-{sentiment}-{emphasis} | Sentiment content on a tested surface |
-| icon-neutral-normal | Standalone neutral icons |
+| icon-neutral-normal | Neutral icons, including those beside labels |
+| icon-inverted-strong | Icons on solid inverted commands |
 | icon-{sentiment}-{emphasis} | Standalone sentiment icons |
-| border-normal | Component boundaries |
-| border-subtle | Quiet structural dividers |
-| border-neutral-strong | Higher separation where needed |
+| border-neutral-normal | Component boundaries |
+| border-neutral-subtle | Quiet structural dividers |
+| border-neutral-strong | Active lines and boundaries |
 | border-{sentiment}-subtle | Sentiment container boundaries |
 | ring-focus | Visible keyboard focus |
 
-Icons beside text inherit its color unless a separate meaning requires a token.
-Muted text still needs readable contrast; disabled controls currently use the
-component's disabled opacity and disabled behavior rather than another ramp.
+Workbench icons use icon tokens even beside a label. SVG strokes can use `currentColor` once the icon has its own colour. Explicit Studio experiments can still choose another family.
+Muted text still needs readable contrast. Disabled controls use a shared overlay.
 
 ## States And Modes
 
@@ -86,7 +82,7 @@ Decision, 19 December 2026: Workbench uses hover, selected and disabled. Keep pr
 
 - Hover is temporary. Press reuses the hover colour and can use the component's existing physical feedback.
 - Selected persists after the pointer leaves. Use the shared overlay on the resting fill unless the component chooses an explicit fill in its place.
-- Disabled suppresses hover and press. Soften the foreground without hiding an existing selection. The component must also prevent activation.
+- Disabled suppresses hover and press. Cover the control with the disabled overlay without hiding an existing selection. The component must also prevent activation.
 
 Provisional decision: keep the selected colour unchanged on hover for [tabs](design-system.md#workbench-tabs) and [sidebar destinations](design-system.md#workbench-sidebar). Hover helps identify other destinations. The current one is already marked. Test other components before generalising this rule. Do not add a separate selected-hover token.
 
@@ -100,7 +96,7 @@ The study exports `static-white` (the same white as `grey-0`) and `static-black`
 
 ### Current component behaviour
 
-On light surfaces, hover uses 4% black and selection uses 6% black. On inverted fills they use 6% and 10% white. Disabled ink uses 50% opacity. Hover and press never stack. Legacy pressed references resolve to the same colour as hover. Keyboard focus adds ring-focus independently. The earlier mode bindings remain only for compatibility and isolated checks.
+In Graphite light, hover uses 4% black, selection uses 6% black and disabled uses 50% white. Dark previews swap black and white. Press uses hover. The disabled overlay covers the whole control once and preserves an existing selection beneath it. Busy buttons keep the spinner visible.
 
 ## Source And Compatibility
 

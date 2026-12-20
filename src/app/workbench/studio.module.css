@@ -32,7 +32,7 @@
 .canvases[data-single="true"] { grid-template-columns: minmax(0,1fr); }
 .studio .between button[aria-pressed="true"] {
   background: var(--overlay-selected);
-  color: var(--text-strong);
+  color: var(--text-neutral-strong);
 }
 .controls [data-guide] small { display: block; }
 .corners {
@@ -58,7 +58,7 @@
   justify-content: center;
   gap: 8px;
   background: var(--bg-neutral-normal);
-  color: var(--text-normal);
+  color: var(--text-neutral-normal);
   overflow-wrap: anywhere;
 }
 .cornerList { margin-block: 12px; }
@@ -70,7 +70,7 @@
   margin: 0;
 }
 .cornerList > div { padding-block: 4px; }
-.cornerList small, .cornerStudy small, .cornerSample small { color: var(--text-subtle); }
+.cornerList small, .cornerStudy small, .cornerSample small { color: var(--text-neutral-subtle); }
 .cornerControls {
   display: grid;
   grid-template-columns: repeat(4, minmax(0,1fr));
@@ -164,7 +164,6 @@
   overflow-wrap: anywhere;
 }
 .hierarchy > span:last-child { font: var(--font-xs); }
-.inverseFill { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
 .studio .matrix button.inkCell {
   display: inline-flex;
   gap: 6px;
@@ -205,8 +204,8 @@
 }
 .attachment > span:first-child { display: flex; flex: none; }
 .controls summary { cursor: pointer; padding-block: 8px; font-weight: var(--weight-medium); }
-.strip i, .trace i { box-shadow: inset 0 0 0 1px var(--border-subtle); }
-.strip:is(:focus-visible,:hover) i:nth-child(7) { outline: 1px solid var(--foreground); outline-offset: 2px; }
+.strip i, .trace i { box-shadow: inset 0 0 0 1px var(--border-neutral-subtle); }
+.strip:is(:focus-visible,:hover) i:nth-child(7) { outline: 1px solid var(--ring-focus); outline-offset: 2px; }
 .mapping {
   display: grid;
   grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr);
@@ -226,7 +225,7 @@
 .studio .assignment > button[aria-pressed="true"],
 .studio .ladder button[aria-pressed="true"] {
   background: var(--overlay-selected);
-  color: var(--text-strong);
+  color: var(--text-neutral-strong);
 }
 .matrix table { width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: 14px; }
 .matrix th { font: var(--font-xs); color: var(--secondary-ink); font-weight: var(--weight-medium); }
@@ -247,7 +246,7 @@
 }
 .constants { margin-top: 10px; }
 .constants .trace { margin: 0; }
-.constants .trace i { box-shadow: inset 0 0 0 1px var(--border-normal); }
+.constants .trace i { box-shadow: inset 0 0 0 1px var(--border-neutral-normal); }
 .stateRow {
   display: grid;
   grid-template-columns: minmax(136px, .7fr) repeat(3, minmax(0, 1fr));
@@ -261,12 +260,14 @@
   align-items: center;
   gap: 6px;
 }
+.stateSample > i { position: absolute; inset: 0; pointer-events: none; }
 .stateSample {
+  position: relative;
   padding: 8px 12px;
   min-height: 36px;
   flex-wrap: wrap;
   justify-content: space-between;
-  box-shadow: inset 0 0 0 1px var(--border-subtle);
+  box-shadow: inset 0 0 0 1px var(--border-neutral-subtle);
 }
 @container (max-width: 610px) {
   .stateRow { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 4px; align-items: stretch; }
@@ -328,7 +329,7 @@
 .preview { width: 100%; min-width: 0; container-type: inline-size; }
 .preview[data-phone="true"] { max-width: 360px; margin-inline: auto; }
 .studio .ladder button { justify-content: start; }
-.ladder > div[data-active="true"] { color: var(--text-strong); }
+.ladder > div[data-active="true"] { color: var(--text-neutral-strong); }
 .ladder > div > span { min-width: 0; }
 .paint { height: 32px; border: 1px solid var(--line); }
 @container (max-width: 805px) {
@@ -341,4 +342,9 @@
 }
 @container (max-width: 320px) {
   .tune { grid-template-columns: 74px minmax(0,1fr); gap: 4px; }
+}
+
+/* Colour specimens supply their own per-sample icon ink. */
+.studio :is(.attachment, .hierarchy, .inkCell, .stateRow) svg[data-icon] {
+  color: inherit;
 }

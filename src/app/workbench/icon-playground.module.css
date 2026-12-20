@@ -35,6 +35,7 @@
 .meta {
   line-height: 32px;
 }
+.specimen > svg { color: var(--icon-neutral-normal); }
 .grid,
 .specimen {
   background: var(--canvas);

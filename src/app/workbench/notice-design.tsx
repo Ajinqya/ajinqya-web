@@ -45,7 +45,7 @@ export function KbdEditor({ theme }: { theme: Theme }) {
       <div className={s.buttonPreview}>
         <div className={s.buttonModes + " " + s.controlSamples}>
           {modes.map(mode => (
-            <div key={mode} style={{ ...theme.pair[mode], ...sidebarVariables(changes), ...noticeVariables(changes, theme.pair[mode], mode) } as CSSProperties}>
+            <div key={mode} style={{ ...theme.pair[mode], ...sidebarVariables(changes), ...noticeVariables(changes, theme.pair[mode]) } as CSSProperties}>
               <small>{mode}</small>
               <div className={s.kbdSamples}>
                 <div className={s.keyRow}><Kbd>{sample}</Kbd><Kbd>Esc</Kbd><Kbd>↵</Kbd></div>
@@ -125,7 +125,7 @@ function ToastPreview({ theme, notice, samples, pinned, progress, scrub, burst, 
     <div className={s.buttonModes}>
       {modes.map(mode => (
         <div key={mode} className={s.toastStage}
-          style={{ ...theme.pair[mode], ...noticeVariables(theme.changes, theme.pair[mode], mode) } as CSSProperties}>
+          style={{ ...theme.pair[mode], ...noticeVariables(theme.changes, theme.pair[mode]) } as CSSProperties}>
           <small>{mode}</small>
           <div>
             {r.position === "Automatic" && <div className={s.toastComposer}>Write a message…</div>}

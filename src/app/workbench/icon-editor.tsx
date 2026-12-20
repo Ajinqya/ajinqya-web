@@ -295,7 +295,7 @@ export function IconEditor({ name, size, theme, mode, note, close }: Props) {
               </defs>
               {grid && <rect width={size} height={size} fill={`url(#${pattern})`} stroke="none"/>}
               {guides && <path d={`M0 ${size / 2}h${size} M${size / 2} 0v${size}`}
-                stroke="var(--ring)" strokeWidth={0.055} opacity={0.65} strokeDasharray=".2 .15"/>}
+                stroke="var(--border-neutral-strong)" strokeWidth={0.055} opacity={0.65} strokeDasharray=".2 .15"/>}
               {visible.map(i => <path key={i} d={paths[i]} className={s.part}
                 data-active={ids.includes(i)} onPointerDown={e => startDrag(e, i)} />)}
               {ready && <>
@@ -303,7 +303,7 @@ export function IconEditor({ name, size, theme, mode, note, close }: Props) {
                 <path key={"all" + after} ref={check} d={after} opacity={0} pointerEvents="none"/>
               </>}
               {guides && <rect x={bounds.x - 0.5} y={bounds.y - 0.5} width={bounds.width + 1} height={bounds.height + 1}
-                pointerEvents="none" stroke="var(--ring)" strokeWidth={0.045} strokeDasharray=".14 .12"/>}
+                pointerEvents="none" stroke="var(--border-neutral-strong)" strokeWidth={0.045} strokeDasharray=".14 .12"/>}
             </svg>
           </div>
           <Comparison name={name} size={size} path={after} theme={theme} />

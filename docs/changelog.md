@@ -16,7 +16,9 @@ This is the Workbench-wide log. Use the project histories for changes someone wo
 - Set Workbench text-xs, sm, md and lg to 10, 12, 14 and 16px. Made the sidebar reveal, including the blur, the default reference for layout motion. Preserved older compact scales and migrated saved midpoint choices to the shared token. See the [Design System log](changes/design-system.md).
 - Added checks for Studio navigation and shortcut reuse.
 
+- Consolidated the [79 colour tokens and interaction states](changes/design-system.md#2026-12-20) in Workbench and Studio.
 - Extended the [shared colour picker](design-system.md#studio) to KBD, Typography and the Colors editor.
+- Corrected [colour bindings](changes/design-system.md#2026-12-20) across Workbench and Studio and added checks for component defaults.
 
 - [Toast](design-system.md#workbench-toasts) left padding follows the presence of a leading icon in Workbench and Studio.
 - Added searchable component colours with recommendations for each field and a pinned progress slider in [Toast](design-system.md#workbench-toasts).

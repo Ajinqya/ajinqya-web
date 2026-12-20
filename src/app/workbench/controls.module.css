@@ -5,9 +5,9 @@
   min-height: var(--kbd-height);
   padding-inline: var(--kbd-padding);
   background-color: var(--kbd-fill, transparent);
-  border: var(--kbd-border) solid var(--kbd-border-color, var(--kbd-stroke, var(--border-subtle)));
+  border: var(--kbd-border) solid var(--kbd-border-color, var(--kbd-stroke, var(--border-neutral-subtle)));
   border-radius: var(--kbd-radius);
-  color: var(--kbd-text-color, var(--kbd-ink, var(--text-subtle)));
+  color: var(--kbd-text-color, var(--kbd-ink, var(--text-neutral-subtle)));
   font: var(--kbd-text);
   white-space: nowrap;
 }
@@ -33,7 +33,7 @@
   height: 1px;
   margin: 0;
   border: 0;
-  background: var(--divider-color, var(--border-subtle));
+  background: var(--divider-color, var(--border-neutral-subtle));
 }
 
 /* Existing settings and type grids reserve their last two tracks for range + value. */
@@ -91,8 +91,15 @@
   outline: none;
 }
 
-.field:has(:disabled) {
-  opacity: var(--disabled-ink-opacity);
+.pair:has(> input:disabled) {
+  position: relative;
+}
+.pair:has(> input:disabled)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--overlay-disabled);
+  pointer-events: none;
 }
 
 @media (pointer: coarse) {

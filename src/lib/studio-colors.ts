@@ -1,7 +1,7 @@
 import Color from "colorjs.io";
 
 export const hues = ["grey", "green", "blue", "yellow", "red", "purple"] as const;
-export const sentiments = ["neutral", "positive", "negative", "accent", "warning", "brand"] as const;
+export const sentiments = ["neutral", "brand", "accent", "positive", "negative", "inverted"] as const;
 export const applications = ["bg", "text", "border", "icon"] as const;
 export const emphases = ["subtle", "normal", "strong"] as const;
 export const tones = ["10","20","30","40","50","60","70","80","90","100"] as const;
@@ -11,51 +11,26 @@ export type Application = typeof applications[number];
 export type Emphasis = typeof emphases[number];
 type Tone = typeof tones[number];
 type Token = `${Application}-${Sentiment}-${Emphasis}`;
-export type SemanticColor = Token | InvertedInk | LocalInk | `bg-${Sentiment}-inverted` | keyof typeof staticColors;
+export type SemanticColor = Token | keyof typeof staticColors;
 
-// Components bind to stable semantic names, never the current hue or ramp stop.
-export function semanticColors(app: Application): SemanticColor[] {
-  const regular = sentiments.flatMap(s => emphases.map(e => tokenName(app, s, e)));
-  const inverted = app === "bg"
-    ? sentiments.map(s => `bg-${s}-inverted` as const)
-    : [
-        ...emphases.map(e => inkKeys(app, "neutral", e).shared),
-        ...sentiments.flatMap(s => emphases.map(e => inkKeys(app, s, e).local)),
-      ];
-  return [...regular, ...inverted, "static-white", "static-black"];
+export function semanticColors(app: Application): Token[] {
+  return sentiments.flatMap(s => emphases.map(e => tokenName(app, s, e)));
 }
 export const inkRoles = ["text", "icon", "border"] as const;
 export type InkRole = typeof inkRoles[number];
 type InvertedInk = `${InkRole}-inverted-${Emphasis}`;
-type LocalInk = `${InkRole}-${Sentiment}-inverted-${Emphasis}`;
-type Inverted = {
-  backgrounds: Record<Sentiment, Tone>;
-  alpha: Record<InvertedInk, number>;
-  overrides: Partial<Record<LocalInk, number>>;
-};
-
-// Provisional light study. Check the composited ink on each fill, especially
-// 50% white text. Explicit overrides remain independent of these values.
+type Inverted = { alpha: Record<InvertedInk, number> };
+const invertedSteps = { subtle: "80", normal: "90", strong: "100" } as const;
 export const defaultInverted: Inverted = {
-  backgrounds: { neutral: "100", positive: "80", negative: "80", warning: "80", accent: "80", brand: "80" },
   alpha: {
     "text-inverted-subtle": 50, "text-inverted-normal": 81, "text-inverted-strong": 96,
     "icon-inverted-subtle": 50, "icon-inverted-normal": 81, "icon-inverted-strong": 96,
     "border-inverted-subtle": 15, "border-inverted-normal": 25, "border-inverted-strong": 40,
   },
-  overrides: {},
 };
 
-export function inkKeys(role: InkRole, sentiment: Sentiment, emphasis: Emphasis) {
-  return {
-    shared: `${role}-inverted-${emphasis}` as const,
-    local: `${role}-${sentiment}-inverted-${emphasis}` as const,
-  };
-}
-
-export function inkAlpha(inverted: Inverted, role: InkRole, sentiment: Sentiment, emphasis: Emphasis) {
-  const { shared, local } = inkKeys(role, sentiment, emphasis);
-  return inverted.overrides[local] ?? inverted.alpha[shared];
+export function invertedInk(role: InkRole, emphasis: Emphasis) {
+  return `${role}-inverted-${emphasis}` as const;
 }
 
 const whiteInk = (percent: number) => `rgb(255 255 255 / ${percent}%)`;
@@ -64,13 +39,7 @@ export const defaultCurves = { tints: 1, shades: 1 };
 type Curves = typeof defaultCurves;
 type Curve = keyof Curves;
 export const curveRange = { min: 0.01, max: 3, step: 0.01 };
-// Revisions saved before the Graphite study may not have explicit overlays.
-const legacyInteractions = {
-  hover: 4, selected: 10, invertedHover: 5, invertedSelected: 14, disabledInk: 50,
-};
-export const defaultInteractions = {
-  hover: 4, selected: 6, invertedHover: 6, invertedSelected: 10, disabledInk: 50,
-};
+export const defaultInteractions = { hover: 4, selected: 6, disabled: 50 };
 export type Interactions = typeof defaultInteractions;
 export type Colors = {
   numbering: "tens";
@@ -90,7 +59,7 @@ function initialShades(): Colors["shades"] {
   const neutral = {
     bg: { subtle: "10", normal: "20", strong: "30" },
     text: { subtle: "60", normal: "80", strong: "100" },
-    border: { subtle: "20", normal: "30", strong: "40" },
+    border: { subtle: "20", normal: "30", strong: "90" },
     icon: { subtle: "70", normal: "80", strong: "90" },
   } as const;
   const positive = {
@@ -101,6 +70,10 @@ function initialShades(): Colors["shades"] {
   } as const;
   const shades: Colors["shades"] = {};
   for (const sentiment of sentiments) {
+    if (sentiment === "inverted") {
+      for (const level of emphases) shades[tokenName("bg", sentiment, level)] = invertedSteps[level];
+      continue;
+    }
     const steps = sentiment === "neutral" ? neutral : positive;
     for (const app of applications) for (const level of emphases)
       shades[tokenName(app, sentiment, level)] = steps[app][level];
@@ -120,7 +93,7 @@ export const defaultColors: Colors = {
     red: { l: 0.61, c: 0.21, h: 27 },
     purple: { l: 0.55, c: 0.18, h: 287 },
   },
-  ramps: { neutral: "grey", positive: "green", negative: "red", accent: "blue", warning: "yellow", brand: "purple" },
+  ramps: { neutral: "grey", positive: "green", negative: "red", accent: "blue", inverted: "grey", brand: "purple" },
   shades: initialShades(),
 };
 
@@ -134,24 +107,44 @@ export function baseFor(colors: Colors, hue: Hue): Base {
     : base;
 }
 
-export function interactionValues(settings: Interactions) {
+export function interactionValues(settings: Interactions, dark = false) {
+  const ink = (percent: number, white: boolean) => white ? whiteInk(percent) : `rgb(0 0 0 / ${percent}%)`;
   return {
-    "--overlay-hover": "rgb(0 0 0 / " + settings.hover + "%)",
-    "--overlay-selected": "rgb(0 0 0 / " + settings.selected + "%)",
-    "--overlay-inverted-hover": whiteInk(settings.invertedHover),
-    "--overlay-inverted-selected": whiteInk(settings.invertedSelected),
-    "--disabled-ink-opacity": String(settings.disabledInk / 100),
+    "--overlay-hover": ink(settings.hover, dark),
+    "--overlay-selected": ink(settings.selected, dark),
+    "--overlay-disabled": ink(settings.disabled, !dark),
   };
 }
 
-// Old 10 meant the darkest shade, while new 10 is the lightest tint.
+// Only upgrade the decoded version. Never modify the stored snapshot.
 export function upgradeColors(colors: Colors) {
-  if (colors.numbering !== undefined) return;
-  for (const [token, old] of Object.entries(colors.shades)) {
-    if (typeof old !== "string" || !/^(?:[1-9]|10)$/.test(old)) throw Error("Unknown colour step");
-    colors.shades[token as Token] = tones[Number(old) - 1];
+  if (colors.numbering === undefined) {
+    for (const [token, old] of Object.entries(colors.shades)) {
+      if (typeof old !== "string" || !/^(?:[1-9]|10)$/.test(old)) throw Error("Unknown colour step");
+      colors.shades[token as Token] = tones[Number(old) - 1];
+    }
+    colors.numbering = "tens";
   }
-  colors.numbering = "tens";
+  if (!Object.hasOwn(colors.ramps, "warning") || Object.hasOwn(colors.ramps, "inverted")) return;
+  Reflect.deleteProperty(colors.ramps, "warning");
+  colors.ramps.inverted = colors.ramps.neutral;
+  for (const key of Object.keys(colors.shades))
+    if (/^(bg|text|icon|border)-warning-(subtle|normal|strong)$/.test(key)) Reflect.deleteProperty(colors.shades, key);
+  const old = colors.inverted as (Inverted & { backgrounds?: { neutral: Tone }; overrides?: Record<string, number> }) | undefined;
+  for (const level of emphases)
+    colors.shades[tokenName("bg", "inverted", level)] = level === "strong" && old?.backgrounds
+      ? old.backgrounds.neutral : invertedSteps[level];
+  if (old) {
+    const alpha = { ...old.alpha };
+    for (const role of inkRoles) for (const level of emphases) {
+      const value = old.overrides?.[`${role}-neutral-inverted-${level}`];
+      if (value !== undefined) alpha[invertedInk(role, level)] = value;
+    }
+    colors.inverted = { alpha };
+  }
+  const states = colors.interactions;
+  if (states && "disabledInk" in states && typeof states.disabledInk === "number")
+    colors.interactions = { hover: states.hover, selected: states.selected, disabled: 100 - states.disabledInk };
 }
 
 export function parseBase(input: string): Base | null {
@@ -218,8 +211,10 @@ export function tokenName(app: Application, sentiment: Sentiment, emphasis: Emph
 }
 
 export function toneFor(colors: Colors, app: Application, sentiment: Sentiment, emphasis: Emphasis): Tone {
-  return colors.shades[tokenName(app, sentiment, emphasis)] ??
-    (app === "bg" && sentiment !== "neutral" && emphasis === "strong" ? "70" : legacySteps[app][emphasis]);
+  const assigned = colors.shades[tokenName(app, sentiment, emphasis)];
+  if (assigned) return assigned;
+  if (sentiment === "inverted") return invertedSteps[emphasis];
+  return app === "bg" && sentiment !== "neutral" && emphasis === "strong" ? "70" : legacySteps[app][emphasis];
 }
 
 export function oklch({ l, c, h }: Base) {
@@ -265,38 +260,35 @@ export function generateRamp(base: Base, curves = defaultCurves) {
 export function resolveColors(colors: Colors) {
   const ramps = {} as Record<Hue, ReturnType<typeof generateRamp>>;
   const tokens = {} as Record<Token, string>;
-  const shades = {} as Record<Token, Tone>;
+  const shades: Colors["shades"] = {};
   const css: Record<string, string> = {};
   const values: Record<string, string> = {};
   const inverted = colors.inverted ?? defaultInverted;
-  const interactions = colors.interactions ?? legacyInteractions;
-  for (const [id, alpha] of Object.entries(inverted.alpha))
-    css["--" + id] = values["--" + id] = whiteInk(alpha);
+  const interactions = colors.interactions ?? defaultInteractions;
   css["--grey-0"] = values["--grey-0"] = white;
+  css["--bg-neutral"] = "var(--grey-0)";
+  values["--bg-neutral"] = white;
   for (const hue of Object.keys(colors.bases)) {
     const ramp = ramps[hue] = generateRamp(baseFor(colors, hue), curvesFor(colors, hue));
     for (const n of tones) css["--" + hue + "-" + n] = values["--" + hue + "-" + n] = ramp[n];
   }
   for (const sentiment of sentiments) {
     const hue = colors.ramps[sentiment];
-    const fill = "--bg-" + sentiment + "-inverted";
-    const tone = inverted.backgrounds[sentiment];
-    css[fill] = "var(--" + hue + "-" + tone + ")";
-    values[fill] = ramps[hue][tone];
-    for (const role of inkRoles) for (const emphasis of emphases) {
-      const { shared, local } = inkKeys(role, sentiment, emphasis);
-      const override = inverted.overrides[local];
-      css["--" + local] = override === undefined ? "var(--" + shared + ")" : whiteInk(override);
-      values["--" + local] = whiteInk(override ?? inverted.alpha[shared]);
-    }
     for (const app of applications) for (const emphasis of emphases) {
       const name = tokenName(app, sentiment, emphasis);
+      if (sentiment === "inverted" && app !== "bg") {
+        const value = whiteInk(inverted.alpha[invertedInk(app, emphasis)]);
+        css["--" + name] = values["--" + name] = tokens[name] = value;
+        continue;
+      }
       const n = toneFor(colors, app, sentiment, emphasis);
       shades[name] = n;
       css["--" + name] = "var(--" + hue + "-" + n + ")";
       values["--" + name] = tokens[name] = ramps[hue][n];
     }
   }
+  css["--ring-focus"] = "var(--" + colors.ramps.accent + "-60)";
+  values["--ring-focus"] = ramps[colors.ramps.accent]["60"];
   return { ramps, tokens, shades, inverted, interactions, values, css };
 }
 
@@ -307,39 +299,14 @@ export function colorCss(colors: ReturnType<typeof resolveColors>) {
   return ":root {\n" + fixed.join("\n") + '\n}\n[data-theme="light"] {\n' + lines.join("\n") + "\n}\n";
 }
 
-// Existing component contracts keep their names. Inverted controls and
-// translucent interaction layers stay independent of the six sentiments.
-export function lightRoles(tokens: ReturnType<typeof resolveColors>["tokens"]) {
-  const brand = tokens["bg-brand-strong"];
-  return {
-    "bg-neutral": white,
-    "bg-neutral-subtle": tokens["bg-neutral-subtle"],
-    "bg-neutral-normal": tokens["bg-neutral-normal"],
-    "bg-neutral-strong": tokens["bg-neutral-strong"],
-    "text-subtle": tokens["text-neutral-subtle"],
-    "text-normal": tokens["text-neutral-normal"],
-    "text-strong": tokens["text-neutral-strong"],
-    "border-subtle": tokens["border-neutral-subtle"],
-    "border-normal": tokens["border-neutral-normal"],
-    "ring-focus": tokens["text-accent-normal"],
-    "bg-brand-strong": brand,
-    "text-on-brand": new Color(brand).luminance > 0.179 ? "#000000" : "#ffffff",
-  };
-}
-
-const names = new Set<string>(sentiments.flatMap(s => applications.flatMap(a => emphases.map(e => tokenName(a,s,e)))));
-const localNames = new Set<string>(sentiments.flatMap(s => inkRoles.flatMap(role =>
-  emphases.map(e => inkKeys(role, s, e).local))));
+const names = new Set<string>(sentiments.flatMap(s => applications.flatMap(a =>
+  s === "inverted" && a !== "bg" ? [] : emphases.map(e => tokenName(a,s,e)))));
 
 function validInverted(data: Inverted) {
-  const record = (value: unknown) => !!value && typeof value === "object" && !Array.isArray(value);
-  const percent = (v: unknown) => typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 100;
-  return record(data) && record(data.backgrounds) && record(data.alpha) && record(data.overrides) &&
-    Object.keys(data).length === 3 && Object.keys(data.backgrounds).length === sentiments.length &&
-    sentiments.every(s => tones.includes(data.backgrounds[s])) &&
+  return !!data && Object.keys(data).length === 1 && !!data.alpha &&
     Object.keys(data.alpha).length === Object.keys(defaultInverted.alpha).length &&
-    Object.entries(data.alpha).every(([id, value]) => Object.hasOwn(defaultInverted.alpha, id) && percent(value)) &&
-    Object.entries(data.overrides).every(([id, value]) => localNames.has(id) && percent(value));
+    Object.entries(data.alpha).every(([id, value]) => Object.hasOwn(defaultInverted.alpha, id) &&
+      Number.isInteger(value) && value >= 0 && value <= 100);
 }
 
 export function validColors(colors: Colors) {

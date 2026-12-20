@@ -1,10 +1,11 @@
 import Color from "colorjs.io";
-import { defaultColors, interactionValues, lightRoles, oklch, resolveColors, staticColors, upgradeColors, validColors, type Colors } from "./studio-colors";
+import { defaultColors, interactionValues, oklch, resolveColors, staticColors, upgradeColors, validColors, type Colors } from "./studio-colors";
 import { defaults, normalize, type Appearance } from "./appearance";
 import {
   type Changes, type ControlSize, type Mode, type Step,
   buttonDefaults, colorPickerVariables, composerInputFont, composerRole, controlHeight, controlSizes, controlSizeIssues,
   failures, inputRole, inputShadow, inputGeometry, preserveOverrides, readChanges, resolveFoundation, navigationVariables, noticeVariables, sidebarVariables, scale, steps,
+  canonicalRole, upgradeColorNames, upgradeTabSizes, tabSizes,
   typeIssues, typeVariables, typography, families, primitives, textRoles, tabRecipe, tabRole, selectionCss, type Role,
 } from "./workbench-foundations";
 
@@ -103,12 +104,14 @@ export const workbenchDirection: Direction = {
   name: "Graphite light", value: { ...defaults, mode: "light" },
   changes: {
     ...sizeGroup({ input: { roles: { active: "border-brand-strong", icon: "icon-neutral-subtle" } } }, "md", { radius: 1 }),
-    tabs: { radius: 0, sizes: { sm: { radius: 0 } }, roles: { selection: "bg-neutral", track: "bg-neutral-normal" } },
-    kbd: { fill: "bg-neutral-subtle", borderColor: "border-subtle", textColor: "text-subtle" },
+    tabs: { size: "md", icons: { All: null, Personal: null, Clueso: null },
+      radius: 0, sizes: { sm: { radius: 0 } }, roles: { selection: "bg-neutral", track: "bg-neutral-normal" } },
+    lineTabs: { size: "md", roles: { indicator: "border-brand-strong" } },
+    kbd: { fill: "bg-neutral-subtle", borderColor: "border-neutral-subtle", textColor: "text-neutral-subtle" },
     tooltip: { variant: "Inverted", radius: 0, delay: 150, duration: 120 },
     slider: {
       track: 2, thumb: 12, growth: 0,
-      roles: { rail: "border-subtle", fill: "bg-brand-strong", handle: "bg-brand-strong" },
+      roles: { rail: "border-neutral-subtle", fill: "bg-brand-strong", handle: "bg-brand-strong" },
     },
     menu: {
       surface: { inset: 3, radius: 0 },
@@ -120,12 +123,12 @@ export const workbenchDirection: Direction = {
     },
     sidebarOptions: { search: "Input", dividers: [], expand: "open-panel" },
     sidebar: {
-      count: "text-subtle", shortcutBorder: "border-subtle", avatarFill: "bg-neutral-strong",
-      avatarInk: "text-subtle", selection: "overlay-selected",
+      count: "text-neutral-subtle", shortcutBorder: "border-neutral-subtle", avatarFill: "bg-neutral-strong",
+      avatarInk: "icon-neutral-subtle", selection: "overlay-selected",
     },
     sidebarText: { rows: { size: "xs", weight: "regular", line: "tight" } },
     composerText: { input: { size: "sm", weight: "regular", line: "auto" } },
-    composer: { background: "bg-neutral", border: "border-subtle" },
+    composer: { background: "bg-neutral", border: "border-neutral-subtle" },
   },
   narrow: 100, brands: [brand, brand], colors: defaultColors,
   space: spaceDefaults, corners: { ...cornerDefaults, border: 0, composer: 0 },
@@ -134,26 +137,13 @@ export const workbenchDirection: Direction = {
 export function resolveDirection(d: Direction) {
   const theme = { id: "studio", name: d.name, value: d.value };
   const colors = d.colors && resolveColors(d.colors);
+  const layers = colors && interactionValues(colors.interactions);
   const pair = resolveFoundation(theme, d.brands, d.changes, wallValues(d), colors && {
-    ...lightRoles(colors.tokens),
-    "bg-inverted": colors.ramps.grey?.["100"] ?? staticColors["static-black"],
-    "text-inverted": staticColors["static-white"],
-  }, colors && { ...colors.values, ...interactionValues(colors.interactions) });
+    ...colors.tokens, "bg-neutral": colors.values["--bg-neutral"], "ring-focus": colors.values["--ring-focus"],
+  }, colors && { ...colors.values, ...layers });
   if (colors) {
-    // Export the actual neutral reference pair, never a sentiment approximation.
-    for (const key of ["--bg-neutral", "--bg-inverted", "--text-inverted"] as const) {
-      colors.values[key] = colors.css[key] = pair.light[key];
-    }
-    Object.assign(pair.light, colors.values);
-    // Older revisions without an interaction decision retain their original layers.
-    if (d.colors?.interactions) {
-      const layers = interactionValues(d.colors.interactions);
-      Object.assign(pair.light, layers, {
-        "--overlay-pressed": layers["--overlay-hover"],
-        "--opposite-hover": layers["--overlay-inverted-hover"],
-        "--opposite-pressed": layers["--overlay-inverted-hover"],
-      });
-    }
+    Object.assign(pair.light, colors.values, layers);
+    Object.assign(pair.dark, interactionValues(colors.interactions, true));
     for (const style of Object.values(d.styles ?? {})) {
       if (!style?.color) continue;
       const key = `--${style.color}` as const;
@@ -181,11 +171,11 @@ export function sizeGroup(c: Changes, id: ControlSize, edit: {
     ...(edit.padding !== undefined && { padding: edit.padding }),
     ...(edit.gap !== undefined && { iconGap: edit.gap }),
   };
-  const tabs = id === "md" ? { ...c.tabs, ...tab } : {
+  const tabs = id === "lg" ? c.tabs : id === "md" ? { ...c.tabs, ...tab } : {
     ...c.tabs, sizes: { ...c.tabs?.sizes, [id]: { ...c.tabs?.sizes?.[id], ...tab } },
   };
   return {
-    ...c, tabs,
+    ...c, ...(tabs && { tabs }),
     button: { ...c.button, sizes: { ...c.button?.sizes, [id]: button } },
     input: { ...c.input, sizes: { ...c.input?.sizes, [id]: input } },
     select: { ...c.select, sizes: { ...c.select?.sizes, [id]: select } },
@@ -205,7 +195,7 @@ export function variables(d: Direction, pair: ReturnType<typeof resolveFoundatio
   const vars: Record<string, string> = { ...pair[mode], ...typeVariables(c) };
   for (const [name, value] of Object.entries(staticColors)) vars["--" + name] = value;
   if (d.localFace && validFace(d.localFace)) vars["--face"] = '"' + d.localFace + '", ' + vars["--face"];
-  Object.assign(vars, colorPickerVariables(c.colorPicker), spaceVariables(d.space, unit), sidebarVariables(c), navigationVariables(c), noticeVariables(c, pair[mode], mode));
+  Object.assign(vars, colorPickerVariables(c.colorPicker), spaceVariables(d.space, unit), sidebarVariables(c), navigationVariables(c), noticeVariables(c, pair[mode]));
   if (d.corners) {
     const c = cornerValues(d.corners);
     for (const key of ["frame", "panel", "surface", "border"] as const)
@@ -251,11 +241,13 @@ export function variables(d: Direction, pair: ReturnType<typeof resolveFoundatio
         "px + " + +slope.toFixed(4) + unit + ", " + max + "px)";
     }
   }
-  for (const id of controlSizes) {
-    vars["--control-height-" + id] = controlHeight(c, id) + "px";
+  for (const id of tabSizes) {
     const tab = tabRecipe(c, id);
     vars["--tab-" + id + "-radius"] = tab.radius + "px";
     vars["--tab-" + id + "-track-radius"] = tab.trackRadius + "px";
+  }
+  for (const id of controlSizes) {
+    vars["--control-height-" + id] = controlHeight(c, id) + "px";
     vars["--input-" + id + "-radius"] = (c.input?.sizes?.[id] ?? inputGeometry(id)).radius + "px";
     vars["--select-" + id + "-radius"] = (c.select?.sizes?.[id] ?? buttonDefaults[id]).radius + "px";
     const geometry = c.button?.sizes?.[id] ?? buttonDefaults[id];
@@ -463,6 +455,9 @@ export function revisions(raw: string | null): Revision[] {
   for (const v of list) {
     const d = v.direction;
     if (d.colors) upgradeColors(d.colors);
+    upgradeColorNames(d.changes);
+    upgradeTabSizes(d.changes);
+    for (const style of Object.values(d.styles ?? {})) if (style?.color) style.color = canonicalRole(style.color);
     preserveOverrides(d.changes);
     if (v.schema !== 1 || typeof v.id !== "string" || typeof v.created !== "string" ||
         typeof v.rationale !== "string" || typeof d.name !== "string" ||

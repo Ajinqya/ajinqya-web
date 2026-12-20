@@ -53,17 +53,13 @@ export function ComposerRules({
     ${root} textarea::placeholder,${root} [contenteditable]::before {color:${ref("placeholder")};opacity:1}
     ${root} .${s.tools} {background:${ref("background")}}
     ${root} .${s.toolbar} {border-color:${ref("border")}}
-    ${root} .${s.rich} a {color:${ref("focus")}}
+    ${root} .${s.rich} a {color:var(--text-accent-normal)}
     ${root} .${s.rich} code {background:${ref("selection")}}
-    ${control} {font:${tools};color:${ref("controls")};background:transparent}
-    ${control}[aria-pressed=true] {color:${ref("active")};background:${selectionCss(changes.composer?.selection)}}
-    ${control}:enabled:is(:hover,[data-state=Hover],:active,[data-state=Pressed]) {color:${ref("active")}}
+    ${control} {font:${tools};--glyph-color:${ref("controls")};background:transparent}
+    ${control}[aria-pressed=true] {--glyph-color:${ref("active")};background:${selectionCss(changes.composer?.selection)}}
+    ${control}:enabled:is(:hover,[data-state=Hover],:active,[data-state=Pressed]) {--glyph-color:${ref("active")}}
     ${control}:focus-visible {outline-color:${ref("focus")}}
-    ${send} {color:${ref("icon")};background:${ref("action")}}
-    ${send}:disabled {
-      --disabled-ink-opacity:1;
-      background:color-mix(in srgb, var(--text-inverted) 40%, ${ref("action")});
-    }
+    ${send} {--glyph-color:${ref("icon")};background:${ref("action")}}
     ${send}:focus-visible {outline:1px solid ${ref("focus")};outline-offset:2px}
   `}</style>
   );

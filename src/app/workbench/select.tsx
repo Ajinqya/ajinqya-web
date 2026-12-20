@@ -97,7 +97,7 @@ export function SingleSelect<T extends string>({
   const pinned = preview === "Open";
   const mark = (item: T) => {
     if (swatch) return <span aria-hidden="true" style={{ display: "block", width: 14, height: 14, flex: "none",
-      background: swatch(item), boxShadow: "inset 0 0 0 1px var(--border-normal)" }} />;
+      background: swatch(item), boxShadow: "inset 0 0 0 1px var(--border-neutral-normal)" }} />;
     const name = icons?.[item];
     return name ? glyph(name) : null;
   };

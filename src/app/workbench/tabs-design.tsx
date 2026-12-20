@@ -15,7 +15,7 @@ import {
   tabChecks,
   tabRecipe,
   workspaceTabDefaults,
-  controlSizes,
+  tabSizes,
   tabDefaults,
   tabLayouts,
   tabParts,
@@ -123,7 +123,7 @@ export function LineTabsEditor({ theme }: { theme: Theme }) {
           />
           <Tabs
             label="Tab size"
-            options={controlSizes}
+            options={tabSizes}
             value={size}
             change={(size) => update({ size })}
           />
@@ -262,7 +262,7 @@ export function TabsEditor({ theme }: { theme: Theme }) {
           />
           <Tabs
             label="Tab size"
-            options={controlSizes}
+            options={tabSizes}
             value={size}
             change={(size) => update({ size })}
           />

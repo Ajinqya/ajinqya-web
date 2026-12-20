@@ -122,7 +122,7 @@ export function typeVariables(changes: Changes) {
   const type = typography(changes.typography);
   const vars: Record<string, string> = {
     "--face": families[changes.family ?? "Overused Grotesk"],
-    "--text-4xl-color": "var(--text-normal)",
+    "--text-4xl-color": "var(--text-neutral-normal)",
     "--text-4xl-casing": "none",
     "--text-4xl-decoration": "none",
     "--text-4xl-slant": "normal",
@@ -190,15 +190,15 @@ export const slots = {
   "--background": ["Entry preview", "bg-neutral"],
   "--raised": ["Menus and controls", "bg-neutral-normal"],
   "--selected": ["Strong neutral surfaces", "bg-neutral-strong"],
-  "--foreground": ["Headings and entered text", "text-normal"],
-  "--body": ["Entry titles", "text-normal"],
-  "--secondary-ink": ["Control labels", "text-subtle"],
-  "--dim": ["Metadata and placeholders", "text-subtle"],
-  "--line": ["Separators", "border-subtle"],
-  "--border": ["Control boundaries", "border-normal"],
-  "--ring": ["Focus, links and active icons", "ring-focus"],
-  "--primary": ["Action fill", "bg-inverted"],
-  "--primary-foreground": ["Action label", "text-inverted"],
+  "--foreground": ["Headings and entered text", "text-neutral-normal"],
+  "--body": ["Entry titles", "text-neutral-normal"],
+  "--secondary-ink": ["Control labels", "text-neutral-subtle"],
+  "--dim": ["Metadata and placeholders", "text-neutral-subtle"],
+  "--line": ["Separators", "border-neutral-subtle"],
+  "--border": ["Control boundaries", "border-neutral-normal"],
+  "--ring": ["Keyboard focus", "ring-focus"],
+  "--primary": ["Action fill", "bg-inverted-strong"],
+  "--primary-foreground": ["Action label", "text-inverted-strong"],
 } as const satisfies Record<Slot, readonly [string, string]>;
 export const slotIds = Object.keys(slots) as Slot[];
 export const bindings = {
@@ -206,21 +206,28 @@ export const bindings = {
   "bg-neutral-subtle": ["grey-25", "grey-975"],
   "bg-neutral-normal": ["grey-50", "grey-950"],
   "bg-neutral-strong": ["grey-100", "grey-900"],
-  "bg-inverted": ["grey-1000", "grey-0"],
-  "text-inverted": ["grey-0", "grey-1000"],
-  "text-normal": ["grey-925", "grey-75"],
-  "text-subtle": ["grey-650", "grey-350"],
-  "text-strong": ["grey-1000", "grey-0"],
-  "border-subtle": ["grey-150", "grey-850"],
-  "border-normal": ["grey-250", "grey-750"],
+  "bg-inverted-strong": ["grey-1000", "grey-0"],
+  "text-inverted-strong": ["grey-0", "grey-1000"],
+  "icon-inverted-strong": ["grey-0", "grey-1000"],
+  "icon-neutral-subtle": ["grey-700", "grey-300"],
+  "icon-neutral-normal": ["grey-925", "grey-75"],
+  "icon-neutral-strong": ["grey-1000", "grey-0"],
+  "icon-accent-normal": ["brand-700", "brand-300"],
+  "text-accent-normal": ["brand-700", "brand-300"],
+  "border-neutral-strong": ["grey-925", "grey-75"],
+  "text-neutral-normal": ["grey-925", "grey-75"],
+  "text-neutral-subtle": ["grey-650", "grey-350"],
+  "text-neutral-strong": ["grey-1000", "grey-0"],
+  "border-neutral-subtle": ["grey-150", "grey-850"],
+  "border-neutral-normal": ["grey-250", "grey-750"],
   "overlay-hover": ["black-4", "white-5"],
-  "overlay-pressed": ["black-8", "white-9"],
+  "overlay-selected": ["black-6", "white-6"],
+  "overlay-disabled": ["white-50", "black-50"],
   "ring-focus": ["brand-700", "brand-300"],
   "bg-brand-strong": ["brand-600", "brand-400"],
-  "text-on-brand": ["contrast-0", "contrast-1000"],
 } as const;
 type BoundRole = keyof typeof bindings;
-export type Role = BoundRole | SemanticColor | "overlay-inverted-hover" | "overlay-selected" | "overlay-inverted-selected";
+export type Role = BoundRole | SemanticColor;
 export const roleIds = Object.keys(bindings) as BoundRole[];
 export type Changes = {
   heights?: Partial<Record<ControlSize, number>>;
@@ -264,19 +271,23 @@ export type Changes = {
 function eligible(...roles: Role[]) {
   return [...new Set(roles)];
 }
-// Recipe defaults and picker recommendations are independent. An icon may
-// already use a text alias, but its picker should still recommend icon tokens.
-const componentTokens = eligible(...applications.flatMap(semanticColors), ...roleIds,
-  "overlay-selected", "overlay-inverted-hover", "overlay-inverted-selected");
+// Defaults match the part. Studio still allows explicit cross-family experiments.
+export const componentTokens = eligible(...applications.flatMap(semanticColors),
+  "static-white", "static-black", "bg-neutral", "overlay-hover", "overlay-selected", "overlay-disabled", "ring-focus");
+
+function savedChoice(options: readonly string[], value: unknown) {
+  return typeof value === "string" && options.includes(value);
+}
+
 function choicesFor(family: Application, initial: Role) {
   return Object.assign(eligible(initial, ...componentTokens), { family });
 }
 const backgrounds = choicesFor("bg", "bg-neutral");
-const borders = choicesFor("border", "border-subtle");
-export const textRoles = choicesFor("text", "text-normal");
+const borders = choicesFor("border", "border-neutral-subtle");
+export const textRoles = choicesFor("text", "text-neutral-normal");
 const text = textRoles;
-const quietText = choicesFor("text", "text-subtle");
-const icons = choicesFor("icon", "text-subtle");
+const quietText = choicesFor("text", "text-neutral-subtle");
+const icons = choicesFor("icon", "icon-neutral-subtle");
 const selections = choicesFor("bg", "bg-neutral-strong");
 export const buttonVariants = ["solid", "soft", "outline", "ghost"] as const;
 export type ButtonVariant = (typeof buttonVariants)[number];
@@ -353,17 +364,13 @@ export function controlSizeIssues(
   for (const id of controlSizes) {
     const height = controlHeight(c, id);
     const button = c.button?.sizes?.[id] ?? buttonDefaults[id];
-    const tab = tabRecipe(c, id);
     const select = selectRecipe(c, id);
     const menu = menuRecipe(c, id);
     const input = inputRecipe(c, id);
-    const line = lineTabRecipe(c, id);
     if (height <= previous)
       issues.push("Control heights must increase from sm to lg");
     if (Math.max(lineHeight(button.text), button.icon) > height - 2)
       issues.push("Button " + id + " is too short for its label or icon");
-    if (Math.max(lineHeight(tab.text), tab.icon) > tab.height)
-      issues.push("Tabs " + id + ": reduce the inset, label or icon size");
     if (Math.max(lineHeight(select.text), select.icon) > height - 2)
       issues.push("Select " + id + " is too short for its label or icon");
     if (
@@ -373,6 +380,14 @@ export function controlSizeIssues(
       issues.push("Menu " + id + " is too short for its label or icon");
     if (Math.max(lineHeight(input.text), input.icon) > height - 2)
       issues.push("Input " + id + " is too short for its text or icon");
+    previous = height;
+  }
+  for (const id of tabSizes) {
+    const height = controlHeight(c, id);
+    const tab = tabRecipe(c, id);
+    const line = lineTabRecipe(c, id);
+    if (Math.max(lineHeight(tab.text), tab.icon) > tab.height)
+      issues.push("Tabs " + id + ": reduce the inset, label or icon size");
     const content = Math.max(
       lineHeight(line.text),
       line.layout === "Label" ? 0 : line.icon,
@@ -385,7 +400,6 @@ export function controlSizeIssues(
       issues.push(
         "Line tabs " + id + ": check the label, icon, line gap and thickness",
       );
-    previous = height;
   }
   return issues;
 }
@@ -454,26 +468,24 @@ export const sidebar = {
   count: ["Search shortcut", quietText],
   shortcutBorder: ["Shortcut border", borders],
   avatarFill: ["Avatar fill", choicesFor("bg", "bg-neutral-strong")],
-  avatarInk: ["Avatar ink", text],
+  avatarInk: ["Avatar ink", icons],
   active: ["Active label", text],
   selection: ["Selection", selections],
   hover: ["Hover", ["overlay-hover"]],
-  pressed: ["Pressed", ["overlay-pressed"]],
   focus: ["Focus", choicesFor("border", "ring-focus")],
 } as const satisfies Record<string, readonly [string, readonly Role[]]>;
 export const composer = {
   background: ["Background", choicesFor("bg", "bg-neutral-normal")],
-  border: ["Border", choicesFor("border", "border-normal")],
+  border: ["Border", choicesFor("border", "border-neutral-normal")],
   input: ["Input", text],
   placeholder: ["Placeholder", quietText],
-  controls: ["Controls", icons],
-  active: ["Active control", choicesFor("icon", "text-normal")],
+  controls: ["Controls", choicesFor("icon", "icon-neutral-normal")],
+  active: ["Active control", choicesFor("icon", "icon-neutral-strong")],
   selection: ["Selected tool", selections],
   hover: sidebar.hover,
-  pressed: sidebar.pressed,
   focus: sidebar.focus,
-  action: ["Send", ["bg-inverted"]],
-  icon: ["Send icon", choicesFor("icon", "text-inverted")],
+  action: ["Send", ["bg-inverted-strong"]],
+  icon: ["Send icon", choicesFor("icon", "icon-inverted-strong")],
 } as const satisfies Record<string, readonly [string, readonly Role[]]>;
 export type ComposerPart = keyof typeof composer;
 export const tabParts = {
@@ -503,7 +515,9 @@ export const tabDefaults = {
   duration: 150,
   text: { size: "xs", weight: "medium", line: "auto" } as ComponentText,
 };
-export const workspaceTabDefaults = { size: "sm", layout: "Leading" } as const;
+export const tabSizes = ["sm", "md"] as const;
+type TabSize = (typeof tabSizes)[number];
+export const workspaceTabDefaults = { size: "md", layout: "Leading" } as const;
 export const spaces = ["All", "Personal", "Clueso"] as const;
 export const destinations = [spaces[1], spaces[2]] as const;
 export const selectVariants = ["ghost", "outline", "soft"] as const;
@@ -597,8 +611,8 @@ export const tabLayouts = [
 type TabGeometry = Omit<typeof tabDefaults, "duration">;
 export type TabEdits = Partial<typeof tabDefaults> & {
   roles?: Partial<Record<TabPart, Role>>;
-  sizes?: Partial<Record<"sm" | "lg", Partial<TabGeometry>>>;
-  size?: ControlSize;
+  sizes?: Partial<Record<"sm", Partial<TabGeometry>>>;
+  size?: TabSize;
   layout?: (typeof tabLayouts)[number];
   icons?: Partial<Record<(typeof spaces)[number], string | null>>;
 };
@@ -607,8 +621,8 @@ export const inputVariants = ["outline", "soft"] as const;
 export const inputParts = {
   fill: ["Soft fill", composer.background[1]],
   border: selectParts.border,
-  active: ["Active border", choicesFor("border", "text-subtle")],
-  value: ["Value", choicesFor("text", "text-strong")],
+  active: ["Active border", choicesFor("border", "border-neutral-strong")],
+  value: ["Value", choicesFor("text", "text-neutral-strong")],
   placeholder: composer.placeholder,
   icon: ["Icons", icons],
 } as const;
@@ -693,9 +707,9 @@ export const toastDefaults: ToastRecipe = {
   text: { size: "xs", weight: "medium", line: "auto" },
   progressColor: "bg-neutral-subtle",
   errorIcon: "flag", successIcon: "circle-check", neutralIcon: "none",
-  errorIconColor: "icon-negative-subtle", errorBackground: "bg-neutral", errorBorder: "border-subtle", errorText: "text-neutral-normal",
-  successIconColor: "icon-positive-subtle", successBackground: "bg-neutral", successBorder: "border-subtle", successText: "text-normal",
-  neutralIconColor: "icon-neutral-normal", neutralBackground: "bg-neutral", neutralBorder: "border-subtle", neutralText: "text-normal",
+  errorIconColor: "icon-negative-subtle", errorBackground: "bg-neutral", errorBorder: "border-neutral-subtle", errorText: "text-neutral-normal",
+  successIconColor: "icon-positive-subtle", successBackground: "bg-neutral", successBorder: "border-neutral-subtle", successText: "text-neutral-normal",
+  neutralIconColor: "icon-neutral-normal", neutralBackground: "bg-neutral", neutralBorder: "border-neutral-subtle", neutralText: "text-neutral-normal",
   shadowColor: "static-black", shadowX: 0, shadowY: 4, blur: 12, spread: 0,
   position: "Automatic", offset: 12, motion: "Slide", easing: "ease-out", distance: 12, exit: 120,
   glide: 280, peek: 8, depthScale: 5, progress: 100,
@@ -748,9 +762,9 @@ export const scrollRanges = {
   thickness: [1, 10, 1], inset: [0, 16, 1], opacity: [10, 100, 1],
   topFade: [0, 80, 1], bottomFade: [0, 80, 1], fadeStrength: [0, 100, 1],
 } as const;
-export const scrollColors = choicesFor("icon", "text-normal");
+export const scrollColors = choicesFor("icon", "icon-neutral-normal");
 export const scrollDefaults = {
-  thickness: 2, inset: 3, opacity: 30, color: "text-normal" as Role, hover: "text-subtle" as Role,
+  thickness: 2, inset: 3, opacity: 30, color: "icon-neutral-normal" as Role, hover: "icon-neutral-subtle" as Role,
   topFade: 32, bottomFade: 32, fadeStrength: 100,
 };
 
@@ -768,7 +782,7 @@ export function scrollVariables(r: typeof scrollDefaults) {
 }
 
 export const resizeStyles = ["Line", "Grip", "Dots", "Gradient"] as const;
-export const resizeColors = choicesFor("border", "border-subtle");
+export const resizeColors = choicesFor("border", "border-neutral-subtle");
 export const resizeRanges = {
   thickness: [1, 4, 1], target: [10, 32, 1], step: [1, 24, 1],
 } as const;
@@ -826,7 +840,7 @@ export function navigationVariables(c: Changes) {
 function validToastOption(key: string, value: unknown) {
   if (typeof value !== "string") return false;
   if (Object.hasOwn(toastColors, key)) return /^#[0-9a-f]{6}$/i.test(value) ||
-    toastColors[key as keyof typeof toastColors].some(option => option === value);
+    savedChoice(toastColors[key as keyof typeof toastColors], value);
   return Object.hasOwn(toastChoices, key) &&
     toastChoices[key as keyof typeof toastChoices].some(option => option === value);
 }
@@ -838,7 +852,7 @@ export const colorPickerRanges = {
   shadow: [0, 40, 1], blur: [0, 32, 1],
 } as const;
 export const colorPickerColors = {
-  fill: backgrounds, ink: text, heading: quietText, border: choicesFor("border", "border-normal"),
+  fill: backgrounds, ink: text, heading: quietText, border: choicesFor("border", "border-neutral-normal"),
   highlight: choicesFor("bg", "overlay-hover"),
 };
 export const colorPickerSamples = {
@@ -850,7 +864,7 @@ export const colorPickerDefaults: Record<keyof typeof colorPickerRanges, number>
   height: 28, padding: 8, gap: 8, swatch: 14, icon: 14,
   width: 320, maxHeight: 336, offset: 4, searchHeight: 36, rowHeight: 30, inset: 12,
   shadow: 10, blur: 16, text: { size: "sm", weight: "regular", line: "auto" },
-  fill: "bg-neutral", ink: "text-normal", heading: "text-subtle", border: "border-normal", highlight: "overlay-hover",
+  fill: "bg-neutral", ink: "text-neutral-normal", heading: "text-neutral-subtle", border: "border-neutral-normal", highlight: "overlay-hover",
 };
 
 export function colorPickerVariables(edits: Changes["colorPicker"], palette?: Record<string, string>) {
@@ -883,11 +897,11 @@ function kbdInk(colors: ResolvedColors, kbd: Changes["kbd"]) {
   const fill = kbd?.fill;
   if (!fill) return undefined;
   const background = colors[`--${fill}`];
-  return contrastRatio(colors["--text-normal"], background) >= contrastRatio(colors["--text-inverted"], background)
-    ? "text-normal" : "text-inverted";
+  return contrastRatio(colors["--text-neutral-normal"], background) >= contrastRatio(colors["--text-inverted-strong"], background)
+    ? "text-neutral-normal" : "text-inverted-strong";
 }
 
-export function noticeVariables(c: Changes, palette: ResolvedColors, mode: Mode = "light") {
+export function noticeVariables(c: Changes, palette: ResolvedColors) {
   const { fill, borderColor, textColor, ...kbd } = c.kbd ?? {};
   const ink = kbdInk(palette, { fill, textColor });
   const vars: Record<string, string> = {
@@ -905,17 +919,15 @@ export function noticeVariables(c: Changes, palette: ResolvedColors, mode: Mode 
       const id = "--" + name + "-" + key.replace(/[A-Z]/g, letter => "-" + letter.toLowerCase());
       if (typeof value === "number") vars[id] = value + unit;
       else if (typeof value === "string") {
-        // The Studio sentiment ramp is light-only. Use the paired neutral ink in dark specimens.
-        const role = mode === "dark" && value === "text-neutral-normal" ? "text-normal" : value;
-        const token = Object.hasOwn(toastColors, key) && !role.startsWith("#");
-        if (token && !Object.hasOwn(palette, "--" + role)) {
+        const token = Object.hasOwn(toastColors, key) && !value.startsWith("#");
+        if (token && !Object.hasOwn(palette, "--" + value)) {
           if (!defaultNoticeColors) {
             const fallback = resolveColors(defaultColors);
             defaultNoticeColors = { ...fallback.values, ...interactionValues(fallback.interactions) };
           }
-          vars["--" + role] = defaultNoticeColors["--" + role];
+          vars["--" + value] = defaultNoticeColors["--" + value];
         }
-        vars[id] = token ? "var(--" + role + ")" : role;
+        vars[id] = token ? "var(--" + value + ")" : value;
       } else vars[id] = name === "toast" || c[name]?.text ? textFont(value) : "var(--font-" + value.size + ")";
     }
   }
@@ -946,8 +958,8 @@ export function tooltipRecipe(c: Changes) {
   const inverted = recipe.variant === "Inverted";
   return {
     ...recipe,
-    fill: inverted ? "bg-inverted" : "bg-neutral-strong",
-    ink: inverted ? "text-inverted" : "text-strong",
+    fill: inverted ? "bg-inverted-strong" : "bg-neutral-strong",
+    ink: inverted ? "text-inverted-strong" : "text-neutral-strong",
   } as const;
 }
 export const sliderRanges = {
@@ -957,9 +969,9 @@ export const sliderRanges = {
   growth: [0, 4, 1],
   duration: tabRanges.duration,
 } as const;
-const sliderInk = choicesFor("bg", "text-strong");
+const sliderInk = choicesFor("bg", "bg-inverted-strong");
 export const sliderParts = {
-  rail: ["Track", choicesFor("border", "border-normal")],
+  rail: ["Track", choicesFor("border", "border-neutral-normal")],
   fill: ["Fill", sliderInk],
   handle: ["Thumb", sliderInk],
 } as const;
@@ -999,7 +1011,7 @@ export const componentTabs = [
   "Composer",
 ] as const;
 export const lineTabDefaults = {
-  size: "sm",
+  size: "md",
   layout: "Label",
   thickness: 1,
 } as const;
@@ -1013,16 +1025,16 @@ export const lineTabRanges = {
 export const lineTabParts = {
   label: tabParts.label,
   active: ["Active label", text],
-  indicator: ["Indicator", choicesFor("border", "text-normal")],
+  indicator: ["Indicator", choicesFor("border", "border-neutral-strong")],
 } as const;
 export type LineTabPart = keyof typeof lineTabParts;
 export type LineTabEdits = {
-  size?: ControlSize;
+  size?: TabSize;
   layout?: TabEdits["layout"];
   icons?: Partial<Record<(typeof componentTabs)[number], string | null>>;
   sizes?: Partial<
     Record<
-      ControlSize,
+      TabSize,
       {
         padding: number;
         gap: number;
@@ -1046,14 +1058,15 @@ export function lineTabRecipe(
   const geometry = edits?.sizes?.[size];
   return {
     padding: geometry?.padding ?? (size === "md" ? 8 : 6),
-    gap: geometry?.gap ?? { sm: 12, md: 8, lg: 10 }[size],
+    gap: geometry?.gap ?? 12,
     text: geometry?.text ?? {
       ...tabDefaults.text,
       size: size === "sm" ? ("xs" as const) : ("sm" as const),
+      line: size === "sm" ? ("auto" as const) : ("normal" as const),
     },
-    icon: geometry?.icon ?? { sm: 14, md: 15, lg: 16 }[size],
-    iconGap: geometry?.iconGap ?? (size === "lg" ? 8 : 6),
-    lineGap: geometry?.lineGap ?? 2,
+    icon: geometry?.icon ?? (size === "sm" ? 14 : 15),
+    iconGap: geometry?.iconGap ?? 6,
+    lineGap: geometry?.lineGap ?? (size === "md" ? 4 : 2),
     layout: edits?.layout ?? lineTabDefaults.layout,
     height: controlHeight(c, size),
     thickness: edits?.thickness ?? lineTabDefaults.thickness,
@@ -1067,18 +1080,10 @@ export function lineTabRole(part: LineTabPart, c: Changes): Role {
 const tabPresets = {
   sm: { padding: 7, icon: 14, inset: 2, gap: 2 },
   md: {},
-  lg: {
-    padding: 14,
-    icon: 16,
-    iconGap: 8,
-    inset: 4,
-    gap: 4,
-    text: { size: "sm", weight: "regular", line: "auto" },
-  },
-} satisfies Record<ControlSize, Partial<TabGeometry>>;
+} satisfies Record<TabSize, Partial<TabGeometry>>;
 
 // Medium edits were originally stored flat. The track owns the outer height.
-export function tabRecipe(changes: Changes = {}, size: ControlSize = "md") {
+export function tabRecipe(changes: Changes = {}, size: TabSize = "md") {
   const edits = changes.tabs;
   const geometry = size === "md" ? edits : edits?.sizes?.[size];
   const recipe = { ...tabDefaults, ...tabPresets[size], ...geometry };
@@ -1102,7 +1107,6 @@ export function tabRole(part: TabPart, changes: Changes): Role {
 
 export const composerParts = Object.keys(composer) as ComposerPart[];
 export function composerRole(part: ComposerPart, changes: Changes): Role {
-  if (part === "controls" && !changes.composer?.controls) return buttonRole("ghost", changes.button);
   return changes.composer?.[part] ?? composer[part][1][0];
 }
 export function composerInputFont(changes: Changes) {
@@ -1147,10 +1151,10 @@ export function usages(role: Role, c: Changes) {
     ...buttonPartIds
       .filter((p) => buttonRole(p, c.button) === role)
       .map((p) => "Button / " + buttonParts[p][0]),
-    ...(["bg-inverted", "text-inverted"].includes(role)
+    ...(["bg-inverted-strong", "text-inverted-strong"].includes(role)
       ? ["Button / Solid"]
       : []),
-    ...(["overlay-hover", "overlay-pressed", "ring-focus"].includes(role)
+    ...(["overlay-hover", "overlay-disabled", "ring-focus"].includes(role)
       ? ["Button", "Tabs", "Line tabs", "Select", "Input", "Menu"]
       : []),
     ...parts
@@ -1170,9 +1174,9 @@ export function choices(slot: Slot): Role[] {
   const group = (name: Role) =>
     name.startsWith("bg-neutral")
       ? "surface"
-      : name === "text-normal" ||
-          name === "text-subtle" ||
-          name === "text-strong"
+      : name === "text-neutral-normal" ||
+          name === "text-neutral-subtle" ||
+          name === "text-neutral-strong"
         ? "text"
         : name.startsWith("border-")
           ? "border"
@@ -1259,10 +1263,8 @@ export function resolveFoundation(
     { fill: changes.kbd?.fill, border: changes.kbd?.borderColor, text: changes.kbd?.textColor },
     Object.fromEntries(Object.keys(colorPickerColors).map(key => [key, changes.colorPicker?.[key as PickerColor]])),
     Object.fromEntries(Object.keys(toastColors).map(key => [key, changes.toast?.[key as keyof ToastColors]]))]) {
-    for (const [part, role] of Object.entries(mapping ?? {})) {
-      // Selection has its own dark and legacy fallback through selectionCss.
+    for (const role of Object.values(mapping ?? {})) {
       if (!role || role.startsWith("#") || Object.hasOwn(bindings, role)) continue;
-      if (part === "selection" && role === "overlay-selected") continue;
       const key = "--" + role;
       if (Object.hasOwn(extra, key)) continue;
       extra[key] = (semantic ?? defaultSemantic)[key];
@@ -1272,37 +1274,25 @@ export function resolveFoundation(
     const colors = { ...extra } as Record<Slot | `--${Role}`, string>;
     for (const role of roleIds)
       colors[`--${role}`] =
-        (index === 0 ? lightRoles?.[role] : undefined) ??
+        (index === 0 || role === "ring-focus" ? lightRoles?.[role] : undefined) ??
         palette[(changes.roles?.[role] ?? bindings[role])[index]];
-    // The editable color wall is light-only. Keep the dark divider on its own
-    // neutral border and the default accent until dark accent ramps are available.
+    // Resize handles keep their dark defaults while the editable ramps are light-only.
     if (index === 1) {
-      colors["--border-neutral-subtle"] = colors["--border-subtle"];
       colors["--border-accent-normal"] = defaultSemantic["--border-accent-normal"];
       colors["--border-accent-strong"] = defaultSemantic["--border-accent-strong"];
     }
-
-    if (index === 1 && colors["--overlay-selected"])
-      colors["--overlay-selected"] = colors["--bg-neutral-strong"];
     for (const slot of slotIds) {
       const role = roleFor(slot, changes);
       colors[slot] = colors[`--${role}`];
     }
-    // An inverted fill needs the other mode's translucent ink, not a new ramp.
-    const opposite = (role: "overlay-hover" | "overlay-pressed") =>
-      palette[(changes.roles?.[role] ?? bindings[role])[1 - index]];
-    return {
-      ...colors,
-      "--opposite-hover": opposite("overlay-hover"),
-      "--opposite-pressed": opposite("overlay-pressed"),
-    };
+    return colors;
   }
   return { raw, palette, changes, light: resolve(0), dark: resolve(1) };
 }
 
 export const modes: Mode[] = ["light", "dark"];
 export const alphaStops = ["black", "white"].flatMap((color) =>
-  [2, 4, 5, 6, 8, 9, 10, 12, 16].map((n) => color + "-" + n),
+  [2, 4, 5, 6, 8, 9, 10, 12, 16, 50].map((n) => color + "-" + n),
 );
 export const primitives = Object.values(sources)
   .flat()
@@ -1310,7 +1300,7 @@ export const primitives = Object.values(sources)
 
 export function primitiveChoices(role: Role) {
   if (role.startsWith("overlay-")) return alphaStops;
-  if (role === "bg-inverted" || role === "text-inverted")
+  if (role === "bg-inverted-strong" || role === "text-inverted-strong" || role === "icon-inverted-strong")
     return primitives.filter((id) => id.startsWith("grey-"));
   return primitives;
 }
@@ -1323,7 +1313,7 @@ const checks: [Slot, Slot[], number][] = [
   ["--secondary-ink", surfaces, 4.5],
   ["--body", ["--canvas", "--selected"], 4.5],
   ["--primary-foreground", ["--primary"], 4.5],
-  ["--ring", ["--canvas", "--background", "--raised", "--selected"], 4.5],
+  ["--ring", surfaces, 3],
 ];
 function ratios(colors: Record<Slot, string>) {
   const luminance = {} as Record<Slot, number>;
@@ -1337,15 +1327,6 @@ function ratios(colors: Record<Slot, string>) {
 }
 
 type ResolvedColors = ReturnType<typeof resolveFoundation>["light"];
-function stateLayer(
-  colors: ResolvedColors,
-  inverted: boolean,
-  state: "hover" | "pressed",
-) {
-  return inverted
-    ? colors[`--opposite-${state}`]
-    : colors[`--overlay-${state}`];
-}
 export function contrastChecks(colors: ResolvedColors) {
   const ratio = ratios(colors);
   const results = checks.flatMap(([ink, fills, min]) =>
@@ -1361,7 +1342,7 @@ export function contrastChecks(colors: ResolvedColors) {
     const ink = fill === "--primary" ? "--primary-foreground" : "--foreground";
     for (const state of ["hover", "pressed"] as const) {
       const bg = compositeColor(
-        stateLayer(colors, fill === "--primary", state),
+        colors["--overlay-hover"],
         colors[fill],
       );
       results.push({
@@ -1424,7 +1405,7 @@ export function sidebarChecks(
     ? colors[`--${inputRole("fill", changes)}`] : colors["--bg-neutral"];
   const search = field ? inputFill : base;
   for (const state of ["Rest", "Hover", "Pressed"] as const) {
-    const bg = state === "Rest" ? search : compositeColor(get(state === "Hover" ? "hover" : "pressed"), search);
+    const bg = state === "Rest" ? search : compositeColor(get("hover"), search);
     const fill = changes.kbd?.fill;
     const role = kbdInk(colors, changes.kbd);
     if (role) {
@@ -1444,17 +1425,14 @@ export function sidebarChecks(
   for (const selected of [false, true]) {
     const fill = selected ? selection : base;
     const hover = compositeColor(get("hover"), fill);
-    const pressed = compositeColor(get("pressed"), fill);
     const prefix = selected ? "Selected · " : "";
     if (!selected) {
       check("hover", "Rest", hover, fill, 1.01);
-      if (!("--overlay-selected" in colors))
-        check("pressed", "Hover", pressed, hover, 1.01);
     }
     for (const [state, bg] of [
       ["Rest", fill],
       ["Hover", hover],
-      ["Pressed", pressed],
+      ["Pressed", hover],
     ]) {
       if (selected && state === "Hover") continue;
       const label = selected || state !== "Rest" ? "active" : "label";
@@ -1486,18 +1464,19 @@ export function composerChecks(colors: ResolvedColors, changes: Changes) {
   check("input");
   check("input", get("selection"), "Inline code");
   check("placeholder");
-  check("controls");
-  check("focus", base, "Links");
-  check("icon", get("action"));
+  check("controls", base, "Rest", 3);
+  results.push({ name: "Links", role: "text-accent-normal", min: 4.5,
+    score: contrastRatio(colors["--text-accent-normal"], base) });
+  check("icon", get("action"), "Rest", 3);
   check(
     "icon",
-    compositeColor(colors["--opposite-hover"], get("action")),
-    "Hover",
+    compositeColor(colors["--overlay-hover"], get("action")),
+    "Hover", 3,
   );
   check(
     "icon",
-    compositeColor(colors["--opposite-pressed"], get("action")),
-    "Pressed",
+    compositeColor(colors["--overlay-hover"], get("action")),
+    "Pressed", 3,
   );
   check("action", base, "Rest", 1.01);
   for (const selected of [false, true]) {
@@ -1506,9 +1485,9 @@ export function composerChecks(colors: ResolvedColors, changes: Changes) {
     for (const [state, bg] of [
       ["Rest", fill],
       ["Hover", compositeColor(get("hover"), fill)],
-      ["Pressed", compositeColor(get("pressed"), fill)],
+      ["Pressed", compositeColor(get("hover"), fill)],
     ]) {
-      check("active", bg, prefix + state);
+      check("active", bg, prefix + state, 3);
       check("focus", bg, prefix + state, 3);
     }
   }
@@ -1524,32 +1503,28 @@ function variantChecks(
 ) {
   const result = [];
   const solid = variant === "solid";
-  const role = solid ? "text-inverted" : buttonRole(variant, changes.button);
+  const role = solid ? "text-inverted-strong" : buttonRole(variant, changes.button);
   const fill = solid
-    ? colors["--bg-inverted"]
+    ? colors["--bg-inverted-strong"]
     : variant === "soft"
       ? colors[`--${buttonRole("fill", changes.button)}`]
       : surface;
   for (const state of ["rest", "hover", "pressed", "disabled"] as const) {
-    const legacyDisabled = state === "disabled" && !("--disabled-ink-opacity" in colors);
-    const ink = legacyDisabled ? "text-subtle" : role;
-    let paint = colors[`--${ink}`];
+    let paint = colors[`--${role}`];
     let bg = fill;
     if (state === "hover" || state === "pressed") {
-      bg = compositeColor(stateLayer(colors, solid, state), fill);
-    } else if (state === "disabled" && "--disabled-ink-opacity" in colors) {
-      const faded = new Color(paint);
-      faded.alpha *= Number(colors["--disabled-ink-opacity"]);
-      paint = faded.toString();
-    } else if (legacyDisabled && (solid || variant === "soft")) {
-      bg = colors["--bg-neutral-normal"];
+      bg = compositeColor(colors["--overlay-hover"], fill);
+    } else if (state === "disabled") {
+      const layer = colors["--overlay-disabled"];
+      paint = compositeColor(layer, compositeColor(paint, fill));
+      bg = compositeColor(layer, fill);
     }
     result.push({
       variant,
       state,
       name: variant + " / " + state,
-      role: ink,
-      min: 4.5,
+      role,
+      min: state === "disabled" ? 0 : 4.5,
       score: contrastRatio(paint, bg),
     });
   }
@@ -1581,7 +1556,7 @@ export function tabChecks(colors: ResolvedColors, changes: Changes) {
       const bg =
         state === "rest"
           ? fill
-          : compositeColor(colors[`--overlay-${state}`], fill);
+          : compositeColor(colors["--overlay-hover"], fill);
       const role = tabRole(
         selected || state !== "rest" ? "active" : "label",
         changes,
@@ -1609,7 +1584,7 @@ export function lineTabChecks(colors: ResolvedColors, c: Changes) {
     const bg =
       state === "rest"
         ? colors["--canvas"]
-        : compositeColor(colors[`--overlay-${state}`], colors["--canvas"]);
+        : compositeColor(colors["--overlay-hover"], colors["--canvas"]);
     for (const part of lineTabPartIds) {
       if (state !== "rest" && part === "label") continue;
       if (state === "hover" && part === "indicator") continue;
@@ -1687,7 +1662,7 @@ export function menuChecks(colors: ResolvedColors, c: Changes) {
     const bg =
       state === "rest"
         ? base
-        : compositeColor(colors[`--overlay-${state}`], base);
+        : compositeColor(colors["--overlay-hover"], base);
     for (const part of ["item", "icon"] as const) {
       if (part === "icon" && c.menu?.icons === false) continue;
       const role = menuRole(part, c);
@@ -1727,7 +1702,7 @@ export function selectChecks(colors: ResolvedColors, c: Changes) {
       const bg =
         state === "rest"
           ? base
-          : compositeColor(colors[`--overlay-${state}`], base);
+          : compositeColor(colors["--overlay-hover"], base);
       checks.push({
         name: name + " / " + state,
         role: selectRole(part, c),
@@ -1755,7 +1730,7 @@ export function failures(
     const prefix = item.name + " / " + mode + " · ";
     const ratio = ratios(colors);
     const lighter =
-      new Color(colors["--bg-inverted"]).luminance >
+      new Color(colors["--bg-inverted-strong"]).luminance >
       new Color(colors["--canvas"]).luminance;
     if (lighter !== (mode === "dark") || ratio("--primary", "--canvas") < 3)
       issues.push(prefix + "Inverted fill must oppose the canvas");
@@ -1773,12 +1748,6 @@ export function failures(
             " disappears against workspace",
         );
     }
-    if (
-      !("--overlay-selected" in colors) &&
-      new Color(colors["--overlay-pressed"]).alpha <=
-      new Color(colors["--overlay-hover"]).alpha
-    )
-      issues.push(prefix + "Pressed opacity must exceed hover");
     for (const [component, checks] of [
       ["Button", buttonChecks(colors, pair.changes)],
       ["Tabs", tabChecks(colors, pair.changes)],
@@ -1837,11 +1806,11 @@ export function failures(
     }
     if (ratio("--foreground", "--canvas") < ratio("--dim", "--canvas"))
       issues.push(prefix + "Metadata outranks headings");
-    const emphasis = (role: "text-subtle" | "text-normal" | "text-strong") =>
+    const emphasis = (role: "text-neutral-subtle" | "text-neutral-normal" | "text-neutral-strong") =>
       contrastRatio(colors[`--${role}`], colors["--canvas"]);
     if (
-      emphasis("text-strong") <= emphasis("text-normal") ||
-      emphasis("text-normal") <= emphasis("text-subtle")
+      emphasis("text-neutral-strong") <= emphasis("text-neutral-normal") ||
+      emphasis("text-neutral-normal") <= emphasis("text-neutral-subtle")
     )
       issues.push(
         prefix + "Text contrast must increase from subtle to normal to strong",
@@ -1972,7 +1941,7 @@ function validTabs(edits: TabEdits, geometryOnly = false) {
       for (const [id, role] of Object.entries(edits.roles)) {
         if (
           !Object.hasOwn(tabParts, id) ||
-          !(tabParts[id as TabPart][1] as readonly Role[]).includes(role)
+          !savedChoice(tabParts[id as TabPart][1], role)
         )
           return false;
       }
@@ -2064,7 +2033,7 @@ function validLineTabs(edits: LineTabEdits) {
   return Object.entries(edits.roles ?? {}).every(
     ([id, role]) =>
       Object.hasOwn(lineTabParts, id) &&
-      (lineTabParts[id as LineTabPart][1] as readonly Role[]).includes(role),
+      savedChoice(lineTabParts[id as LineTabPart][1], role),
   );
 }
 
@@ -2103,7 +2072,7 @@ function validSlider(edits: SliderEdits) {
       Object.entries(value).every(
         ([id, role]) =>
           Object.hasOwn(sliderParts, id) &&
-          (sliderParts[id as SliderPart][1] as readonly Role[]).includes(role),
+          savedChoice(sliderParts[id as SliderPart][1], role),
       ),
   );
 }
@@ -2129,9 +2098,7 @@ function validMenu(edits: MenuEdits) {
             {},
             (part, role) =>
               Object.hasOwn(menuParts, part) &&
-              (menuParts[part as MenuPart][1] as readonly Role[]).includes(
-                role as Role,
-              ),
+              savedChoice(menuParts[part as MenuPart][1], role),
           )
         );
       default:
@@ -2161,7 +2128,7 @@ function validInput(edits: InputEdits) {
       Object.entries(roles).every(
         ([id, role]) =>
           Object.hasOwn(inputParts, id) &&
-          (inputParts[id as InputPart][1] as readonly Role[]).includes(role),
+          savedChoice(inputParts[id as InputPart][1], role),
       ))
   );
 }
@@ -2193,7 +2160,7 @@ function validSelect(edits: SelectEdits) {
   for (const [id, role] of Object.entries(edits.roles ?? {})) {
     if (
       !Object.hasOwn(selectParts, id) ||
-      !(selectParts[id as SelectPart][1] as readonly Role[]).includes(role)
+      !savedChoice(selectParts[id as SelectPart][1], role)
     )
       return false;
   }
@@ -2224,7 +2191,7 @@ function validButton(edits: ButtonEdits) {
   for (const [key, role] of Object.entries(edits.roles ?? {})) {
     if (
       !Object.hasOwn(buttonParts, key) ||
-      !(buttonParts[key as ButtonPart][1] as readonly Role[]).includes(role)
+      !savedChoice(buttonParts[key as ButtonPart][1], role)
     )
       return false;
   }
@@ -2284,6 +2251,58 @@ export function preserveOverrides(c: Changes) {
     t.leading = { relaxed: 1.55, ...t.leading };
 }
 
+const oldNames: Record<string, Role> = {
+  "text-subtle": "text-neutral-subtle", "text-normal": "text-neutral-normal",
+  "text-strong": "text-neutral-strong", "border-subtle": "border-neutral-subtle",
+  "border-normal": "border-neutral-normal", "border-emphasis": "border-neutral-strong",
+  "bg-inverted": "bg-inverted-strong", "bg-neutral-inverted": "bg-inverted-strong",
+  "text-inverted": "text-inverted-strong", "icon-inverted": "icon-inverted-strong",
+  "text-on-brand": "text-inverted-strong", "overlay-pressed": "overlay-hover",
+  "overlay-inverted-hover": "overlay-hover", "overlay-inverted-selected": "overlay-selected",
+};
+
+export function canonicalRole(role: Role): Role {
+  if (Object.hasOwn(oldNames, role)) return oldNames[role];
+  return role.replace(/^(text|icon|border)-(neutral|positive|negative|brand|warning|accent)-inverted-/, "$1-inverted-")
+    .replace(/^bg-(positive|negative|brand|warning|accent)-inverted$/, "bg-inverted-strong")
+    .replace(/^(text|icon|bg|border)-warning-/, "$1-neutral-") as Role;
+}
+
+function colorAssignments(c: Changes) {
+  return [c.surfaces, c.sidebar, c.composer, c.colorPicker, c.scrollArea, c.resizeHandle, c.button?.roles, c.tabs?.roles, c.lineTabs?.roles,
+    c.select?.roles, c.menu?.roles, c.input?.roles, c.slider?.roles, c.kbd, c.toast];
+}
+
+export function upgradeColorNames(c: Changes) {
+  if (c.sidebar) Reflect.deleteProperty(c.sidebar, "pressed");
+  if (c.composer) Reflect.deleteProperty(c.composer, "pressed");
+  if (c.composer && (c.composer.icon as string) === "text-on-brand") c.composer.icon = "icon-inverted-strong";
+  for (const map of colorAssignments(c)) {
+    if (!map) continue;
+    for (const [key, value] of Object.entries(map))
+      if (typeof value === "string") Reflect.set(map, key, canonicalRole(value as Role));
+  }
+  if (c.roles) for (const [old, current] of Object.entries(oldNames)) {
+    if (!Object.hasOwn(c.roles, old)) continue;
+    if (old !== "overlay-pressed") c.roles[current] ??= Reflect.get(c.roles, old);
+    Reflect.deleteProperty(c.roles, old);
+  }
+}
+
+// Validate the legacy recipes before discarding the retired Large geometry.
+// Medium already has its own settings and may not fit a Large recipe.
+export function upgradeTabSizes(c: Changes) {
+  function upgrade(edits: TabEdits | LineTabEdits) {
+    if ((edits.size as ControlSize | undefined) === "lg") edits.size = "md";
+    if (edits.sizes && Object.hasOwn(edits.sizes, "lg")) {
+      Reflect.deleteProperty(edits.sizes, "lg");
+      if (!Object.keys(edits.sizes).length) delete edits.sizes;
+    }
+  }
+  if (c.tabs && validTabs(c.tabs)) upgrade(c.tabs);
+  if (c.lineTabs && validLineTabs(c.lineTabs)) upgrade(c.lineTabs);
+}
+
 export function readChanges(raw: string | null, legacy = false): Changes {
   try {
     const c: Changes = JSON.parse(raw ?? "{}");
@@ -2295,6 +2314,7 @@ export function readChanges(raw: string | null, legacy = false): Changes {
       (c.family && !Object.hasOwn(families, c.family))
     )
       return {};
+    upgradeColorNames(c);
     if (legacy) migrateFoundations(c);
     else preserveOverrides(c);
     // Retire the state role before validation without overriding the strong ramp.
@@ -2313,11 +2333,8 @@ export function readChanges(raw: string | null, legacy = false): Changes {
       }
     }
     if (c.composer?.action === "bg-brand-strong") delete c.composer.action;
-    if (legacy && c.composer?.icon === "text-on-brand") delete c.composer.icon;
     if (c.surfaces?.["--primary"] === "bg-brand-strong")
       delete c.surfaces["--primary"];
-    if (c.surfaces?.["--primary-foreground"] === "text-on-brand")
-      delete c.surfaces["--primary-foreground"];
     // Old heights were per component, and tabs measured the inner segment.
     // Keep every other saved decision when adopting the shared outer sizes.
     for (const recipe of [
@@ -2345,6 +2362,7 @@ export function readChanges(raw: string | null, legacy = false): Changes {
     if (c.tabs !== undefined && !validTabs(c.tabs)) delete c.tabs;
     if (c.lineTabs !== undefined && !validLineTabs(c.lineTabs))
       delete c.lineTabs;
+    upgradeTabSizes(c);
     if (c.select !== undefined && !validSelect(c.select)) delete c.select;
     if (c.input !== undefined && !validInput(c.input)) delete c.input;
     // Retire the previous Studio experiments without losing unrelated edits.
@@ -2356,7 +2374,7 @@ export function readChanges(raw: string | null, legacy = false): Changes {
       const edits = c[key];
       if (edits !== undefined && !validSettings(edits, key === "toast" ? toastRanges : kbdRanges,
         (field, value) => key === "kbd" && (field === "fill" || field === "borderColor" || field === "textColor")
-          ? kbdColors[field].includes(value as Role)
+          ? savedChoice(kbdColors[field], value)
           : field === "text" ? validComponentText(edits.text!)
           : key === "toast" && validToastOption(field, value))) delete c[key];
     }
@@ -2446,14 +2464,14 @@ export function readChanges(raw: string | null, legacy = false): Changes {
     for (const [key, role] of Object.entries(c.sidebar ?? {})) {
       if (
         !parts.includes(key as Part) ||
-        !(sidebar[key as Part][1] as readonly Role[]).includes(role)
+        !savedChoice(sidebar[key as Part][1], role)
       )
         return {};
     }
     for (const [key, role] of Object.entries(c.composer ?? {})) {
       if (
         !composerParts.includes(key as ComposerPart) ||
-        !(composer[key as ComposerPart][1] as readonly Role[]).includes(role)
+        !savedChoice(composer[key as ComposerPart][1], role)
       )
         return {};
     }

@@ -78,7 +78,14 @@ export async function checkStudioNavigation(page) {
       gap: parseFloat(getComputedStyle(node.closest("details")).marginTop),
     };
   });
-  assert.equal(marker.color, active[0]);
+  assert.equal(marker.color, await selected.evaluate(node => {
+    const probe = document.createElement("span");
+    probe.style.backgroundColor = "var(--border-neutral-strong)";
+    node.append(probe);
+    const color = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return color;
+  }));
   assert.equal(marker.height, marker.line);
   assert.ok(marker.target - marker.height >= 10);
   assert.deepEqual([marker.parent, marker.heading, marker.label], [12, 12, 12]);
@@ -451,11 +458,11 @@ export async function checkResizeHandle(page) {
   }
   await panel.locator("summary").getByText("Colors", { exact: true }).click();
   await panel.getByRole("combobox", { name: "Resize handle Hover" }).click();
-  await page.getByRole("option", { name: "text-subtle", exact: true }).click();
+  await page.getByRole("option", { name: "border-neutral-strong", exact: true }).click();
   await page.getByRole("group", { name: "Preview state" }).getByRole("button", { name: "Hover" }).click();
   assert.equal(await sample.getAttribute("data-preview"), "Hover");
   assert.equal(await handle.getAttribute("data-preview"), "Live");
-  assert.equal(await handle.evaluate(el => el.style.getPropertyValue("--resize-hover")), "var(--text-subtle)");
+  assert.equal(await handle.evaluate(el => el.style.getPropertyValue("--resize-hover")), "var(--border-neutral-strong)");
   await panel.getByRole("button", { name: "Reset resize handle" }).click();
   await drag(sample, 25);
   assert.equal(await sample.getAttribute("aria-valuenow"), "167");
@@ -914,12 +921,12 @@ export async function checkToastColors(page) {
   assert.equal(await search.inputValue(), "");
   assert.match(await options.first().textContent(), /^border-/);
   await search.fill("border subtle");
-  await page.getByRole("option", { name: "border-subtle", exact: true }).click();
-  assert.equal(await picker("Border").getAttribute("title"), "border-subtle");
+  await page.getByRole("option", { name: "border-neutral-subtle", exact: true }).click();
+  assert.equal(await picker("Border").getAttribute("title"), "border-neutral-subtle");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Properties", exact: true }).click();
   await picker("Progress color").click();
-  await search.fill("overlay inverted");
+  await search.fill("overlay disabled");
   const rect = await page.getByRole("listbox").boundingBox();
   assert.ok(rect.x >= 0 && rect.y >= 0 && rect.x + rect.width <= 390 && rect.y + rect.height <= 844);
   await search.press("Escape");
@@ -947,6 +954,7 @@ export async function checkStudioColorPickers(page) {
   };
   await open("Toast Text color");
   const catalog = new Set(await options.allTextContents());
+  assert.equal(catalog.size, 79);
   await search.press("Escape");
 
   await navigate("KBD");
@@ -971,8 +979,10 @@ export async function checkStudioColorPickers(page) {
   await choose("text-positive-normal", "red 60", "red-60");
   await choose("Positive ramp", "blue", "Blue");
   assert.equal(await field("text-positive-normal").getAttribute("title"), "blue-60");
+  assert.equal(await role("button", "Warning").count(), 0);
   await role("button", "Inverted").click();
-  await choose("bg-positive-inverted", "blue 80", "blue-80");
+  for (const [level, step] of [["subtle", "70"], ["normal", "80"], ["strong", "90"]])
+    await choose("bg-inverted-" + level, "grey " + step, "grey-" + step);
   await choose("Inverted role", "border", "Border");
   await choose("Inverted emphasis", "strong", "Strong");
   await page.getByText("Mix text, icon and border levels", { exact: true }).click();

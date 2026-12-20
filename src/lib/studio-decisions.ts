@@ -3,7 +3,7 @@ import {
   buttonDefaults, buttonMotion, controlHeights, controlSizes, defaultInputSize, defaultMenuSize,
   colorPickerDefaults, defaultSelectSize, selectRecipe, inputGeometry, inputShadowDefaults, navigationRecipes, kbdDefaults, lineTabDefaults, lineTabRecipe, menuDefaults,
   sidebarDefaults, sidebarText, sliderDefaults, tabDefaults, tabRecipe, toastDefaults, tooltipDefaults,
-  workspaceTabDefaults, type Changes, type ControlSize, type componentTabs,
+  workspaceTabDefaults, tabSizes, type Changes, type ControlSize, type componentTabs,
 } from "./workbench-foundations";
 
 type Component = (typeof componentTabs)[number];
@@ -41,10 +41,9 @@ function recipes(c: Changes) {
     menu: { size: defaultMenuSize, icons: true, ...c.menu,
       surface: { ...menuDefaults, ...c.menu?.surface }, sizes: sizes(id => c.menu?.sizes?.[id] ?? inputGeometry(id)) },
     tabs: { ...tabDefaults, ...workspaceTabDefaults, ...c.tabs,
-      sizes: { sm: { ...tabRecipe({}, "sm"), ...c.tabs?.sizes?.sm },
-        lg: { ...tabRecipe({}, "lg"), ...c.tabs?.sizes?.lg } } },
+      sizes: { sm: { ...tabRecipe({}, "sm"), ...c.tabs?.sizes?.sm } } },
     lineTabs: { ...lineTabDefaults, ...c.lineTabs,
-      sizes: sizes(id => ({ ...lineTabRecipe({}, id), ...c.lineTabs?.sizes?.[id] })) },
+      sizes: Object.fromEntries(tabSizes.map(id => [id, { ...lineTabRecipe({}, id), ...c.lineTabs?.sizes?.[id] }])) },
     sidebarLayout: { ...sidebarDefaults, ...c.sidebarLayout },
     sidebarText: { ...sidebarText, ...c.sidebarText },
     toast: { ...toastDefaults, ...c.toast },
@@ -75,7 +74,8 @@ function decisions(d: Direction, scope: DecisionScope) {
     case "All": return { ...d, name: undefined, scale: type.scale, changes: c };
     default: {
       const local: Record<string, unknown> = Object.fromEntries(componentKeys[scope].map(key => [key, c[key]]));
-      if (["Button", "Input", "Select", "Menu", "Tabs"].includes(scope)) local.heights = c.heights;
+      if (scope === "Tabs") local.heights = { sm: c.heights.sm, md: c.heights.md };
+      if (["Button", "Input", "Select", "Menu"].includes(scope)) local.heights = c.heights;
       if (scope === "Composer") {
         const space = d.space;
         return { ...local, space: space && { inset: space.inset, narrowInset: "narrowInset" in space ? space.narrowInset : undefined },

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import test from "node:test";
 import ts from "typescript";
@@ -89,7 +89,7 @@ test("Graphite retains reviewed tooltips, sliders and menus without changing sha
   assert.equal(wb.tooltipRecipe({}).delay, 300);
   assert.deepEqual(c.slider, {
     track: 2, thumb: 12, growth: 0,
-    roles: { rail: "border-subtle", fill: "bg-brand-strong", handle: "bg-brand-strong" },
+    roles: { rail: "border-neutral-subtle", fill: "bg-brand-strong", handle: "bg-brand-strong" },
   });
   assert.equal(wb.sliderDefaults.thumb, 14);
   assert.deepEqual(wb.menuRecipe(c).surface, { ...wb.menuRecipe({}).surface, inset: 3, radius: 0 });
@@ -98,7 +98,7 @@ test("Graphite retains reviewed tooltips, sliders and menus without changing sha
   assert.equal(wb.menuRole("icon", c), "icon-neutral-normal");
   const { issues, blocked } = studio.resolveDirection(saved.direction);
   assert.equal(blocked, false);
-  assert.ok(issues.some(issue => issue.includes("dark · Menu / Icons / rest")));
+  assert.ok(!issues.some(issue => issue.includes("dark · Menu / Icons")));
 });
 
 test("Graphite keeps the tab fills and medium corners local to the product", () => {
@@ -106,7 +106,7 @@ test("Graphite keeps the tab fills and medium corners local to the product", () 
   const c = d.changes;
   const { pair, issues } = studio.resolveDirection(d);
   assert.deepEqual(c.tabs.roles, { selection: "bg-neutral", track: "bg-neutral-normal" });
-  for (const size of wb.controlSizes) {
+  for (const size of wb.tabSizes) {
     assert.equal(wb.tabRecipe(c, size).radius, 0);
     assert.equal(wb.tabRecipe(c, size).trackRadius, 0);
   }
@@ -158,10 +158,23 @@ test("Component colour fields recommend their own family and accept every semant
     for (const role of colors.semanticColors(app)) assert.ok(list.includes(role), role);
     assert.equal(new Set(list).size, list.length);
   }
-  const tokens = new Set([...wb.roleIds, ...colors.applications.flatMap(colors.semanticColors),
-    "overlay-inverted-hover", "overlay-selected", "overlay-inverted-selected"]);
+  const tokens = new Set(["bg-neutral", "static-white", "static-black", "ring-focus",
+    "overlay-hover", "overlay-selected", "overlay-disabled"]);
+  for (const app of ["bg", "text", "border", "icon"])
+    for (const sentiment of ["neutral", "brand", "accent", "positive", "negative", "inverted"])
+      for (const emphasis of ["subtle", "normal", "strong"]) tokens.add([app, sentiment, emphasis].join("-"));
+  assert.equal(tokens.size, 79);
+  assert.equal(wb.componentTokens.length, 79);
+  assert.deepEqual(new Set(wb.componentTokens), tokens);
   const { pair: baseline } = studio.resolveDirection(studio.workbenchDirection);
-  for (const name of tokens) assert.ok(baseline.light["--" + name], name);
+  const css = colors.colorCss(studio.resolveDirection(studio.workbenchDirection).colors);
+  const exported = [...css.matchAll(/--([a-z0-9-]+):/g)].map(m => m[1])
+    .filter(name => !/^(grey|green|red|blue|yellow|purple)-[0-9]+$/.test(name));
+  assert.deepEqual(exported.sort(), [...tokens].sort());
+  for (const name of tokens) {
+    assert.ok(baseline.light["--" + name], name);
+    assert.ok(css.includes("--" + name + ":"), name);
+  }
   for (const [family, list] of [["text", studio.options.color], ["bg", wb.kbdColors.fill],
     ["border", wb.kbdColors.borderColor], ["text", wb.kbdColors.textColor],
     ["border", wb.resizeColors], ["icon", wb.scrollColors], ["border", wb.inputParts.active[1]]]) {
@@ -179,23 +192,23 @@ test("Component colour fields recommend their own family and accept every semant
     for (const [, list] of Object.values(parts)) if (list.length > 1) assert.deepEqual(new Set(list), tokens);
   }
   const mixed = { input: { roles: { border: "bg-brand-normal" } }, tabs: { roles: { selection: "text-negative-normal" } },
-    composer: { icon: "text-on-brand" }, toast: { progressColor: "overlay-inverted-hover" } };
+    composer: { icon: "text-inverted-strong" }, toast: { progressColor: "overlay-disabled" } };
   assert.deepEqual(wb.readChanges(JSON.stringify(mixed)), mixed);
   const direction = structuredClone(studio.workbenchDirection);
   direction.changes = mixed;
-  direction.colors.interactions.invertedHover = 12;
+  direction.colors.interactions.disabled = 12;
   const { pair: preview } = studio.resolveDirection(direction);
-  assert.equal(preview.dark["--overlay-inverted-hover"], preview.light["--overlay-inverted-hover"]);
-  assert.match(studio.cssExport(direction), /--toast-progress-color: var\(--overlay-inverted-hover\)/);
+  assert.equal(preview.dark["--overlay-disabled"], "rgb(0 0 0 / 12%)");
+  assert.match(studio.cssExport(direction), /--toast-progress-color: var\(--overlay-disabled\)/);
   const changes = {
     tabs: { roles: { track: "bg-neutral", selection: "bg-positive-strong", active: "text-inverted-strong" } },
-    input: { roles: { icon: "icon-warning-strong", border: "border-accent-normal" } },
-    menu: { roles: { icon: "icon-brand-inverted-normal" } },
+    input: { roles: { icon: "icon-brand-strong", border: "border-accent-normal" } },
+    menu: { roles: { icon: "icon-inverted-normal" } },
     select: { roles: { selection: "static-black" } },
     sidebar: { selection: "bg-accent-subtle" }, composer: { selection: "bg-brand-normal" },
   };
   assert.deepEqual(wb.readChanges(JSON.stringify(changes)), changes);
-  assert.ok(resolve(changes).light["--icon-warning-strong"]);
+  assert.ok(resolve(changes).light["--icon-brand-strong"]);
   const d = { ...structuredClone(studio.workbenchDirection), changes };
   const { pair, colors: palette } = studio.resolveDirection(d);
   for (const mode of wb.modes) {
@@ -217,7 +230,7 @@ test("Colors generates ten ordered steps from each of six bases", () => {
   const { ramps, tokens, shades } = colors.resolveColors(plan);
   assert.equal(Object.keys(ramps).length, 6);
   assert.equal(Object.keys(tokens).length, 72);
-  assert.equal(Object.keys(shades).length, 72);
+  assert.equal(Object.keys(shades).length, 63);
   const Color = require("colorjs.io").default;
   for (const hue of colors.hues) {
     const ramp = Object.values(ramps[hue]);
@@ -227,7 +240,7 @@ test("Colors generates ten ordered steps from each of six bases", () => {
       assert.ok(new Color(ramp[i-1]).luminance > new Color(ramp[i]).luminance, hue);
   }
   assert.equal(tokens["bg-positive-subtle"], ramps.green["10"]);
-  assert.equal(tokens["icon-warning-normal"], ramps.yellow["70"]);
+  assert.equal(tokens["icon-brand-normal"], ramps.purple["70"]);
   plan.bases.green.h = 178;
   const next = colors.resolveColors(plan);
   assert.notEqual(tokens["bg-positive-subtle"], next.tokens["bg-positive-subtle"]);
@@ -237,10 +250,10 @@ test("Colors generates ten ordered steps from each of six bases", () => {
 test("Colors starts with separate Neutral steps and Positive steps on each coloured ramp", () => {
   const plan = structuredClone(colors.defaultColors);
   const { colors: palette, issues } = studio.resolveDirection({ ...direction, colors: plan });
-  const neutral = { bg: ["10","20","30"], text: ["60","80","100"], border: ["20","30","40"], icon: ["70","80","90"] };
+  const neutral = { bg: ["10","20","30"], text: ["60","80","100"], border: ["20","30","90"], icon: ["70","80","90"] };
   const positive = { bg: ["10","20","60"], text: ["60","70","90"], border: ["30","40","50"], icon: ["60","70","90"] };
   for (const [sentiment, hue] of Object.entries({
-    neutral: "grey", positive: "green", negative: "red", warning: "yellow", accent: "blue", brand: "purple",
+    neutral: "grey", positive: "green", negative: "red", accent: "blue", brand: "purple",
   })) {
     const steps = sentiment === "neutral" ? neutral : positive;
     for (const app of colors.applications) for (const [i, level] of colors.emphases.entries()) {
@@ -289,11 +302,11 @@ test("The Workbench default uses the reviewed Graphite light decisions with advi
   assert.equal(draft.name, "Graphite light");
   assert.equal(draft.value.mode, "light");
   assert.deepEqual(draft.colors.bases.grey, { l: 0.6, c: 0, h: 360 });
-  assert.deepEqual(palette.interactions, { hover: 4, selected: 6, invertedHover: 6, invertedSelected: 10, disabledInk: 50 });
+  assert.deepEqual(palette.interactions, { hover: 4, selected: 6, disabled: 50 });
   assert.equal(palette.shades["text-neutral-subtle"], "60");
   assert.equal(palette.shades["border-neutral-subtle"], "20");
-  assert.equal(palette.shades["text-warning-normal"], "70");
-  assert.equal(palette.inverted.backgrounds.warning, "80");
+  assert.equal(palette.shades["text-brand-normal"], "70");
+  assert.equal(palette.shades["bg-inverted-strong"], "100");
   assert.equal(palette.inverted.alpha["text-inverted-subtle"], 50);
   assert.ok(issues.some(issue => issue.includes("Separators")));
   assert.equal(blocked, false);
@@ -306,40 +319,38 @@ test("The Workbench default uses the reviewed Graphite light decisions with advi
   assert.equal(light["--dim"], palette.ramps.grey["60"]);
   assert.equal(light["--line"], palette.ramps.grey["20"]);
   assert.equal(light["--border"], palette.ramps.grey["30"]);
-  assert.equal(light["--ring"], palette.ramps.blue["70"]);
+  assert.equal(light["--ring"], palette.ramps.blue["60"]);
+  assert.equal(pair.dark["--ring-focus"], palette.ramps.blue["60"]);
   assert.equal(light["--primary"], palette.ramps.grey["100"]);
-  assert.equal(light["--primary-foreground"], colors.staticColors["static-white"]);
+  assert.equal(light["--primary-foreground"], palette.tokens["text-inverted-strong"]);
   assert.ok(!issues.some(text => text.includes("Pressed opacity")));
   assert.equal(light["--overlay-selected"], "rgb(0 0 0 / 6%)");
-  assert.equal(light["--overlay-pressed"], light["--overlay-hover"]);
-  assert.equal(light["--opposite-hover"], "rgb(255 255 255 / 6%)");
-  assert.equal(light["--opposite-pressed"], light["--opposite-hover"]);
-  assert.equal(light["--disabled-ink-opacity"], "0.5");
-  assert.equal(studio.variables(draft, pair, "dark")["--overlay-selected"], undefined);
+  assert.equal(light["--overlay-disabled"], "rgb(255 255 255 / 50%)");
+  assert.equal(pair.dark["--overlay-disabled"], "rgb(0 0 0 / 50%)");
+  assert.equal(pair.dark["--overlay-selected"], "rgb(255 255 255 / 6%)");
   const legacy = structuredClone(draft);
   delete legacy.colors.interactions;
-  assert.equal(studio.resolveDirection(legacy).colors.interactions.selected, 10);
-  assert.equal(studio.variables(legacy, studio.resolveDirection(legacy).pair, "light")["--overlay-selected"], undefined);
+  assert.equal(studio.resolveDirection(legacy).colors.interactions.selected, 6);
+  assert.equal(studio.variables(legacy, studio.resolveDirection(legacy).pair, "light")["--overlay-selected"], "rgb(0 0 0 / 6%)");
 });
 
 test("Interaction studies preserve zero and resolve the same layers for checks and export", () => {
   const plan = structuredClone(colors.defaultColors);
   const baseline = studio.resolveDirection({ ...direction, colors: plan });
-  plan.interactions = { hover: 0, selected: 15, invertedHover: 6, invertedSelected: 17, disabledInk: 55 };
+  plan.interactions = { hover: 0, selected: 15, disabled: 55 };
   const rev = { schema: 1, id: "layers", created: "2026-12-19", rationale: "",
     direction: { ...direction, colors: plan } };
   const [saved] = studio.revisions(JSON.stringify([rev]));
   assert.deepEqual(saved, rev);
   const result = studio.resolveDirection(saved.direction);
   assert.equal(result.pair.light["--overlay-hover"], "rgb(0 0 0 / 0%)");
-  assert.equal(result.pair.light["--overlay-pressed"], result.pair.light["--overlay-hover"]);
+  assert.equal(result.pair.light["--overlay-pressed"], undefined);
   assert.equal(result.pair.light["--overlay-selected"], "rgb(0 0 0 / 15%)");
   assert.equal(baseline.pair.light["--overlay-selected"], "rgb(0 0 0 / 6%)");
-  assert.deepEqual(result.pair.dark, baseline.pair.dark);
+  assert.equal(result.pair.dark["--overlay-disabled"], "rgb(0 0 0 / 55%)");
   const css = colors.colorCss(result.colors);
   for (const rule of ["--overlay-hover: rgb(0 0 0 / 0%)", "--overlay-selected: rgb(0 0 0 / 15%)",
-    "--overlay-inverted-hover: rgb(255 255 255 / 6%)", "--overlay-inverted-selected: rgb(255 255 255 / 17%)",
-    "--disabled-ink-opacity: 0.55"]) assert.ok(css.includes(rule));
+    "--overlay-disabled: rgb(255 255 255 / 55%)"]) assert.ok(css.includes(rule));
   assert.ok(!css.includes("pressed"));
   for (const invalid of [null, {}, { ...plan.interactions, selected: -1 }, { ...plan.interactions, hover: 101 },
     { ...plan.interactions, pressed: 8 }])
@@ -376,10 +387,10 @@ test("Colors shares curves until a hue overrides one or both sides", () => {
     assert.equal(colors.validColors({ ...global, ...patch }), false);
 });
 
-test("Colors keeps assignments independent from emphasis and updates light consumers only", () => {
+test("Colors keeps emphasis independent and shares accent 60 across focus previews", () => {
   const plan = structuredClone(colors.defaultColors);
   // Use a passing baseline for this propagation check, without changing the study.
-  plan.interactions.disabledInk = 100;
+  plan.bases.blue.l = 0.58;
   plan.shades["text-neutral-subtle"] = "70";
   plan.shades["border-neutral-subtle"] = "40";
   const draft = { ...direction, colors: plan, changes: { typography: { sizes: { lg: 19 } } } };
@@ -393,17 +404,18 @@ test("Colors keeps assignments independent from emphasis and updates light consu
   assert.equal(b.colors.tokens["text-positive-normal"], b.colors.ramps.blue["80"]);
   assert.equal(b.colors.tokens["text-positive-strong"], b.colors.ramps.blue["90"]);
   assert.equal(b.pair.light["--border"], b.colors.ramps.grey["60"]);
-  assert.equal(b.pair.light["--ring"], b.colors.ramps.green["70"]);
+  assert.equal(b.pair.light["--ring"], b.colors.ramps.green["60"]);
   assert.equal(b.pair.light["--primary"], a.pair.light["--primary"]);
   assert.equal(b.pair.light["--overlay-hover"], a.pair.light["--overlay-hover"]);
-  assert.deepEqual(b.pair.dark, studio.resolveDirection(direction).pair.dark);
+  assert.equal(b.pair.dark["--ring-focus"], b.colors.ramps.green["60"]);
+  assert.deepEqual(b.pair.dark, { ...a.pair.dark, "--ring-focus": b.pair.light["--ring"], "--ring": b.pair.light["--ring"] });
   assert.equal(studio.variables(draft,b.pair,"light")["--text-lg"],"19px");
   const css = colors.colorCss(b.colors);
   assert.match(css,/--text-positive-normal: var\(--blue-80\)/);
   assert.doesNotMatch(css,/dark|--primitive-|--text-lg/);
-  for (const name of ["--bg-neutral", "--bg-inverted", "--text-inverted"]) {
+  for (const name of ["--bg-neutral", "--bg-inverted-strong", "--text-inverted-strong"]) {
     assert.equal(b.colors.values[name], b.pair.light[name]);
-    assert.ok(css.includes(name + ": " + b.pair.light[name] + ";"));
+    assert.ok(css.includes(name + ": " + b.colors.css[name] + ";"));
   }
   plan.shades["text-neutral-normal"] = "10";
   assert.ok(studio.resolveDirection(draft).issues.some(text => text.includes("Headings and entered text")));
@@ -411,9 +423,9 @@ test("Colors keeps assignments independent from emphasis and updates light consu
 
 test("Colors restores decisions and rejects stale references without resetting the library", () => {
   const plan = structuredClone(colors.defaultColors);
-  plan.shades["icon-warning-subtle"] = "60";
+  plan.shades["icon-brand-subtle"] = "60";
   const rev = { schema: 1, id: "one", parent: null, created: "2026-12-19",
-    rationale: "Warning icons", direction: { ...direction, colors: plan } };
+    rationale: "Brand icons", direction: { ...direction, colors: plan } };
   assert.deepEqual(studio.revisions(JSON.stringify([rev]))[0], rev);
   for (const invalid of [
     { ramps: { ...plan.ramps, warning: "removed" } },
@@ -429,14 +441,14 @@ test("Colors restores decisions and rejects stale references without resetting t
 test("Colors restores old tone 10 as 100 without reinterpreting new 10", () => {
   const plan = structuredClone(colors.defaultColors);
   delete plan.numbering;
-  plan.shades = { "bg-neutral-normal": "1", "icon-warning-normal": "10" };
+  plan.shades = { "bg-neutral-normal": "1", "icon-brand-normal": "10" };
   const revision = { schema: 1, id: "old", created: "2026-12-19", rationale: "",
     direction: { ...direction, colors: plan } };
   const [v] = studio.revisions(JSON.stringify([revision]));
-  assert.deepEqual(v.direction.colors.shades, { "bg-neutral-normal": "10", "icon-warning-normal": "100" });
+  assert.deepEqual(v.direction.colors.shades, { "bg-neutral-normal": "10", "icon-brand-normal": "100" });
   const { shades } = colors.resolveColors(v.direction.colors);
-  assert.equal(shades["icon-warning-normal"], "100");
-  assert.equal(shades["text-warning-normal"], "90");
+  assert.equal(shades["icon-brand-normal"], "100");
+  assert.equal(shades["text-brand-normal"], "90");
   assert.equal(shades["bg-accent-strong"], "70");
   assert.deepEqual(studio.revisions(JSON.stringify([v]))[0], v);
   const { values } = colors.resolveColors(v.direction.colors);
@@ -470,74 +482,95 @@ test("Inversion is a light-surface decision with solid fills and composited whit
   const legacy = structuredClone(colors.defaultColors);
   const before = studio.resolveDirection(direction);
   const { colors: palette, pair } = studio.resolveDirection({ ...direction, colors: legacy });
-  assert.deepEqual(pair.dark, before.pair.dark);
-  assert.equal(pair.light["--bg-inverted"], palette.ramps.grey["100"]);
-  assert.equal(pair.light["--text-inverted"], colors.staticColors["static-white"]);
-  legacy.ramps.neutral = "green";
+  assert.equal(pair.dark["--bg-inverted-strong"], before.pair.dark["--bg-inverted-strong"]);
+  for (const [index, level] of colors.emphases.entries())
+    assert.equal(pair.light["--bg-inverted-" + level], palette.ramps.grey[["80","90","100"][index]]);
+  legacy.ramps.inverted = "green";
   const remapped = studio.resolveDirection({ ...direction, colors: legacy });
-  assert.equal(remapped.pair.light["--primary"], palette.ramps.grey["100"]);
-  assert.equal(remapped.colors.values["--bg-neutral-inverted"], palette.ramps.green["100"]);
+  assert.equal(remapped.pair.light["--primary"], palette.ramps.green["100"]);
   assert.equal(legacy.inverted, undefined);
-  assert.deepEqual(palette.inverted.backgrounds, {
-    neutral: "100", positive: "80", negative: "80", warning: "80", accent: "80", brand: "80",
-  });
-  const lowContrast = [];
-  for (const sentiment of colors.sentiments) {
-    const fill = palette.values["--bg-" + sentiment + "-inverted"];
-    assert.match(fill, /^#[0-9a-f]{6}$/i);
-    for (const role of colors.inkRoles) {
-      assert.deepEqual(colors.emphases.map(level => colors.inkAlpha(palette.inverted, role, sentiment, level)),
-        role === "border" ? [15, 25, 40] : [50, 81, 96]);
-      let prior = 1;
-      for (const level of colors.emphases) {
-        const { local, shared } = colors.inkKeys(role, sentiment, level);
-        const value = palette.values["--" + local];
-        assert.equal(value, palette.values["--" + shared]);
-        assert.equal(palette.css["--" + local], "var(--" + shared + ")");
-        const contrast = foundations.contrastRatio(value, fill);
-        assert.ok(contrast > prior, local);
-        if (contrast < (role === "text" ? 4.5 : role === "icon" ? 3 : 1.01)) lowContrast.push(local);
-        prior = contrast;
-      }
+  const fill = palette.values["--bg-inverted-strong"];
+  for (const role of colors.inkRoles) {
+    const levels = colors.emphases.map(e => colors.invertedInk(role, e));
+    assert.deepEqual(levels.map(key => palette.inverted.alpha[key]),
+      role === "border" ? [15, 25, 40] : [50, 81, 96]);
+    let prior = 1;
+    for (const key of levels) {
+      const contrast = foundations.contrastRatio(palette.values["--" + key], fill);
+      assert.ok(contrast > prior, key);
+      prior = contrast;
     }
   }
-  // These are preview warnings, not exceptions to the product contrast check.
-  assert.deepEqual(lowContrast, [
-    "text-positive-inverted-subtle", "text-negative-inverted-subtle",
-    "text-accent-inverted-subtle", "text-warning-inverted-subtle",
-  ]);
+  const css = colors.colorCss(palette) + studio.cssExport(studio.workbenchDirection);
+  for (const sentiment of colors.sentiments) {
+    const old = colors.inkRoles.flatMap(role => colors.emphases.map(e => role + "-" + sentiment + "-inverted-" + e));
+    if (sentiment !== "neutral") old.push("bg-" + sentiment + "-inverted");
+    for (const id of old) {
+      assert.ok(!wb.componentTokens.includes(id), id);
+      assert.ok(!css.includes("--" + id + ":"), id);
+    }
+  }
 });
 
-test("Inverted overrides survive a remap and version restore without leaking to other roles", () => {
-  const plan = structuredClone({ ...colors.defaultColors, inverted: colors.defaultInverted });
-  const { inverted } = plan;
-  inverted.alpha["text-inverted-normal"] = 83;
-  inverted.overrides["text-positive-inverted-normal"] = 78;
-  inverted.overrides["border-positive-inverted-subtle"] = 0;
-  inverted.backgrounds.positive = "80";
-  plan.ramps.positive = "blue";
-  const rev = { schema: 1, id: "alpha", created: "2026-12-19", rationale: "Test opacity",
-    direction: { ...direction, colors: plan } };
-  assert.deepEqual(studio.revisions(JSON.stringify([rev]))[0], rev);
-  const { values, css } = colors.resolveColors(plan);
-  assert.equal(css["--bg-positive-inverted"], "var(--blue-80)");
-  assert.equal(values["--text-positive-inverted-normal"], "rgb(255 255 255 / 78%)");
-  assert.equal(values["--border-positive-inverted-subtle"], "rgb(255 255 255 / 0%)");
-  assert.equal(values["--text-brand-inverted-normal"], "rgb(255 255 255 / 83%)");
-  assert.equal(values["--icon-positive-inverted-normal"], "rgb(255 255 255 / 81%)");
-  assert.match(colors.colorCss(colors.resolveColors(plan)), /--text-positive-inverted-normal: rgb\(255 255 255 \/ 78%\)/);
-  delete inverted.overrides["text-positive-inverted-normal"];
-  assert.equal(colors.resolveColors(plan).values["--text-positive-inverted-normal"], "rgb(255 255 255 / 83%)");
-  for (const invalid of [
-    { backgrounds: { ...inverted.backgrounds, positive: "15" } },
-    { alpha: { ...inverted.alpha, "text-inverted-normal": 101 } },
-    { overrides: { "text-retired-inverted-strong": 17 } },
-    { overrides: { "bg-brand-inverted": 50 } },
-    { overrides: { "icon-positive-inverted-normal": -1 } },
-  ]) {
-    const copy = structuredClone(rev);
-    Object.assign(copy.direction.colors.inverted, invalid);
+test("Saved neutral shorthand migrates in recipes, raw bindings and typography", () => {
+  const changes = { roles: { "text-normal": ["grey-925","grey-75"] }, input: { roles: {
+    placeholder: "text-subtle", value: "text-strong", border: "border-normal" } },
+    kbd: { borderColor: "border-subtle" } };
+  const [v] = studio.revisions(JSON.stringify([{ schema:1, id:"old", created:"today", rationale:"",
+    direction:{...direction, changes, styles:{md:{color:"text-normal"}}} }]));
+  assert.equal(v.direction.styles.md.color, "text-neutral-normal");
+  assert.deepEqual(v.direction.changes.roles["text-neutral-normal"], changes.roles["text-normal"]);
+  assert.deepEqual(v.direction.changes.input.roles, { placeholder:"text-neutral-subtle",
+    value:"text-neutral-strong", border:"border-neutral-normal" });
+  assert.equal(v.direction.changes.kbd.borderColor, "border-neutral-subtle");
+  assert.deepEqual(wb.readChanges(JSON.stringify(changes)), v.direction.changes);
+});
+
+test("Older sentiment and overlay settings migrate without restoring extra tokens", () => {
+  const plan = structuredClone(colors.defaultColors);
+  delete plan.ramps.inverted;
+  plan.ramps.warning = "yellow";
+  plan.shades["icon-warning-normal"] = "70";
+  plan.inverted = { ...colors.defaultInverted, backgrounds: { neutral: "90" },
+    overrides: { "text-neutral-inverted-normal": 77 } };
+  plan.interactions = { hover: 4, selected: 6, invertedHover: 6, invertedSelected: 10, disabledInk: 40 };
+  const changes = { menu: { roles: { fill: "bg-positive-inverted", icon: "icon-warning-normal",
+    item: "text-brand-inverted-normal" } }, kbd: { textColor: "text-on-brand" },
+    lineTabs: { roles: { indicator: "border-emphasis" } }, composer: { icon: "text-on-brand" } };
+  const rev = { schema: 1, id: "old", created: "today", rationale: "", direction: { ...direction, colors: plan, changes } };
+  const [saved] = studio.revisions(JSON.stringify([rev]));
+  assert.deepEqual(saved.direction.changes.menu.roles, {fill:"bg-inverted-strong", icon:"icon-neutral-normal", item:"text-inverted-normal"});
+  assert.equal(saved.direction.changes.composer.icon, "icon-inverted-strong");
+  assert.equal(saved.direction.changes.lineTabs.roles.indicator, "border-neutral-strong");
+  assert.equal(saved.direction.changes.kbd.textColor, "text-inverted-strong");
+  const {pair} = studio.resolveDirection(saved.direction);
+  assert.equal(pair.light["--text-inverted-normal"], "rgb(255 255 255 / 77%)");
+  assert.equal(pair.light["--overlay-disabled"], "rgb(255 255 255 / 60%)");
+  assert.equal(pair.light["--bg-inverted-strong"], pair.light["--grey-90"]);
+  assert.deepEqual(studio.revisions(JSON.stringify([saved])), [saved]);
+  assert.doesNotMatch(studio.cssExport(saved.direction), /--(?:text-on-brand|border-emphasis|overlay-pressed|overlay-inverted|icon-warning)/);
+  for (const value of [101, -1, "50", null]) {
+    const copy = structuredClone(saved);
+    copy.direction.colors.inverted.alpha["icon-inverted-normal"] = value;
     assert.throws(() => studio.revisions(JSON.stringify([copy])));
+  }
+});
+
+test("Disabled overlay composites over the entire control and preserves zero", () => {
+  for (const disabled of [0, 50, 100]) {
+    const d = structuredClone(studio.workbenchDirection);
+    d.colors.interactions.disabled = disabled;
+    const {pair} = studio.resolveDirection(d);
+    for (const mode of wb.modes) {
+      const palette = pair[mode];
+      const layer = palette["--overlay-disabled"];
+      const fill = palette["--bg-inverted-strong"];
+      const ink = foundations.compositeColor(palette["--text-inverted-strong"], fill);
+      const check = wb.buttonChecks(palette, d.changes).find(c => c.name === "solid / disabled");
+      assert.equal(check.score, foundations.contrastRatio(foundations.compositeColor(layer, ink),
+        foundations.compositeColor(layer, fill)));
+      if (disabled === 100) assert.equal(check.score, 1);
+    }
   }
 });
 
@@ -602,7 +635,7 @@ test("Studio restores version ancestry and rationale and rejects renamed depende
     rationale: "Compare corners", parent: null, direction: draft };
   const list = [{ ...v, id: "second", parent: "first" }, v];
   assert.deepEqual(studio.revisions(JSON.stringify(list)), list);
-  for (const patch of [{ roles: { "text-normal": ["grey-removed", "grey-0"] } },
+  for (const patch of [{ roles: { "text-neutral-normal": ["grey-removed", "grey-0"] } },
     { raw: { "retired-stop": "#ffffff" } }]) {
     const copy = structuredClone(list);
     Object.assign(copy[0].direction.changes, patch);
@@ -630,7 +663,7 @@ test("Studio exports both modes and scales display type independently of control
 
 test("Studio reports invalid type, overlapping sizes and low contrast before preview", () => {
   for (const changes of [{ typography: { sizes: { md: 11 } } }, { heights: { md: 24 } },
-    { roles: { "text-normal": ["grey-925", "grey-1000"] } }]) {
+    { roles: { "text-neutral-normal": ["grey-925", "grey-1000"] } }]) {
     assert.ok(studio.resolveDirection({ ...direction, changes }).issues.length, JSON.stringify(changes));
   }
 });
@@ -644,7 +677,7 @@ test("Studio starts with the curated shared scale and only xl linked", () => {
   assert.deepEqual(wb.steps.map(wb.typography(changed.changes.typography).size), [10,12,14,16,21,24,32,40]);
   for (const mode of ["light", "dark"]) {
     const vars = studio.variables(direction, studio.resolveDirection(direction).pair, mode);
-    assert.equal(vars["--text-4xl-color"], "var(--text-normal)");
+    assert.equal(vars["--text-4xl-color"], "var(--text-neutral-normal)");
     assert.equal(vars["--text-4xl-casing"], "none");
     assert.equal(vars["--text-4xl-decoration"], "none");
     assert.equal(vars["--text-4xl-slant"], "normal");
@@ -725,7 +758,7 @@ test("Space keeps linked details close and adjusts edges independently at narrow
 
 test("Studio preserves custom style, legacy spacing and mode settings across JSON and CSS", () => {
   const d = { ...direction, space: { unit: 4, phone: 75, inset: 3, gap: 0, stack: 4, gutter: 6, radius: 18 },
-    styles: { md: { weight: 455, family: "Inter", tracking: -0.012, numbers: "tabular-nums", color: "text-strong" } },
+    styles: { md: { weight: 455, family: "Inter", tracking: -0.012, numbers: "tabular-nums", color: "text-neutral-strong" } },
     walls: { grey: studio.startWall(direction, "grey") } };
   const v = { schema: 1, id: "one", parent: null, created: "2026-12-19", rationale: "Try smaller gaps", direction: d };
   assert.deepEqual(studio.revisions(JSON.stringify([v]))[0], v);
@@ -746,7 +779,7 @@ test("Studio preserves custom style, legacy spacing and mode settings across JSO
 
 test("Workbench checks both modes and blocks broken consumer pairs", () => {
   for (const theme of appearance.themeLibrary(null,null,null).themes) assert.deepEqual(wb.failures(theme,resolve({},theme)),[]);
-  const broken = resolve({roles:{"text-normal":["grey-925","grey-1000"]}});
+  const broken = resolve({roles:{"text-neutral-normal":["grey-925","grey-1000"]}});
   const problems = wb.failures(appearance.builtins[0],broken);
   assert.ok(problems.length && problems.every(p=>p.includes("dark")));
   assert.ok(wb.failures(appearance.builtins[0],resolve({roles:{"bg-neutral-strong":["grey-25","grey-975"]}})).length);
@@ -761,7 +794,7 @@ test("neutral emphasis is independent of the surface and interaction state", () 
     assert.ok(!wb.roleIds.some(id => id.includes("interactive") || id.startsWith("bg-") && id.endsWith("-hover")));
     for (const fill of ["--selected", "--primary"]) {
       const check = wb.contrastChecks(colors).find(c => c.fill === fill && c.state === "hover");
-      const over = foundations.compositeColor(colors[fill==="--primary" ? "--opposite-hover":"--overlay-hover"], colors[fill]);
+      const over = foundations.compositeColor(colors["--overlay-hover"], colors[fill]);
       assert.equal(check.score, foundations.contrastRatio(colors[check.ink], over));
     }
   }
@@ -777,16 +810,16 @@ test("solid buttons and Send invert independently of the brand accent", () => {
     assert.equal(colors["--primary"], colors["--" + wb.composerRole("action", {})]);
     assert.equal(colors["--primary-foreground"], colors["--" + wb.composerRole("icon", {})]);
     const opposite = accented[mode === "dark" ? "light" : "dark"];
-    assert.equal(colors["--bg-inverted"], opposite["--canvas"]);
-    assert.equal(colors["--opposite-hover"], opposite["--overlay-hover"]);
+    assert.equal(colors["--bg-inverted-strong"], opposite["--canvas"]);
+    assert.equal(colors["--opposite-hover"], undefined);
     const checks = wb.buttonChecks(colors, {});
     assert.equal(checks.length, 16);
-    assert.equal(checks.find(c=>c.name==="solid / disabled").role,"text-subtle");
-    assert.ok(wb.primitiveChoices("bg-inverted").every(id=>id.startsWith("grey-")));
-    assert.ok(checks.every(c => c.score >= 4.5));
-    const pressed = foundations.compositeColor(opposite["--overlay-pressed"], colors["--bg-inverted"]);
+    assert.equal(checks.find(c=>c.name==="solid / disabled").role,"text-inverted-strong");
+    assert.ok(wb.primitiveChoices("bg-inverted-strong").every(id=>id.startsWith("grey-")));
+    assert.ok(checks.every(c => c.score >= c.min));
+    const pressed = foundations.compositeColor(colors["--overlay-hover"], colors["--bg-inverted-strong"]);
     assert.equal(checks.find(c => c.name === "solid / pressed").score,
-      foundations.contrastRatio(colors["--text-inverted"], pressed));
+      foundations.contrastRatio(colors["--text-inverted-strong"], pressed));
   }
 });
 
@@ -801,25 +834,25 @@ test("button control sizes and label sizes are independent decisions", () => {
     ["lg", 32, 12, 8, 0, 20, "md", "medium", "tight"],
   ]);
   assert.deepEqual(wb.buttonMotion, { duration: 150, press: 99 });
-  assert.equal(wb.buttonRole("border"), "border-subtle");
+  assert.equal(wb.buttonRole("border"), "border-neutral-subtle");
   const colors = resolve({}).dark;
   const ghost = wb.composerChecks(colors, {}).find(c => c.name === "ghost / pressed");
-  const bg = foundations.compositeColor(colors["--overlay-pressed"], colors["--bg-neutral-normal"]);
-  assert.equal(ghost.score, foundations.contrastRatio(colors["--text-normal"], bg));
+  const bg = foundations.compositeColor(colors["--overlay-hover"], colors["--bg-neutral-normal"]);
+  assert.equal(ghost.score, foundations.contrastRatio(colors["--text-neutral-normal"], bg));
 });
 
 test("button sizes, motion and semantic edits survive storage with guardrails", () => {
   const sizes = { md: { ...wb.buttonDefaults.md, padding: 10 } };
-  const button = { sizes, motion: { duration: 120, press: 97 }, roles: { border: "border-normal" } };
+  const button = { sizes, motion: { duration: 120, press: 97 }, roles: { border: "border-neutral-normal" } };
   const read = value => wb.readChanges(JSON.stringify({ curve: 20, button: value }));
   assert.deepEqual(read(button), { curve: 20, button });
   assert.deepEqual(wb.controlSizeIssues({ button }), []);
-  assert.ok(wb.usages("border-normal", {button}).includes("Button / Outline border"));
+  assert.ok(wb.usages("border-neutral-normal", {button}).includes("Button / Outline border"));
   for (const invalid of [{ roles: { soft:"grey-100" } }, { motion: { duration: -1, press: 110 } },
     { sizes: { md: { ...sizes.md, padding: 41 } } }])
     assert.deepEqual(read(invalid), { curve:20 });
   assert.ok(wb.controlSizeIssues({ heights: {md:32} }).length);
-  const broken = resolve({roles: { "text-inverted": ["grey-1000", "grey-0"] }});
+  const broken = resolve({roles: { "text-inverted-strong": ["grey-1000", "grey-0"] }});
   assert.ok(wb.failures(appearance.builtins[0], broken).some(issue=>issue.includes("Button / solid")));
 });
 
@@ -827,7 +860,7 @@ test("Button and tab heights share a scale, including both track insets", () => 
   const changes = { heights:{sm:25, md:29, lg:31}, tabs:{inset:2} };
   assert.deepEqual(wb.readChanges(JSON.stringify(changes)), changes);
   for (const input of [{}, changes]) {
-    for (const size of wb.controlSizes) {
+    for (const size of wb.tabSizes) {
       const tab = wb.tabRecipe(input,size);
       assert.equal(tab.height + 2*tab.inset, wb.controlHeight(input,size));
     }
@@ -845,7 +878,7 @@ test("Old per-component heights retire without losing local geometry", () => {
     tabs:{height:28, gap:6, sizes:{sm:{height:24,icon:14},lg:{height:32,inset:4}}}
   }));
   assert.deepEqual(saved.button.sizes.lg,lg);
-  assert.deepEqual(saved.tabs,{gap:6,sizes:{sm:{icon:14},lg:{inset:4}}});
+  assert.deepEqual(saved.tabs,{gap:6,sizes:{sm:{icon:14}}});
   assert.deepEqual(wb.controlSizes.map(size => wb.controlHeight(saved,size)),[24,28,32]);
 });
 
@@ -853,7 +886,7 @@ test("Select shares control heights and saves independent geometry and menu deci
   const select = {
     size: "md", variant: "outline", sizes: {md: {...wb.buttonDefaults.md, radius: 5}},
     menu: {offset: 6, duration: 0}, icons: {Personal: null, Clueso: "monitor"},
-    roles: {active: "text-strong"},
+    roles: {active: "text-neutral-strong"},
   };
   const other = {tabs: {gap: 3}, heights: {md: 29}};
   const read = patch => wb.readChanges(JSON.stringify({...other, select: {...select, ...patch}}));
@@ -862,7 +895,7 @@ test("Select shares control heights and saves independent geometry and menu deci
   assert.equal(wb.selectRecipe(read({})).radius, 5);
   assert.equal(wb.selectRecipe(read({}), "sm").radius, wb.buttonDefaults.sm.radius);
   assert.equal(wb.selectRecipe(read({})).menu.duration, 0);
-  assert.ok(wb.usages("text-strong", read({})).includes("Select / Selected label"));
+  assert.ok(wb.usages("text-neutral-strong", read({})).includes("Select / Selected label"));
   for (const invalid of [{variant:"solid"}, {size:"xl"}, {menu:{inset:99}}, {roles:{label:"bg-unknown"}},
     {sizes:{lg:null}}, {icons:{All:"home"}}, {sizes:{md:{...wb.buttonDefaults.md, gap:33}}}]) {
     assert.deepEqual(read(invalid), other);
@@ -876,7 +909,7 @@ test("Select uses the applied outline and separates trigger and option spacing",
   assert.equal(recipe.variant, "outline");
   assert.equal(recipe.height, 32);
   assert.equal(recipe.menu.radius, 0);
-  assert.equal(wb.selectRole("border", {}), "border-subtle");
+  assert.equal(wb.selectRole("border", {}), "border-neutral-subtle");
   const read = triggerGap => wb.readChanges(JSON.stringify({select:{sizes:{lg:{...wb.buttonDefaults.lg, gap:6, triggerGap}}},curve:22}));
   assert.equal(wb.selectRecipe(read(undefined)).triggerGap, 6);
   assert.equal(wb.selectRecipe(read(0)).triggerGap, 0);
@@ -886,7 +919,7 @@ test("Select uses the applied outline and separates trigger and option spacing",
 
 test("Input defaults match the applied square Workbench fields", () => {
   assert.equal(wb.inputRecipe({}).height,32);
-  assert.equal(wb.inputRole("value",{}),"text-strong");
+  assert.equal(wb.inputRole("value",{}),"text-neutral-strong");
   assert.deepEqual(wb.controlSizes.map(size=>{
     const r=wb.inputGeometry(size);
     return [r.padding,r.icon,r.gap,r.radius,r.text.size,r.text.weight,r.text.line];
@@ -903,7 +936,7 @@ test("Tooltip and Slider start from the applied square presets", () => {
     padding:8,vertical:5,radius:0,offset:8,delay:300,duration:120,
   });
   assert.deepEqual(wb.sliderDefaults,{track:2,thumb:14,radius:0,growth:0,duration:150});
-  assert.deepEqual(wb.sliderPartIds.map(id=>wb.sliderRole(id,{})),["border-normal","text-strong","text-strong"]);
+  assert.deepEqual(wb.sliderPartIds.map(id=>wb.sliderRole(id,{})),["border-neutral-normal","bg-inverted-strong","bg-inverted-strong"]);
 });
 
 test("Menu starts with the reviewed Workbench preset without saved edits", () => {
@@ -921,14 +954,14 @@ test("Menu starts with the reviewed Workbench preset without saved edits", () =>
     [32, 8, 0, 16, 8, "md", "regular", "tight"],
   ]);
   assert.deepEqual(Object.fromEntries(wb.menuPartIds.map(id => [id, wb.menuRole(id, {})])), {
-    fill: "bg-neutral-subtle", border: "border-subtle", item: "text-normal",
-    icon: "text-subtle", divider: "border-subtle",
+    fill: "bg-neutral-subtle", border: "border-neutral-subtle", item: "text-neutral-normal",
+    icon: "icon-neutral-subtle", divider: "border-neutral-subtle",
   });
 });
 
 test("Menu inherits the Select popup until overridden without changing Select", () => {
-  const select={menu:{radius:6,duration:200},roles:{item:"text-strong",border:"border-normal"}};
-  const menu={size:"sm",surface:{radius:0},roles:{item:"text-normal"},icons:false,
+  const select={menu:{radius:6,duration:200},roles:{item:"text-neutral-strong",border:"border-neutral-normal"}};
+  const menu={size:"sm",surface:{radius:0},roles:{item:"text-neutral-normal"},icons:false,
     sizes:{sm:{...wb.inputGeometry("sm"),icon:24}}};
   const read=patch=>wb.readChanges(JSON.stringify({select,menu:{...menu,...patch}}));
   assert.deepEqual(read({}),{select,menu});
@@ -936,9 +969,9 @@ test("Menu inherits the Select popup until overridden without changing Select", 
   assert.equal(wb.menuRecipe(read({})).surface.duration,200);
   assert.equal(wb.menuRecipe(read({})).surface.radius,0);
   assert.equal(wb.selectRecipe(read({})).menu.radius,6);
-  assert.equal(wb.menuRole("divider",read({})),"border-normal");
-  assert.equal(wb.menuRole("item",{select}),"text-strong");
-  assert.ok(wb.usages("text-normal",read({})).includes("Menu / Label"));
+  assert.equal(wb.menuRole("divider",read({})),"border-neutral-normal");
+  assert.equal(wb.menuRole("item",{select}),"text-neutral-strong");
+  assert.ok(wb.usages("text-neutral-normal",read({})).includes("Menu / Label"));
   assert.deepEqual(wb.controlSizeIssues(read({})),[]);
   assert.ok(wb.controlSizeIssues(read({icons:true})).some(s=>s.includes("Menu sm")));
   for(const patch of [{size:"xl"},{surface:{offset:60}},{roles:{item:"border-unknown"}},{icons:0},{sizes:{sm:null}}])
@@ -953,7 +986,7 @@ test("Menu checks text and icons against the actual background and overlays", ()
     const checks=wb.menuChecks(colors,changes);
     assert.equal(checks.filter(c=>c.min===4.5).length,3);
     assert.ok(checks.every(c=>c.score>=c.min));
-    const broken=wb.menuChecks({...colors,"--text-normal":colors["--bg-neutral-subtle"]},changes);
+    const broken=wb.menuChecks({...colors,"--text-neutral-normal":colors["--bg-neutral-subtle"]},changes);
     assert.ok(broken.some(c=>c.name==="Label / pressed" && c.score<c.min));
   }
 });
@@ -961,16 +994,16 @@ test("Menu checks text and icons against the actual background and overlays", ()
 test("Tooltip and Slider settings validate independently and preserve neighboring edits", () => {
   const input = {size:"md"};
   const tooltip = {variant:"Neutral", delay:0, duration:0, text:{size:"sm",weight:"regular",line:"tight"}};
-  const slider = {thumb:16, track:6, growth:0, roles:{handle:"text-normal"}};
+  const slider = {thumb:16, track:6, growth:0, roles:{handle:"text-neutral-normal"}};
   const read = changes=>wb.readChanges(JSON.stringify({input,tooltip,slider,...changes}));
   assert.deepEqual(read({}),{input,tooltip,slider});
   assert.equal(wb.tooltipRecipe(read({})).delay,0);
-  assert.equal(wb.tooltipRecipe(read({})).ink,"text-strong");
-  assert.ok(wb.usages("text-normal",read({})).includes("Slider / Thumb"));
-  assert.ok(wb.usages("text-strong",read({})).includes("Tooltip / Text"));
+  assert.equal(wb.tooltipRecipe(read({})).ink,"text-neutral-strong");
+  assert.ok(wb.usages("text-neutral-normal",read({})).includes("Slider / Thumb"));
+  assert.ok(wb.usages("text-neutral-strong",read({})).includes("Tooltip / Text"));
   for(const entry of [null,[],{delay:-1},{variant:"Light"},{text:null},{padding:17},{duration:7}])
     assert.deepEqual(read({tooltip:entry}),{input,slider});
-  for(const entry of [null,[],{thumb:30},{track:0},{roles:{rail:"text-unknown"}},{roles:{bad:"text-normal"}}])
+  for(const entry of [null,[],{thumb:30},{track:0},{roles:{rail:"text-unknown"}},{roles:{bad:"text-neutral-normal"}}])
     assert.deepEqual(read({slider:entry}),{input,tooltip});
 });
 
@@ -984,7 +1017,7 @@ test("Tooltip text and slider parts check actual semantic pairs in both modes", 
       assert.ok(wb.tooltipChecks(colors,changes)[0].score>=4.5);
       assert.equal(wb.tooltipChecks({...colors,["--"+ink]:colors["--"+fill]},changes)[0].score,1);
       assert.ok(wb.sliderChecks(colors,changes).every(c=>c.score>=3));
-      const broken={...colors,"--border-normal":colors["--text-strong"]};
+      const broken={...colors,"--border-neutral-normal":colors["--text-neutral-strong"]};
       assert.ok(wb.sliderChecks(broken,changes).every(c=>c.score<3));
     }
   }
@@ -992,7 +1025,7 @@ test("Tooltip text and slider parts check actual semantic pairs in both modes", 
 
 test("Input saves geometry by size and drops invalid edits without losing other controls", () => {
   const md = {...wb.inputGeometry("md"), radius:4, icon:17, gap:8};
-  const input = {size:"md", sizes:{md}, variant:"soft", duration:0, roles:{value:"text-strong"}};
+  const input = {size:"md", sizes:{md}, variant:"soft", duration:0, roles:{value:"text-neutral-strong"}};
   const other = {heights:{md:29}, select:{size:"sm"}};
   const read = patch => wb.readChanges(JSON.stringify({...other,input:{...input,...patch}}));
   assert.deepEqual(read({}), {...other,input});
@@ -1001,7 +1034,7 @@ test("Input saves geometry by size and drops invalid edits without losing other 
   assert.equal(r.radius,4);
   assert.equal(r.duration,0);
   assert.equal(wb.inputRecipe(read({}),"sm").radius,0);
-  assert.ok(wb.usages("text-strong",read({})).includes("Input / Value"));
+  assert.ok(wb.usages("text-neutral-strong",read({})).includes("Input / Value"));
   for (const patch of [{activeShadow:{spread:-1}}, {activeShadow:{opacity:101}}, {activeShadow:{blur:25}},
     {variant:"ghost"},{size:"xl"},{duration:-1},{roles:{value:"border-unknown"}},
     {sizes:{md:{...md,radius:42}}},{sizes:{md:null}}])
@@ -1020,54 +1053,74 @@ test("Input checks value, placeholder, icons and focus across variants", () => {
       assert.equal(checks.filter(c=>c.min===4.5).length,6);
       assert.ok(checks.every(c=>c.score>=c.min));
       const fill = variant==="soft" ? colors["--bg-neutral-normal"] : colors["--canvas"];
-      const broken = wb.inputChecks({...colors,"--text-subtle":fill},changes);
+      const broken = wb.inputChecks({...colors,"--text-neutral-subtle":fill},changes);
       assert.ok(broken.some(c=>c.name==="Placeholder / rest" && c.score<c.min));
     }
   }
 });
 
 test("Line tabs retain applied presets and keep icon and underline spacing independent", () => {
-  assert.equal(wb.lineTabDefaults.size,"sm");
-  assert.deepEqual(wb.controlSizes.map(size => {
+  assert.equal(wb.lineTabDefaults.size,"md");
+  assert.deepEqual(wb.tabSizes.map(size => {
     const r = wb.lineTabRecipe({}, size);
     return [r.height, r.padding, r.gap, r.text.size, r.text.weight, r.thickness, r.lineGap];
   }), [
     [24,6,12,"xs","medium",1,2],
-    [28,8,8,"sm","medium",1,2],
-    [32,6,10,"sm","medium",1,2],
+    [28,8,12,"sm","medium",1,4],
   ]);
   const tabs = {layout:"Label"};
-  const lg = {padding:6, gap:10, text:wb.tabDefaults.text, icon:18, iconGap:3, lineGap:2};
-  const saved = {layout:"Trailing", icons:{Composer:"Drafts", Tabs:null}, sizes:{lg}};
+  const md = {padding:6, gap:10, text:wb.tabDefaults.text, icon:18, iconGap:3, lineGap:2};
+  const saved = {layout:"Trailing", icons:{Composer:"Drafts", Tabs:null}, sizes:{md}};
   const read = patch => wb.readChanges(JSON.stringify({tabs,lineTabs:{...saved,...patch}}));
   assert.deepEqual(read({}), {tabs,lineTabs:saved});
   assert.equal(wb.lineTabRecipe(read({})).lineGap, 2);
   assert.equal(wb.lineTabRecipe(read({}),"sm").lineGap, 2);
   assert.deepEqual(wb.controlSizeIssues(read({})), []);
-  const tooTall = read({sizes:{lg:{...lg,icon:24,lineGap:6}}});
-  assert.ok(wb.controlSizeIssues(tooTall).some(issue=>issue.includes("Line tabs lg")));
+  const tooTall = read({sizes:{md:{...md,icon:24,lineGap:6}}});
+  assert.ok(wb.controlSizeIssues(tooTall).some(issue=>issue.includes("Line tabs md")));
   for (const invalid of [{layout:"Above"}, {icons:{Other:"Drafts"}}, {icons:{Tabs:4}},
-    ...[{icon:25},{iconGap:13},{lineGap:-1}].map(patch=>({sizes:{lg:{...lg,...patch}}}))])
+    ...[{icon:25},{iconGap:13},{lineGap:-1}].map(patch=>({sizes:{md:{...md,...patch}}}))])
     assert.deepEqual(read(invalid), {tabs});
+});
+
+test("Graphite line tabs use brand and preserve custom neutral shades", () => {
+  const draft = studio.workbenchDirection;
+  const { colors: palette, pair } = studio.resolveDirection(draft);
+  const role = wb.lineTabRole("indicator", draft.changes);
+  assert.equal(role, "border-brand-strong");
+  const neutral = "border-neutral-strong";
+  assert.equal(pair.light["--" + neutral], palette.ramps.grey["90"]);
+  const indicators = wb.lineTabChecks(pair.light, draft.changes).filter(c => c.role === role);
+  assert.equal(indicators.length, 2);
+  assert.ok(indicators.every(c => c.min === 3));
+  const fallback = wb.lineTabChecks(pair.light, {}).filter(c => c.role === neutral);
+  assert.equal(fallback.length, 2);
+  assert.ok(fallback.every(c => c.score >= c.min));
+
+  const saved = structuredClone(draft);
+  saved.colors.shades[neutral] = "40";
+  const restored = studio.resolveDirection(saved);
+  assert.equal(restored.pair.light["--" + neutral], palette.ramps.grey["40"]);
+  assert.equal(restored.pair.dark["--" + neutral], pair.dark["--" + neutral]);
 });
 
 test("Line tab geometry and bindings persist independently of segmented tabs", () => {
   const tabs = {gap: 3};
-  const lineTabs = {size:"lg", thickness:1, duration:0, roles:{indicator:"text-strong"},
-    sizes:{lg:{gap:24,padding:0,text:wb.tabDefaults.text}}};
+  const lineTabs = {size:"md", thickness:1, duration:0, roles:{indicator:"text-neutral-strong"},
+    sizes:{md:{gap:24,padding:0,text:wb.tabDefaults.text}}};
   const read = patch => wb.readChanges(JSON.stringify({tabs,lineTabs:{...lineTabs,...patch}}));
   assert.deepEqual(read({}), {tabs,lineTabs});
-  assert.equal(wb.lineTabRecipe(read({})).height, 32);
+  assert.equal(wb.lineTabRecipe(read({})).height, 28);
   assert.equal(wb.lineTabRecipe(read({})).gap, 24);
   assert.equal(wb.tabRecipe(read({})).gap, 3);
-  assert.equal(wb.lineTabRole("indicator",read({})), "text-strong");
+  assert.equal(wb.lineTabRole("indicator",read({})), "text-neutral-strong");
   for (const patch of [{thickness:0},{roles:{indicator:"bg-unknown"}},{sizes:{md:null}},{duration:-1}])
     assert.deepEqual(read(patch), {tabs});
   const pair = resolve(read({}));
   for (const mode of wb.modes) {
     const checks = wb.lineTabChecks(pair[mode],read({}));
     assert.ok(checks.every(c=>c.score>=c.min));
-    assert.equal(checks.filter(c=>c.role==="text-strong" && c.min===3).length,2);
+    assert.equal(checks.filter(c=>c.role==="text-neutral-strong" && c.min===3).length,2);
     assert.ok(!checks.some(c => c.min === 3 && c.name.endsWith("/ hover")));
   }
 });
@@ -1079,8 +1132,8 @@ test("Select checks trigger and menu labels against rest and overlay colors", ()
     const checks = wb.selectChecks(colors, {});
     assert.equal(checks.filter(check => check.min === 4.5).length, 12);
     assert.ok(checks.every(c => c.score >= c.min));
-    const broken = wb.selectChecks({...colors, "--text-strong":colors["--bg-neutral-strong"]},
-      {select:{roles:{active:"text-strong"}}});
+    const broken = wb.selectChecks({...colors, "--text-neutral-strong":colors["--bg-neutral-strong"]},
+      {select:{roles:{active:"text-neutral-strong"}}});
     assert.ok(broken.some(c => c.name === "Selected / rest" && c.score < c.min));
   }
 });
@@ -1102,39 +1155,56 @@ test("Workspace tab presets keep earlier medium settings, motion and icon choice
     sizes: {sm:{padding:5},lg:{icon:21,iconGap:9}}};
   const read = value => wb.readChanges(JSON.stringify({tabs:value, curve:20}));
   assert.deepEqual(read(original).tabs, original);
-  assert.deepEqual(read(tabs).tabs, tabs);
-  assert.equal(wb.tabRecipe({tabs}).padding, 11);
-  assert.equal(wb.tabRecipe({tabs},"sm").padding, 5);
-  assert.equal(wb.tabRecipe({tabs},"lg").height, 24);
-  assert.equal(wb.tabRecipe({tabs},"lg").icon, 21);
-  assert.equal(wb.tabRecipe({tabs},"lg").duration, 90);
+  const migrated = read(tabs).tabs;
+  assert.deepEqual(migrated, {...tabs, size:"md", sizes:{sm:{padding:5}}});
+  assert.equal(wb.tabRecipe({tabs:migrated}).padding, 11);
+  assert.equal(wb.tabRecipe({tabs:migrated},"sm").padding, 5);
+  assert.equal(wb.tabRecipe({tabs:migrated}).duration, 90);
   for (const bad of [{size:"other"}, {layout:"Top"}, {icons:{Other:"Home"}},
     {sizes:{sm:{roles:{}}}}, {sizes:{lg:{icon:99}}}, {sizes:{md:{height:25}}}])
     assert.deepEqual(read(bad), {curve:20});
 });
 
-test("Workspace tabs preserve the applied geometry and leading icons", () => {
-  assert.deepEqual(wb.workspaceTabDefaults, {size:"sm", layout:"Leading"});
-  assert.deepEqual(wb.controlSizes.map(id => {
+test("Large tabs migrate to medium without overwriting saved settings or leaking into exports", () => {
+  const changes = {
+    tabs: { size:"lg", radius:3, sizes:{lg:{radius:5}}, icons:{All:null} },
+    lineTabs: { size:"lg", duration:70, roles:{indicator:"border-neutral-strong"},
+      sizes:{md:{padding:7,gap:9,text:wb.tabDefaults.text}, lg:{padding:12,gap:18,text:wb.tabDefaults.text}} },
+  };
+  const rev = {schema:1, id:"tabs", created:"today", rationale:"", direction:{...direction, changes}};
+  const [saved] = studio.revisions(JSON.stringify([rev]));
+  const c = saved.direction.changes;
+  assert.deepEqual(c, wb.readChanges(JSON.stringify(changes)));
+  assert.deepEqual(c.tabs, {size:"md", radius:3, icons:{All:null}});
+  assert.deepEqual(c.lineTabs, {...changes.lineTabs, size:"md", sizes:{md:changes.lineTabs.sizes.md}});
+  assert.deepEqual(studio.sizeGroup(c, "lg", {radius:6}).tabs, c.tabs);
+  assert.doesNotMatch(studio.cssExport(saved.direction), /--tab-lg-/);
+  assert.doesNotMatch(JSON.stringify(copyPayload(saved.direction, "Tabs", false)), /"lg"/);
+});
+
+test("Workspace tabs offer two sizes and default to medium without icons", () => {
+  assert.deepEqual(wb.tabSizes, ["sm","md"]);
+  assert.deepEqual(studio.workbenchDirection.changes.tabs.icons, {All:null, Personal:null, Clueso:null});
+  assert.deepEqual(wb.workspaceTabDefaults, {size:"md", layout:"Leading"});
+  assert.deepEqual(wb.tabSizes.map(id => {
     const {height, inset, padding, gap, icon, iconGap, radius, text} = wb.tabRecipe({}, id);
     return [height, inset, padding, gap, icon, iconGap, radius, text.size, text.weight];
   }), [
     [20, 2, 7, 2, 14, 6, 0, "xs", "medium"],
     [22, 3, 8, 6, 15, 6, 0, "xs", "medium"],
-    [24, 4, 14, 4, 16, 8, 0, "sm", "regular"],
   ]);
 });
 
 test("Rounded segmented tracks follow the inset while square tracks stay square", () => {
-  const tracks = changes => wb.controlSizes.map(size => wb.tabRecipe(changes, size).trackRadius);
-  assert.deepEqual(tracks({}), [0, 0, 0]);
-  const tabs = { radius: 4, sizes: { sm: { radius: 4 }, lg: { radius: 4 } } };
-  assert.deepEqual(tracks({ tabs }), [6, 7, 8]);
+  const tracks = changes => wb.tabSizes.map(size => wb.tabRecipe(changes, size).trackRadius);
+  assert.deepEqual(tracks({}), [0, 0]);
+  const tabs = { radius: 4, sizes: { sm: { radius: 4 } } };
+  assert.deepEqual(tracks({ tabs }), [6, 7]);
   const custom = { tabs: { radius: 4, inset: 0, sizes: {
-    sm: { radius: 0, inset: 5 }, lg: { radius: 4, inset: 2 },
+    sm: { radius: 0, inset: 5 },
   } } };
   const saved = wb.readChanges(JSON.stringify(custom));
-  assert.deepEqual(tracks(saved), [0, 4, 6]);
+  assert.deepEqual(tracks(saved), [0, 4]);
   assert.deepEqual(saved, custom);
 });
 
@@ -1159,16 +1229,16 @@ test("Retiring the selection role preserves saved sizes and strong bindings", ()
 });
 
 test("Strong neutral ink uses opposite endpoints and preserves contrast order", () => {
-  const changes = {tabs:{roles:{active:"text-strong",label:"text-normal"}}};
+  const changes = {tabs:{roles:{active:"text-neutral-strong",label:"text-neutral-normal"}}};
   assert.deepEqual(wb.readChanges(JSON.stringify(changes)),changes);
   const pair = resolve(changes);
   for (const mode of wb.modes) {
     const colors = pair[mode];
-    assert.equal(colors["--text-strong"],pair.palette[mode === "light" ? "grey-1000" : "grey-0"]);
-    assert.equal(wb.tabChecks(colors,changes).find(c=>c.name==="Selected / rest").role,"text-strong");
+    assert.equal(colors["--text-neutral-strong"],pair.palette[mode === "light" ? "grey-1000" : "grey-0"]);
+    assert.equal(wb.tabChecks(colors,changes).find(c=>c.name==="Selected / rest").role,"text-neutral-strong");
   }
   assert.deepEqual(wb.failures(appearance.builtins[0],pair),[]);
-  const broken = resolve({roles:{"text-strong":["grey-650","grey-350"]}});
+  const broken = resolve({roles:{"text-neutral-strong":["grey-650","grey-350"]}});
   assert.ok(wb.failures(appearance.builtins[0],broken).some(s=>s.includes("Text contrast")));
 });
 
@@ -1180,9 +1250,10 @@ test("Workbench tabs check selected and unselected layers and reject invisible s
     assert.ok(!checks.some(c => c.name.startsWith("Selected") && c.name.endsWith("/ hover")));
     for (const [label, surface] of [["Selected", "--bg-neutral-strong"], ["Unselected", "--raised"]]) {
       for (const state of label === "Selected" ? ["pressed"] : ["hover", "pressed"]) {
-        const bg = foundations.compositeColor(colors["--overlay-" + state], colors[surface]);
+        const base = label === "Selected" ? foundations.compositeColor(colors["--overlay-selected"], colors["--raised"]) : colors[surface];
+        const bg = foundations.compositeColor(colors["--overlay-hover"], base);
         const check = checks.find(c => c.name === label + " / " + state);
-        assert.equal(check.score, foundations.contrastRatio(colors["--text-normal"], bg));
+        assert.equal(check.score, foundations.contrastRatio(colors["--text-neutral-normal"], bg));
       }
     }
   }
@@ -1219,7 +1290,7 @@ test("applied Workbench settings seed new libraries without duplicating saved Br
 });
 
 test("shared primitives propagate through role bindings and surface overrides", () => {
-  const changes={raw:{"grey-75":"#eeeeff"},surfaces:{"--body":"text-subtle"},type:{nav:{size:16,weight:450,leading:1.4}}};
+  const changes={raw:{"grey-75":"#eeeeff"},surfaces:{"--body":"text-neutral-subtle"},type:{nav:{size:16,weight:450,leading:1.4}}};
   const loaded=wb.readChanges(JSON.stringify(changes));
   const pair=resolve(loaded);
   assert.equal(pair.dark["--foreground"],"#eeeeff");
@@ -1289,8 +1360,8 @@ test("Graphite uses the reviewed sidebar without changing unconfigured recipes",
   });
   assert.deepEqual(sidebarOptions, { search: "Input", dividers: [], expand: "open-panel" });
   assert.deepEqual(sidebar, {
-    count: "text-subtle", shortcutBorder: "border-subtle", avatarFill: "bg-neutral-strong",
-    avatarInk: "text-subtle", selection: "overlay-selected",
+    count: "text-neutral-subtle", shortcutBorder: "border-neutral-subtle", avatarFill: "bg-neutral-strong",
+    avatarInk: "icon-neutral-subtle", selection: "overlay-selected",
   });
   assert.deepEqual(sidebarText.rows, { size: "xs", weight: "regular", line: "tight" });
   const [saved] = studio.revisions(JSON.stringify([{
@@ -1318,7 +1389,7 @@ test("Sidebar geometry, row type and bindings travel together without saving pre
     dividers: ["home", "collection-2", "account"],
   };
   d.changes.sidebar = {
-    selection: "bg-accent-normal", label: "text-neutral-normal", count: "text-strong",
+    selection: "bg-accent-normal", label: "text-neutral-normal", count: "text-neutral-strong",
     shortcutBorder: "border-neutral-normal", avatarFill: "bg-brand-normal", avatarInk: "text-brand-strong",
   };
   d.changes.sidebarText = { rows: { size: "sm", weight: "medium", line: "tight" } };
@@ -1331,7 +1402,7 @@ test("Sidebar geometry, row type and bindings travel together without saving pre
     assert.ok(css.includes("--sidebar-" + key + ": " + n + "px;"));
   assert.ok(css.includes("--sidebar-selection: var(--bg-accent-normal);"));
   assert.ok(css.includes("--sidebar-label: var(--text-neutral-normal);"));
-  assert.ok(css.includes("--sidebar-count: var(--text-strong);"));
+  assert.ok(css.includes("--sidebar-count: var(--text-neutral-strong);"));
   assert.ok(css.includes("--sidebar-avatarFill: var(--bg-brand-normal);"));
   assert.ok(css.includes("--sidebar-row-font: " + wb.textFont(d.changes.sidebarText.rows) + ";"));
   for (const layout of [null, [], { collapsed: true }, { width: 321 }, { padding: 3 },
@@ -1372,9 +1443,9 @@ test("Sidebar separators are positional and an empty list removes the default", 
 });
 
 test("sidebar decisions reference roles directly and retain saved assignments", () => {
-  const migrated = wb.readChanges(JSON.stringify({ surfaces: { "--rail": "bg-neutral-normal", "--body": "text-subtle" } }), true);
+  const migrated = wb.readChanges(JSON.stringify({ surfaces: { "--rail": "bg-neutral-normal", "--body": "text-neutral-subtle" } }), true);
   assert.deepEqual(migrated.sidebar, { background: "bg-neutral" });
-  assert.deepEqual(migrated.surfaces, { "--body": "text-subtle" });
+  assert.deepEqual(migrated.surfaces, { "--body": "text-neutral-subtle" });
   assert.ok(wb.usages("bg-neutral", migrated).includes("Sidebar / Background"));
   assert.ok(!wb.usages("bg-neutral-subtle", migrated).includes("Sidebar / Background"));
   assert.equal(resolve(migrated).dark["--rail"], undefined);
@@ -1388,7 +1459,7 @@ test("sidebar decisions reference roles directly and retain saved assignments", 
 
 test("Sidebar shortcut ink follows its role on both Search surfaces", () => {
   for (const search of ["Row", "Input"]) {
-    const edits = { sidebar: { count: "text-strong" }, sidebarOptions: { search }, input: { variant: "outline" } };
+    const edits = { sidebar: { count: "text-neutral-strong" }, sidebarOptions: { search }, input: { variant: "outline" } };
     assert.equal(wb.sidebarVariables(edits)["--sidebar-search-fill"], "var(--bg-neutral)");
     const pair = resolve(edits);
     for (const mode of wb.modes) {
@@ -1397,8 +1468,8 @@ test("Sidebar shortcut ink follows its role on both Search surfaces", () => {
       const fill = colors[search === "Input" ? "--bg-neutral" : "--bg-neutral-subtle"];
       const hover = foundations.compositeColor(colors["--overlay-hover"], fill);
       const shortcut = checks.find(c => c.name === "Search shortcut · Hover");
-      assert.equal(shortcut.role, "text-strong");
-      assert.equal(shortcut.score, foundations.contrastRatio(colors["--text-strong"], hover));
+      assert.equal(shortcut.role, "text-neutral-strong");
+      assert.equal(shortcut.score, foundations.contrastRatio(colors["--text-neutral-strong"], hover));
       assert.equal(checks.some(c => c.name.includes("Selected · Hover")), false);
       assert.ok(checks.some(c => c.name === "Active label · Hover"));
     }
@@ -1411,27 +1482,27 @@ test("sidebar contrast uses pressed overlays on both selected and ordinary rows"
   const colors = pair.dark;
   const checks = wb.sidebarChecks(colors, {});
   for (const selected of [false, true]) {
-    const fill = colors[selected ? "--bg-neutral-strong" : "--bg-neutral-subtle"];
-    const pressed = foundations.compositeColor(colors["--overlay-pressed"], fill);
+    const fill = selected ? foundations.compositeColor(colors["--overlay-selected"], colors["--bg-neutral-subtle"]) : colors["--bg-neutral-subtle"];
+    const pressed = foundations.compositeColor(colors["--overlay-hover"], fill);
     assert.equal(checks.find(c => c.name === "Active label · " + (selected ? "Selected · " : "") + "Pressed").score,
-      foundations.contrastRatio(colors["--text-normal"], pressed));
+      foundations.contrastRatio(colors["--text-neutral-normal"], pressed));
   }
   const invalid = resolve({ roles: { "overlay-hover": ["black-4", "white-9"] } });
-  assert.ok(wb.failures(theme, invalid).some(p => p.includes("dark · Pressed opacity")));
+  assert.ok(!wb.failures(theme, invalid).some(p => p.includes("Pressed opacity")));
   assert.deepEqual(wb.readChanges('{"roles":{"overlay-hover":["grey-0","grey-1000"]}}'), {});
   assert.deepEqual(wb.readChanges('{"raw":{"black-4":"#ffffff"}}'), {});
 });
 
 test("Graphite composer decisions use shared spacing, typography and corner exports", () => {
   const d = structuredClone(studio.workbenchDirection);
-  assert.deepEqual(d.changes.composer, { background: "bg-neutral", border: "border-subtle" });
+  assert.deepEqual(d.changes.composer, { background: "bg-neutral", border: "border-neutral-subtle" });
   assert.deepEqual(d.changes.composerText.input, { size: "sm", weight: "regular", line: "auto" });
   assert.equal(wb.composerRole("background", {}), "bg-neutral-normal");
   assert.equal(wb.composerText.input.size, "lg");
-  assert.equal(wb.composerRole("controls", d.changes), wb.buttonRole("ghost", d.changes.button));
+  assert.equal(wb.composerRole("controls", d.changes), "icon-neutral-normal");
   const blue = { button: { roles: { ghost: "text-accent-strong" } } };
-  assert.equal(wb.composerRole("controls", blue), "text-accent-strong");
-  assert.equal(wb.composerRole("controls", { ...blue, composer: { controls: "text-normal" } }), "text-normal");
+  assert.equal(wb.composerRole("controls", blue), "icon-neutral-normal");
+  assert.equal(wb.composerRole("controls", { ...blue, composer: { controls: "text-neutral-normal" } }), "text-neutral-normal");
   d.space.inset = 24;
   d.space.narrowInset = 12;
   d.corners.composer = 0;
@@ -1442,7 +1513,7 @@ test("Graphite composer decisions use shared spacing, typography and corner expo
   const css = studio.cssExport(saved.direction);
   for (const rule of ["--space-inset: var(--space-6)", "--space-narrow-inset: var(--space-3)",
     "--radius-outer: 0px", "--composer-background: var(--bg-neutral)",
-    "--composer-border: var(--border-subtle)", "--composer-input-font: " + wb.textFont(d.changes.composerText.input)]) {
+    "--composer-border: var(--border-neutral-subtle)", "--composer-input-font: " + wb.textFont(d.changes.composerText.input)]) {
     assert.equal(css.split(rule + ";").length, 3, rule);
   }
 });
@@ -1466,7 +1537,7 @@ test("Composer waveform smooths live levels and cycles independently while proce
 
 test("composer assignments round trip independently of sidebar and workspace roles", () => {
   const edits = {
-    composer: { background: "bg-neutral-subtle", controls: "text-normal" },
+    composer: { background: "bg-neutral-subtle", controls: "text-neutral-normal" },
     composerText: { input: { size: "md", weight: "medium", line: "relaxed" } },
   };
   const saved = wb.readChanges(JSON.stringify(edits));
@@ -1475,17 +1546,17 @@ test("composer assignments round trip independently of sidebar and workspace rol
   assert.ok(wb.usages("bg-neutral-subtle", saved).includes("Composer / Background"));
   assert.ok(!wb.usages("bg-neutral-normal", saved).includes("Composer / Background"));
   assert.equal(resolve(saved).dark["--raised"], resolve({}).dark["--raised"]);
-  assert.equal(wb.assignment("label", saved), "text-normal");
+  assert.equal(wb.assignment("label", saved), "text-neutral-normal");
   assert.deepEqual(wb.readChanges('{"composer":{"controls":"grey-50"}}'), {});
   assert.deepEqual(wb.readChanges('{"composerText":{"input":{"size":"md","weight":"unknown","line":"auto"}}}'), {});
 });
 
 test("composer checks selected tool overlays and blocks a disappearing border", () => {
   const colors = resolve({}).light;
-  const bg = foundations.compositeColor(colors["--overlay-pressed"], colors["--bg-neutral-strong"]);
+  const bg = foundations.compositeColor(colors["--overlay-hover"], foundations.compositeColor(colors["--overlay-selected"], colors["--bg-neutral-normal"]));
   const selected = wb.composerChecks(colors, {}).find(c => c.name === "Active control · Selected · Pressed");
-  assert.equal(selected.score, foundations.contrastRatio(colors["--text-normal"], bg));
-  const failed = resolve({ roles: { "border-normal": ["grey-50", "grey-750"] } });
+  assert.equal(selected.score, foundations.contrastRatio(colors["--icon-neutral-strong"], bg));
+  const failed = resolve({ roles: { "border-neutral-normal": ["grey-50", "grey-750"] } });
   assert.ok(wb.failures(appearance.builtins[0], failed).some(s => s.includes("light · Composer / Border")));
 });
 
@@ -1493,7 +1564,7 @@ test("the neutral curve preserves custom stops and other families", () => {
   const initial = resolve({});
   const edited = resolve(wb.readChanges('{"curve":15,"raw":{"grey-75":"#eeeeff"}}'));
   assert.notEqual(edited.palette["grey-350"], initial.palette["grey-350"]);
-  assert.equal(edited.dark["--text-normal"], "#eeeeff");
+  assert.equal(edited.dark["--text-neutral-normal"], "#eeeeff");
   assert.equal(edited.palette["brand-400"], initial.palette["brand-400"]);
   assert.deepEqual(wb.readChanges('{"curve":100}'), {});
 });
@@ -2141,9 +2212,9 @@ test("independent medium edits survive every linked corner size and storage", ()
   }
 });
 
-test("Workbench shortcut text defaults to text-subtle and an explicit role wins with or without fill", () => {
+test("Workbench shortcut text defaults to text-neutral-subtle and an explicit role wins with or without fill", () => {
   const { kbd } = studio.workbenchDirection.changes;
-  assert.deepEqual(kbd, { fill: "bg-neutral-subtle", borderColor: "border-subtle", textColor: "text-subtle" });
+  assert.deepEqual(kbd, { fill: "bg-neutral-subtle", borderColor: "border-neutral-subtle", textColor: "text-neutral-subtle" });
   for (const surface of [kbd, {}]) {
     const edits = { kbd: { ...surface, textColor: "text-brand-normal" } };
     const pair = resolve(edits);
@@ -2161,7 +2232,7 @@ test("Filled shortcut ink and sidebar checks follow the higher contrast text rol
     const pair = resolve(edits);
     for (const mode of wb.modes) {
       const colors = pair[mode];
-      const expected = Math.max(...["--text-normal", "--text-inverted"].map(key =>
+      const expected = Math.max(...["--text-neutral-normal", "--text-inverted-strong"].map(key =>
         foundations.contrastRatio(colors[key], colors["--" + fill])));
       const check = wb.sidebarChecks(colors, edits).find(c => c.name === "Search shortcut · Rest");
       assert.equal(check.score, expected);
@@ -2190,8 +2261,8 @@ test("KBD colours accept every semantic role and reset to contextual defaults", 
 
 test("Typography and KBD keep cross-family token names through revisions, ramp changes and exports", () => {
   const draft = structuredClone(studio.workbenchDirection);
-  draft.styles = { md: { color: "icon-positive-normal" }, lg: { color: "overlay-inverted-hover" } };
-  draft.changes.kbd = { fill: "text-accent-normal", borderColor: "icon-positive-normal", textColor: "border-normal" };
+  draft.styles = { md: { color: "icon-positive-normal" }, lg: { color: "overlay-disabled" } };
+  draft.changes.kbd = { fill: "text-accent-normal", borderColor: "icon-positive-normal", textColor: "border-neutral-normal" };
   const revision = { schema: 1, id: "picker", created: "", rationale: "", direction: draft };
   const saved = studio.revisions(JSON.stringify([revision]))[0].direction;
   assert.deepEqual(saved.styles, draft.styles);
@@ -2202,13 +2273,13 @@ test("Typography and KBD keep cross-family token names through revisions, ramp c
   assert.notEqual(pair.light["--icon-positive-normal"], before["--icon-positive-normal"]);
   for (const mode of wb.modes) {
     const vars = studio.variables(saved, pair, mode);
-    assert.ok(vars["--overlay-inverted-hover"]);
+    assert.ok(vars["--overlay-disabled"]);
     assert.equal(vars["--text-md-color"], vars["--kbd-border-color"]);
     assert.equal(vars["--text-md-color"], "var(--icon-positive-normal)");
     assert.equal(vars["--kbd-fill"], "var(--text-accent-normal)");
-    assert.equal(vars["--kbd-text-color"], "var(--border-normal)");
+    assert.equal(vars["--kbd-text-color"], "var(--border-neutral-normal)");
   }
-  assert.match(studio.cssExport(saved), /--text-lg-color: var\(--overlay-inverted-hover\)/);
+  assert.match(studio.cssExport(saved), /--text-lg-color: var\(--overlay-disabled\)/);
   assert.deepEqual(copyPayload(saved, "KBD", true).changes.kbd, draft.changes.kbd);
   assert.deepEqual(copyPayload(saved, "Typography", true).changes.styles, draft.styles);
 });
@@ -2248,14 +2319,14 @@ test("Color Picker saves only recipe edits and exports the same settings for bot
 test("Toast and KBD edits survive versions, export in both modes and validate independently", () => {
   const changes = {
     toast: { radius: 0, error: 4500, icon: 22, shadow: 0 },
-    kbd: { fill: "bg-neutral", borderColor: "border-normal", textColor: "text-strong", border: 0, height: 24, text: { size: "sm", weight: "medium", line: "auto" } },
+    kbd: { fill: "bg-neutral", borderColor: "border-neutral-normal", textColor: "text-neutral-strong", border: 0, height: 24, text: { size: "sm", weight: "medium", line: "auto" } },
   };
   const draft = { ...direction, changes };
   const version = { schema: 1, id: "study", created: "", rationale: "", direction: draft };
   assert.deepEqual(studio.revisions(JSON.stringify([version]))[0].direction.changes, changes);
   const css = studio.cssExport(draft);
   for (const line of ["--toast-radius: 0px;", "--toast-error: 4500ms;", "--toast-shadow: 0%;",
-    "--kbd-text-color: var(--text-strong);", "--kbd-fill: var(--bg-neutral);", "--kbd-border-color: var(--border-normal);",
+    "--kbd-text-color: var(--text-neutral-strong);", "--kbd-fill: var(--bg-neutral);", "--kbd-border-color: var(--border-neutral-normal);",
     "--kbd-height: 24px;", "--kbd-border: 0px;", "--kbd-text: var(--weight-medium)"]) {
     assert.equal(css.split(line).length, 3, line);
   }
@@ -2316,7 +2387,7 @@ test("Copy decisions isolates each component and leaves unchanged settings out",
     changes: { ...base.changes,
       toast: { radius: 8, text: { ...wb.toastDefaults.text, weight: "regular" } },
       kbd: { ...base.changes.kbd, padding: 0 }, menu: { ...base.changes.menu, icons: false },
-      lineTabs: { icons: { Toast: null } },
+      lineTabs: { ...base.changes.lineTabs, icons: { Toast: null } },
     },
   };
   const toast = { radius: 8, text: { weight: "regular" } };
@@ -2382,13 +2453,13 @@ test("Accordion and section navigation save, export and copy only their own sett
   };
   const sectionNavigation = { width: 260, inset: 0 };
   const navigationItem = { vertical: 3, guide: false };
-  const resizeHandle = { target: 20, step: 2, appearance: "Line", hover: "text-subtle" };
+  const resizeHandle = { target: 20, step: 2, appearance: "Line", hover: "border-neutral-strong" };
   const draft = { ...base, changes: { ...base.changes, accordion, sectionNavigation, navigationItem, resizeHandle } };
   const version = { schema: 1, id: "navigation", created: "", rationale: "", direction: draft };
   assert.deepEqual(studio.revisions(JSON.stringify([version]))[0].direction.changes, draft.changes);
   const css = studio.cssExport(draft);
   for (const line of ["--accordion-section-horizontal: 10px;", "--accordion-category-left: 3px;", "--accordion-category-right: 0px;",
-    "--accordion-section-vertical: 0px;", "--resize-appearance: Line;", "--resize-hover: var(--text-subtle);", "--section-nav-width: 260px;", "--section-nav-inset: 0px;"])
+    "--accordion-section-vertical: 0px;", "--resize-appearance: Line;", "--resize-hover: var(--border-neutral-strong);", "--section-nav-width: 260px;", "--section-nav-inset: 0px;"])
     assert.equal(css.split(line).length, 3, line);
   assert.deepEqual(copyPayload(draft, "Accordion", true).changes, {
     accordion: { section: accordion.section, category: { left: 3, text: { weight: "regular" } } },
@@ -2561,9 +2632,9 @@ test("Scroll area and active input borders round-trip independently in both them
 test("Toast defaults match the approved baseline and every Studio option round-trips", () => {
   const base = studio.workbenchDirection;
   const values = { padding: 12, paddingWithIcon: 8, vertical: 4, end: 4, gap: 8, radius: 0, icon: 15, shadow: 8, duration: 180,
-    errorIcon: "flag", errorIconColor: "icon-negative-subtle", errorBackground: "bg-neutral", errorBorder: "border-subtle",
+    errorIcon: "flag", errorIconColor: "icon-negative-subtle", errorBackground: "bg-neutral", errorBorder: "border-neutral-subtle",
     errorText: "text-neutral-normal", successIconColor: "icon-positive-subtle", successBackground: "bg-neutral",
-    successBorder: "border-subtle", blur: 12, distance: 12, behavior: "Compact" };
+    successBorder: "border-neutral-subtle", blur: 12, distance: 12, behavior: "Compact" };
   const { pair } = studio.resolveDirection(base);
   const vars = wb.noticeVariables({}, pair.light);
   assert.match(vars["--toast-text"], /var\(--weight-medium\)/);
@@ -2577,9 +2648,9 @@ test("Toast defaults match the approved baseline and every Studio option round-t
   assert.equal(vars["--toast-progress-color"], "var(--bg-neutral-subtle)");
   assert.equal(vars["--toast-progress"], "100%");
   assert.deepEqual(wb.readChanges(JSON.stringify({ toast: { closePosition: "Top right", errorProgress: "Match icon",
-    successProgress: "#123456", neutralProgress: "text-subtle", detailGap: 4 } })), { toast: { detailGap: 4 } });
+    successProgress: "#123456", neutralProgress: "text-neutral-subtle", detailGap: 4 } })), { toast: { detailGap: 4 } });
   assert.equal(vars["--toast-detail-gap"], "2px");
-  assert.equal(wb.noticeVariables({}, pair.dark, "dark")["--toast-error-text"], "var(--text-normal)");
+  assert.equal(wb.noticeVariables({}, pair.dark)["--toast-error-text"], "var(--text-neutral-normal)");
   assert.equal(vars["--toast-error-text"], "var(--text-neutral-normal)");
   assert.ok(studio.variables(base, studio.resolveDirection(base).pair, "dark")["--icon-negative-subtle"]);
   for (const [field, choices] of Object.entries({ ...wb.toastChoices, ...wb.toastColors })) {
@@ -2597,4 +2668,83 @@ test("Toast defaults match the approved baseline and every Studio option round-t
   const css = studio.cssExport({ ...base, changes: { ...base.changes, toast } });
   for (const declaration of ["--toast-error-border: #112233;", "--toast-success-icon-color: var(--icon-positive-normal);",
     "--toast-shadow-y: -5px;", "--toast-limit: 4;", "--toast-depth-scale: 6%;", "--toast-progress: 11%;", "--toast-progress-color: var(--bg-neutral-subtle);"]) assert.equal(css.split(declaration).length, 3);
+});
+
+test("Shared and Graphite component defaults bind every part to its own colour family", () => {
+  for (const c of [{}, studio.workbenchDirection.changes]) {
+    const check = (part, token, expected) => {
+      assert.equal(token.split("-")[0], expected, part + " uses " + token);
+    };
+    for (const [parts, role, groups] of [
+      [wb.buttonParts, p => wb.buttonRole(p, c.button), {bg:"fill", border:"border", text:"soft outline ghost"}],
+      [wb.tabParts, wb.tabRole, {bg:"track selection", text:"label active"}],
+      [wb.lineTabParts, wb.lineTabRole, {border:"indicator", text:"label active"}],
+      [wb.selectParts, wb.selectRole, {bg:"fill menu selection", border:"border", text:"label item active"}],
+      [wb.menuParts, wb.menuRole, {bg:"fill", border:"border divider", text:"item", icon:"icon"}],
+      [wb.inputParts, wb.inputRole, {bg:"fill", border:"border active", text:"value placeholder", icon:"icon"}],
+      [wb.sliderParts, wb.sliderRole, {bg:"fill handle", border:"rail"}],
+      [wb.sidebar, wb.assignment, {bg:"background avatarFill", border:"divider shortcutBorder",
+        text:"title label count active", icon:"avatarInk", ring:"focus", overlay:"hover"}],
+      [wb.composer, wb.composerRole, {bg:"background action", border:"border", text:"input placeholder",
+        icon:"controls active icon", ring:"focus", overlay:"hover"}],
+    ]) {
+      if (parts === wb.sidebar || parts === wb.composer) {
+        const selection = role("selection", c);
+        assert.ok(selection === "overlay-selected" || selection.startsWith("bg-"));
+        groups[selection.split("-")[0]] += " selection";
+      }
+      assert.deepEqual(Object.values(groups).join(" ").split(" ").sort(), Object.keys(parts).sort());
+      for (const [family, names] of Object.entries(groups))
+        for (const part of names.split(" ")) check(part, role(part, c), family);
+    }
+    for (const key of Object.keys(wb.toastColors)) {
+      const family = key === "shadowColor" ? "static" : key.endsWith("Text") ? "text" :
+        key.endsWith("IconColor") ? "icon" : key.endsWith("Border") ? "border" : "bg";
+      check(key, c.toast?.[key] ?? wb.toastDefaults[key], family);
+    }
+    for (const key of ["rest", "hover", "dragging"]) check(key, wb.resizeDefaults[key], "border");
+    for (const key of ["color", "hover"]) check(key, wb.scrollDefaults[key], "icon");
+    for (const [key, family] of Object.entries({fill:"bg", ink:"text", heading:"text", border:"border", highlight:"overlay"}))
+      check(key, wb.colorPickerDefaults[key], family);
+    const tooltip = wb.tooltipRecipe(c);
+    check("Tooltip", tooltip.ink, "text");
+    check("Tooltip", tooltip.fill, "bg");
+    if (c.kbd) {
+      check("Kbd", c.kbd.textColor, "text");
+      check("Kbd", c.kbd.borderColor, "border");
+      check("Kbd", c.kbd.fill, "bg");
+    }
+  }
+});
+
+test("Text remapping cannot recolour icons, focus rings or active lines", () => {
+  const d = structuredClone(studio.workbenchDirection);
+  const before = studio.resolveDirection(d).pair;
+  for (const sentiment of colors.sentiments)
+    for (const emphasis of colors.emphases)
+      d.colors.shades[`text-${sentiment}-${emphasis}`] = "10";
+  const after = studio.resolveDirection(d).pair;
+  assert.notEqual(before.light["--text-neutral-normal"], after.light["--text-neutral-normal"]);
+  for (const mode of wb.modes) {
+    for (const [name, value] of Object.entries(before[mode]))
+      if (/^--(icon-|border-|bg-|ring)/.test(name)) assert.equal(after[mode][name], value, name);
+  }
+  d.colors.shades["icon-neutral-normal"] = "60";
+  const changed = studio.resolveDirection(d).pair;
+  assert.notEqual(changed.light["--icon-neutral-normal"], before.light["--icon-neutral-normal"]);
+  assert.equal(changed.dark["--icon-neutral-normal"], before.dark["--icon-neutral-normal"]);
+  assert.ok(studio.cssExport(d).includes("--icon-neutral-normal: " + changed.light["--icon-neutral-normal"] + ";"));
+});
+
+test("Direct Workbench colour references resolve in Graphite, including avatar alerts", () => {
+  const root = new URL("../src/app/workbench/", import.meta.url);
+  const { light } = studio.resolveDirection(studio.workbenchDirection).pair;
+  const references = /var\((--(?:bg|border|text|icon|overlay|ring|static)-[a-z0-9-]+)[,)]/g;
+  for (const file of readdirSync(root).filter(name => /\.(css|tsx)$/.test(name))) {
+    const source = readFileSync(new URL(file, root), "utf8");
+    for (const [, key] of source.matchAll(references)) {
+      if (key === "--icon-gap" || /^--text-(?:xs|sm|md|lg|[2-4]?xl)(?:-|$)/.test(key)) continue;
+      assert.ok(light[key], file + " references missing " + key);
+    }
+  }
 });

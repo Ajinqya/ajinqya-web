@@ -67,19 +67,20 @@
   border-radius: 0;
   width: 100%;
   height: 34px;
-  color: var(--secondary-ink);
+  color: var(--icon-neutral-subtle);
 }
 .panel button:focus-visible {
-  outline: 2px solid var(--foreground);
+  outline: 2px solid var(--ring-focus);
   outline-offset: 1px;
 }
-.list [aria-pressed="true"], .list button:hover, .grid button:enabled:hover {
-  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+.list [aria-pressed="true"], .list button:hover {
+  background: color-mix(in srgb, var(--bg-inverted-strong) 6%, transparent);
   color: var(--foreground);
 }
+.grid button:enabled:hover { background: var(--overlay-hover); color: var(--icon-neutral-normal); }
 .grid button[aria-pressed="true"], .grid button[aria-pressed="true"]:hover {
-  background: var(--bg-inverted);
-  color: var(--text-inverted);
+  background: var(--bg-inverted-strong);
+  color: var(--icon-inverted-strong);
 }
 .editor footer button:first-child {
   margin-right: auto;

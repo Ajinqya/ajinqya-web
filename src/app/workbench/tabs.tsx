@@ -104,7 +104,7 @@ export function TabRules({
       ${root} button {
         color:var(--${tabRole("label", changes)});
       }
-      ${root} button:is([aria-pressed=true],[aria-selected=true],:hover,:active,[data-state=Hover],[data-state=Pressed]) {
+      ${root} button:is([aria-pressed=true],[aria-selected=true],:enabled:hover,:enabled:active,[data-state=Hover],[data-state=Pressed]) {
         color:var(--${tabRole("active", changes)}); background:transparent;
       }
       ${rule} {
@@ -115,7 +115,7 @@ export function TabRules({
       }
       ${rule} > span {background:transparent;border-radius:0;border-bottom:var(--underline);z-index:1}
       ${rule} button {font:${textFont(line.text)};color:var(--${lineTabRole("label", changes)});border-radius:0;height:var(--tab-height)}
-      ${rule} button:is([aria-pressed=true],[aria-selected=true],:hover,:active,[data-state=Hover],[data-state=Pressed]){
+      ${rule} button:is([aria-pressed=true],[aria-selected=true],:enabled:hover,:enabled:active,[data-state=Hover],[data-state=Pressed]){
         color:var(--${lineTabRole("active", changes)});
       }
     `}</style>

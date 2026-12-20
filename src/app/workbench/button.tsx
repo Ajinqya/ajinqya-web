@@ -50,7 +50,7 @@ export function ButtonRules({
       }`;
       })
       .join("\n")}
-    ${root}[data-variant=solid] {background:var(--bg-inverted);color:var(--text-inverted)}
+    ${root}[data-variant=solid] {background:var(--bg-inverted-strong);color:var(--text-inverted-strong)}
     ${root}[data-variant=soft] {background:var(--${buttonRole("fill", edits)});color:var(--${buttonRole("soft", edits)})}
     ${root}[data-variant=outline] {border-color:var(--${buttonRole("border", edits)});color:var(--${buttonRole("outline", edits)})}
     ${root}[data-variant=ghost] {color:var(--${buttonRole("ghost", edits)})}

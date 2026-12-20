@@ -175,7 +175,7 @@ export function DesignStudio({ theme, tool, component, draft, setDraft }: {
                 return <div key={id} data-active={step === id}>
                   <Button size="sm" aria-label={"Edit text-" + id} aria-pressed={step === id}
                     onClick={() => { choose(id); tune(); }}>text-{id}</Button>
-                  <span style={{ font: "var(--font-" + id + ")", color: "var(--" + (d.styles?.[id]?.color ?? "text-normal") + ")",
+                  <span style={{ font: "var(--font-" + id + ")", color: "var(--" + (d.styles?.[id]?.color ?? "text-neutral-normal") + ")",
                     letterSpacing: css("tracking","normal"), wordSpacing: css("words","normal"),
                     textAlign: css("align","start"), textTransform: css("casing","none"),
                     textWrap: css("wrap","wrap"), fontVariantNumeric: css("numbers","normal"),

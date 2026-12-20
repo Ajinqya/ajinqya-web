@@ -58,7 +58,7 @@ export function SidebarEditor({ theme }: { theme: Theme }) {
         <ButtonRules scope="candidate" changes={changes} />
         {modes.map((mode) => {
           const style = {
-            ...pair[mode], ...sidebarVariables(changes), ...noticeVariables(changes, pair[mode], mode),
+            ...pair[mode], ...sidebarVariables(changes), ...noticeVariables(changes, pair[mode]),
             "--control-height-md": controlHeight(changes, "md") + "px",
           } as CSSProperties;
           const checks = sidebarChecks(pair[mode], changes).filter(
