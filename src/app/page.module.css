@@ -22,8 +22,9 @@
 }
 .home a:hover { text-decoration-color: currentColor }
 .home a:focus-visible { outline: 2px solid var(--ring-focus); outline-offset: var(--space-caption) }
-@media (prefers-reduced-motion: no-preference) {
-  .home a { transition: text-decoration-color var(--motion-feedback) }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .home a { transition: text-decoration-color var(--motion-hover-out) ease-out }
+  .home a:hover { transition-duration: var(--motion-hover-in) }
 }
 .home section {
   border-top: 1px solid var(--border);

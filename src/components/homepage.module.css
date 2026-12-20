@@ -286,7 +286,19 @@
 .site .action:is(:hover,:focus-visible) { background: #ccc; color: var(--background); }
 .site .action:focus-visible { outline: 2px solid var(--background); outline-offset: -5px; }
 .site .actions [href^="#"] svg { transform: rotate(90deg); }
-.action:active { transform: translateY(1px); }
+@media (prefers-reduced-motion: no-preference) {
+  .action, .outlined, .outlined::before {
+    transition: background-color var(--motion-hover-out) ease-out,
+      scale var(--motion-release) var(--motion-ease);
+  }
+  .action:hover, .outlined:hover, .outlined:hover::before {
+    transition-duration: var(--motion-hover-in), var(--motion-release);
+  }
+  .actions :is(.action, .outlined):active {
+    scale: var(--motion-press-scale);
+    transition-duration: var(--motion-press);
+  }
+}
 .intro p a { color: var(--foreground); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: #686868; }
 .links { display: flex; flex-wrap: wrap; gap: 0 20px; }
 .site :is(.links a,.heading a,footer a,.update a,h3) { display: inline-flex; align-items: center; gap: 4px; }
@@ -514,7 +526,7 @@
 @media (prefers-reduced-motion:no-preference) {
   .tag button { transition:width 150ms ease-out; }
   .tag b { transition:opacity 150ms ease-out,transform 150ms ease-out; }
-  .roll i { transition:transform 220ms cubic-bezier(.22,.8,.2,1); }
+  .roll i { transition:transform var(--motion-slide) var(--motion-ease); }
   .actions :is(a,button):is(:hover,:focus-visible) .roll i { transform:translateY(-110%); }
   .actions :is(a,button):is(:hover,:focus-visible) .roll {
     background:radial-gradient(circle,currentColor 2px,transparent 2.5px) left center / 6px 6px no-repeat,

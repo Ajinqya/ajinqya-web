@@ -2,6 +2,25 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Interaction timing shared by public pages, Lab and Workbench. */
+:root {
+  --motion-hover-in: 120ms;
+  --motion-hover-out: 200ms;
+  --motion-press: 80ms;
+  --motion-release: 150ms;
+  --motion-press-scale: 0.97;
+  --motion-overlay-exit: 150ms;
+  --motion-slide: 250ms;
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-press-scale: 1;
+    --motion-slide: 0ms;
+  }
+}
+
 @font-face {
   font-family: "Overused Grotesk";
   src: url("/fonts/study/overused-grotesk/variable.woff2") format("woff2");
@@ -200,8 +219,8 @@
 .wb-nav-mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 4px; background: var(--primary); color: var(--primary-foreground); font-size: 20px; font-weight: var(--font-weight-label); }
 .wb-nav-links, .wb-nav-actions { display: flex; align-items: center; gap: 4px; }
 .wb-nav-links { justify-content: center; }
-.wb-nav-links > a, .wb-nav-links > button { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding-inline: 10px; border-radius: 4px; color: var(--muted-foreground); font-size: 13px; white-space: nowrap; transition: color var(--motion-duration, 180ms) ease, background-color var(--motion-duration, 180ms) ease; }
-.wb-nav-links > :hover { background: var(--bg-control-hover); color: var(--foreground); }
+.wb-nav-links > a, .wb-nav-links > button { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding-inline: 10px; border-radius: 4px; color: var(--muted-foreground); font-size: 13px; white-space: nowrap; transition: color var(--motion-hover-out) ease-out, background-color var(--motion-hover-out) ease-out; }
+.wb-nav-links > :hover { transition-duration: var(--motion-hover-in); background: var(--bg-control-hover); color: var(--foreground); }
 .wb-navbar .wb-nav-tool { display: inline-flex; position: relative; align-items: center; justify-content: center; width: 36px; height: 36px; min-height: 36px; border-radius: 4px; background: transparent; color: var(--foreground); }
 .wb-navbar .wb-nav-tool:hover { background: var(--bg-control-hover); }
 .wb-nav-links > :active, .wb-navbar .wb-nav-tool:active { background: var(--bg-control-pressed); }
@@ -361,7 +380,7 @@ input, textarea, select { font-weight: var(--font-weight-body); }
     padding-block: 0.75rem;
     color: var(--muted-foreground);
     font-size: 0.95rem;
-    transition: color 180ms ease;
+    transition: color var(--motion-hover-out) ease-out;
   }
 
   .nav-link::after {
@@ -374,9 +393,10 @@ input, textarea, select { font-weight: var(--font-weight-body); }
     background: var(--accent);
     transform: scaleX(0);
     transform-origin: right;
-    transition: transform 220ms var(--ease-out);
+    transition: transform var(--motion-slide) var(--motion-ease);
   }
 
+  .nav-link:hover { transition-duration: var(--motion-hover-in); }
   .nav-link:hover,
   .nav-link:focus-visible {
     color: var(--foreground);
@@ -439,7 +459,7 @@ input, textarea, select { font-weight: var(--font-weight-body); }
     text-decoration-color: color-mix(in oklch, var(--accent) 55%, transparent);
     text-decoration-thickness: 1px;
     text-underline-offset: 6px;
-    transition: box-shadow 180ms ease, scale 140ms var(--ease-out);
+    transition: box-shadow var(--motion-hover-out) ease-out, scale var(--motion-release) var(--motion-ease);
   }
 
   .text-link:hover,
@@ -450,7 +470,8 @@ input, textarea, select { font-weight: var(--font-weight-body); }
   }
 
   .text-link:active {
-    scale: 0.96;
+    scale: var(--motion-press-scale);
+    transition-duration: var(--motion-press);
   }
 
   .hero-mark {
@@ -921,7 +942,12 @@ input, textarea, select { font-weight: var(--font-weight-body); }
     background-color var(--lab-duration) ease,
     color var(--lab-duration) ease,
     box-shadow var(--lab-duration) ease,
-    scale 140ms ease;
+    scale var(--motion-release) var(--motion-ease);
+}
+
+.lab-export-grid button:enabled:active {
+  scale: var(--motion-press-scale);
+  transition-duration: var(--motion-press);
 }
 
 .lab-export-grid button:hover {

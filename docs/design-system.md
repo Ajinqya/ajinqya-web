@@ -1,5 +1,11 @@
 # Design System
 
+## Web motion
+
+The [shared CSS](../src/app/globals.css) uses interaction timings adapted from [Transitions DS](https://transitions.dev/skill-detail.html?skill=design-system). Link underlines take 120ms to appear and 200ms to settle back. Button presses take up to 80ms and release over the configured duration. Focus rings appear immediately.
+
+Menu and Select use the configured duration to open. Closing takes 60% of that time, capped at 150ms. Setting the duration to zero skips both. Reduced motion skips spatial feedback. Sidebar and Accordion retain their layout timing.
+
 ## Distribution
 
 Workbench web and [Voice for Mac](../mac/Voice/README.md) live in this repository so changes to shared foundations can be checked in both products. Voice [exports the shared recipes](../mac/Voice/export.mjs) for its native controls.
@@ -201,7 +207,7 @@ Size describes the whole control. Choose the label independently for legibility 
 | md | 28 | 8 | 6 | 16 | text-sm |
 | lg | 32 | 12 | 8 | 20 | text-md |
 
-Labels use medium weight and tight leading. Buttons follow the [control corners](#corner-relationships), with a 150ms transition and a 99% pressed scale. Outline uses `border-neutral-subtle`. Use sm for compact toolbar commands, md for standard actions and lg for prominent standalone actions such as sign-in.
+Labels use medium weight and tight leading. Buttons follow the [control corners](#corner-relationships), with a 150ms transition and a 97% pressed scale. Outline uses `border-neutral-subtle`. Use sm for compact toolbar commands, md for standard actions and lg for prominent standalone actions such as sign-in.
 
 The prototype responds to repeated presses without triggering loading. Toggle Loading to hold both previews in the busy state. Turning it off restores the prior state; choosing another state exits loading. Pick leading and trailing icons independently, or choose None. With an icon selected, clearing the sample label previews an icon-only button. These choices do not change icons on real actions.
 
@@ -227,7 +233,7 @@ Corner radius sets the inner tab and selection. At zero, the track stays square.
 
 Graphite light puts a solid `bg-neutral` selection on the `bg-neutral-normal` track. The unselected label at rest measures 3.47:1 against the 4.5:1 text goal. Keep the warning visible while reviewing the label.
 
-In both styles, hover signals another choice. An unselected tab uses the active label and hover layer. A selected tab stays unchanged on hover. Press feedback and keyboard focus remain independent. The Hover preview targets the next option without changing the selection. The selection moves and resizes over 150ms unless motion is reduced. Narrow line tracks scroll horizontally.
+In both styles, hover signals another choice. An unselected tab uses the active label and hover layer. A selected tab stays unchanged on hover. Press feedback and keyboard focus remain independent. The Hover preview targets the next option without changing the selection. The selection moves and resizes over 250ms unless motion is reduced. Narrow line tracks scroll horizontally.
 
 Save version records the chosen size and icon arrangement for the workspace filter. The composer uses medium with icons only. Other segmented controls default to medium with labels. Each workspace option can have a leading or trailing icon using the shared placement setting. Icon-only controls retain accessible names and show their label when no icon is assigned. Color assignments and motion are shared across sizes. The selected example and simulated state remain temporary.
 
@@ -259,7 +265,7 @@ Save version records the outline or soft variant, default size, color bindings a
 
 ### Workbench tooltips
 
-Keep accessible names on icon controls. Use a tooltip for the compact sidebar, note formatting, attachments and other icon actions. Radix handles hover, keyboard focus, Escape and viewport collisions. In Graphite light the first hover waits 150ms. Moving quickly between triggers skips the delay. The inverted preset has square corners, an 8px offset and a 120ms transition.
+Keep accessible names on icon controls. Use a tooltip for the compact sidebar, note formatting, attachments and other icon actions. Radix handles hover, keyboard focus, Escape and viewport collisions. In Graphite light the first hover waits 150ms. Moving quickly between triggers skips the delay. The inverted preset has square corners, an 8px offset and a 120ms entrance and instant dismissal.
 
 Compare Inverted and Neutral foreground/background pairs with a minimum text contrast of 4.5:1. Save version records the pair, typography, padding, radius, offset, delay and transition. Pinned keeps the sample visible while tuning. Live uses the real trigger. Sample text, placement and preview mode are temporary.
 
@@ -299,7 +305,7 @@ Graphite light uses a 2px `border-neutral-subtle` track. The fill and 12px squar
 
 Use Menu for commands and Select for choosing a value. Use it for entry actions in Workbench. Radix handles arrow keys, typeahead, dismissal and focus return.
 
-Menu inherits Select's popup settings until overridden. Graphite light uses square corners, a 3px inset, `bg-neutral` for the fill and `icon-neutral-normal` for icons. The inset is a local exception to the [4px minimum](#spacing-relationships) between the menu edge and its rows. The rows keep their own content padding. Select retains its 4px inset. The 4px trigger offset, 150ms transition, `border-neutral-subtle` borders and dividers and `text-neutral-normal` labels still follow Select.
+Menu inherits Select's popup settings until overridden. Graphite light uses square corners, a 3px inset, `bg-neutral` for the fill and `icon-neutral-normal` for icons. The inset is a local exception to the [4px minimum](#spacing-relationships) between the menu edge and its rows. The rows keep their own content padding. Select retains its 4px inset. The 4px trigger offset, 250ms entrance, `border-neutral-subtle` borders and dividers and `text-neutral-normal` labels still follow Select.
 
 The dark preview uses the paired neutral icon values. The light icon ramp stays independently editable.
 

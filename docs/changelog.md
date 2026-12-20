@@ -8,6 +8,7 @@ This is the Workbench-wide log. Use the project histories for changes someone wo
 
 ## 2026-12-21
 
+- Shared web motion now covers [Workbench controls](changes/design-system.md) and [homepage links](changes/site.md).
 - Connected [Workbench web](changes/workbench.md) and [ajinqya.com](changes/site.md) to the same [reviewed design foundations](changes/design-system.md).
 
 - Kept the [Workbench sidebar](design-system.md#workbench-sidebar) footer outside the scroll fade and prevented hidden feature previews from creating overflow. See the [Workbench update](changes/workbench.md#2026-12-21).

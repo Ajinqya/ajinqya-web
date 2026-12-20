@@ -6,6 +6,7 @@
 
 ### Changed
 
+- **Quicker feedback on controls** Buttons press to 97% by default. Tabs and popups take 250ms to move into place. Menus and selects close in at most 150ms. Focus rings and tooltip dismissal are immediate. See [web motion](../design-system.md#web-motion). <!-- preview: tabs -->
 - **Two sizes for tabs** Both tab styles now offer small and medium. Medium is the default. Workspace tabs start without icons. Medium line tabs use a 12px gap between tabs, a 4px extra line gap and the strong brand underline. <!-- preview: tabs -->
   - Line tabs highlight only the label and any icon on hover. The gap above the underline stays clear and clickable.
 - **A new default avatar** The sidebar and its Studio preview use the avatar generator’s starter portrait by default. <!-- preview: avatar -->

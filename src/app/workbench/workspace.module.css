@@ -458,13 +458,13 @@
   @keyframes revealGlyph {
     from {
       opacity: 0;
-      scale: 0.8;
+      scale: 0.98;
     }
   }
   .tabs > span {
     transition:
-      transform var(--slide) cubic-bezier(0.2, 0.7, 0.2, 1),
-      width var(--slide) cubic-bezier(0.2, 0.7, 0.2, 1),
+      transform var(--slide) var(--motion-ease),
+      width var(--slide) var(--motion-ease),
       height var(--slide) ease-out;
   }
   .tabs button {
@@ -2219,18 +2219,12 @@ button.pageRow[aria-current]::before {
   animation: showTip var(--tip-time) ease-out;
 }
 .tooltip[data-state="closed"] {
-  animation-name: hideTip;
+  animation: none;
 }
 @keyframes showTip {
   from {
     opacity: 0;
-    transform: scale(0.96);
-  }
-}
-@keyframes hideTip {
-  to {
-    opacity: 0;
-    transform: scale(0.96);
+    transform: scale(0.98);
   }
 }
 .tipSample {
@@ -2479,7 +2473,7 @@ button.pageRow[aria-current]::before {
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --morph: var(--duration) var(--ease);
   transition:
-    scale var(--feedback, var(--duration)) var(--ease),
+    scale var(--feedback, var(--duration)) var(--motion-ease),
     box-shadow var(--feedback, var(--duration)) var(--ease),
     height var(--morph),
     padding-inline var(--morph),
@@ -2546,9 +2540,12 @@ button.pageRow[aria-current]::before {
     height var(--morph);
 }
 @media (prefers-reduced-motion: no-preference) {
+  .shell .action:enabled:is(:hover, [data-state="Hover"]) {
+    --feedback: min(var(--motion-hover-in), var(--duration));
+  }
   .shell .action:enabled:is(:active, [data-state="Pressed"]) {
     scale: var(--press);
-    --feedback: min(70ms, var(--duration));
+    --feedback: min(var(--motion-press), var(--duration));
   }
 }
 .shell .action:is(:focus-visible, [data-state="Focus"]) {
@@ -2608,10 +2605,7 @@ button.pageRow[aria-current]::before {
   outline: 1px solid transparent;
   outline-offset: 2px;
   box-shadow: inset 0 0 0 100vmax var(--field-overlay, transparent), var(--field-shadow, 0 0 transparent);
-  transition:
-    border-color var(--field-time) ease-out,
-    box-shadow var(--field-time) ease-out,
-    outline-color var(--field-time) ease-out;
+  transition: box-shadow var(--field-time) ease-out;
 }
 .inputField[data-variant="soft"] {
   background: var(--field-fill);
@@ -2770,10 +2764,10 @@ button.pageRow[aria-current]::before {
   border-radius: var(--pick-corner);
   box-shadow: 0 6px 16px color-mix(in srgb, var(--static-black) 12%, transparent);
   transform-origin: var(--radix-select-content-transform-origin);
-  animation: pickIn var(--pick-time) ease-out;
+  animation: pickIn var(--pick-time) var(--motion-ease);
 }
 .selectMenu[data-state="closed"] {
-  animation-name: pickOut;
+  animation: pickOut min(var(--motion-overlay-exit), var(--pick-time) * 0.6) var(--motion-ease);
   pointer-events: none;
 }
 @keyframes pickIn {
@@ -2785,7 +2779,7 @@ button.pageRow[aria-current]::before {
 @keyframes pickOut {
   to {
     opacity: 0;
-    transform: scale(0.97);
+    transform: scale(0.99);
   }
 }
 .shell .picker .selectItem {
@@ -2828,10 +2822,10 @@ button.pageRow[aria-current]::before {
   transform-origin: var(--radix-dropdown-menu-content-transform-origin);
 }
 .actionMenu[data-state="open"] {
-  animation: pickIn var(--menu-time) ease-out;
+  animation: pickIn var(--menu-time) var(--motion-ease);
 }
 .actionMenu[data-state="closed"] {
-  animation: pickOut var(--menu-time) ease-out;
+  animation: pickOut min(var(--motion-overlay-exit), var(--menu-time) * 0.6) var(--motion-ease);
   pointer-events: none;
 }
 .actionMenu .command,
@@ -2959,7 +2953,7 @@ button.pageRow[aria-current]::before {
   height: 16px;
   border-radius: var(--corner-panel, 12px);
   background: var(--bg-neutral-strong);
-  transition: background var(--motion-feedback);
+  transition: background-color var(--motion-feedback);
 }
 .loadingSwitch input::before {
   content: "";
@@ -2969,7 +2963,7 @@ button.pageRow[aria-current]::before {
   height: 12px;
   border-radius: 50%;
   background: var(--canvas);
-  transition: translate var(--motion-feedback);
+  transition: translate var(--motion-slide) var(--motion-ease);
 }
 .loadingSwitch input:checked {
   background: var(--bg-inverted-strong);

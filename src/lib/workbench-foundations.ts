@@ -340,7 +340,7 @@ export const buttonParts = {
 export type ButtonPart = keyof typeof buttonParts;
 export const buttonPartIds = Object.keys(buttonParts) as ButtonPart[];
 export const motionDurations = { feedback: 150, fade: 120, layout: 250 };
-export const buttonMotion = { duration: motionDurations.feedback, press: 99 };
+export const buttonMotion = { duration: motionDurations.feedback, press: 97 };
 export type ButtonEdits = {
   sizes?: Partial<Record<ControlSize, ButtonGeometry>>;
   roles?: Partial<Record<ButtonPart, Role>>;
@@ -513,7 +513,7 @@ export const tabDefaults = {
   inset: 3,
   gap: 6,
   radius: 0,
-  duration: motionDurations.feedback,
+  duration: motionDurations.layout,
   text: { size: "xs", weight: "medium", line: "auto" } as ComponentText,
 };
 export const tabSizes = ["sm", "md"] as const;
@@ -535,7 +535,7 @@ export const selectParts = {
 } as const satisfies Record<string, readonly [string, readonly Role[]]>;
 export type SelectPart = keyof typeof selectParts;
 export const selectPartIds = Object.keys(selectParts) as SelectPart[];
-export const menuDefaults = { inset: 4, radius: 0, offset: 4, duration: motionDurations.feedback };
+export const menuDefaults = { inset: 4, radius: 0, offset: 4, duration: motionDurations.layout };
 export const menuRanges = {
   inset: [0, 10, 1],
   radius: [0, 24, 1],

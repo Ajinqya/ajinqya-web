@@ -833,7 +833,7 @@ test("button control sizes and label sizes are independent decisions", () => {
     ["md", 28, 8, 6, 0, 16, "sm", "medium", "tight"],
     ["lg", 32, 12, 8, 0, 20, "md", "medium", "tight"],
   ]);
-  assert.deepEqual(wb.buttonMotion, { duration: 150, press: 99 });
+  assert.deepEqual(wb.buttonMotion, { duration: 150, press: 97 });
   assert.equal(wb.buttonRole("border"), "border-neutral-subtle");
   const colors = resolve({}).dark;
   const ghost = wb.composerChecks(colors, {}).find(c => c.name === "ghost / pressed");
@@ -944,7 +944,7 @@ test("Menu starts with the reviewed Workbench preset without saved edits", () =>
   assert.equal(wb.defaultMenuSize, "md");
   assert.equal(menu.height, 28);
   assert.equal(menu.icons, true);
-  assert.deepEqual(menu.surface, { inset: 4, radius: 0, offset: 4, duration: 150 });
+  assert.deepEqual(menu.surface, { inset: 4, radius: 0, offset: 4, duration: 250 });
   assert.deepEqual(wb.controlSizes.map(size => {
     const r = wb.menuRecipe({}, size);
     return [r.height, r.padding, r.radius, r.icon, r.gap, r.text.size, r.text.weight, r.text.line];
@@ -1110,6 +1110,9 @@ test("Line tab geometry and bindings persist independently of segmented tabs", (
     sizes:{md:{gap:24,padding:0,text:wb.tabDefaults.text}}};
   const read = patch => wb.readChanges(JSON.stringify({tabs,lineTabs:{...lineTabs,...patch}}));
   assert.deepEqual(read({}), {tabs,lineTabs});
+  assert.equal(wb.lineTabRecipe({}).duration, 250);
+  assert.equal(wb.lineTabRecipe(read({})).duration, 0);
+  assert.equal(wb.tabRecipe(read({})).duration, 250);
   assert.equal(wb.lineTabRecipe(read({})).height, 28);
   assert.equal(wb.lineTabRecipe(read({})).gap, 24);
   assert.equal(wb.tabRecipe(read({})).gap, 3);
