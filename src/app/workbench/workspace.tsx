@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Desk } from "./desk";
+import { disconnectContext } from "./context-share";
 import { useAppearance } from "./appearance";
 import { Button, ButtonRules } from "./button";
 import { cloud, listEntries, local, type Entry } from "./store";
@@ -80,6 +81,9 @@ export function Workspace() {
     try {
       sessionStorage.removeItem("workbench:recovery");
     } catch {}
+    await disconnectContext().catch(() => window.alert(
+      "Couldn't confirm that sharing stopped. Stop the local dev server to disconnect",
+    ));
     const result = await cloud?.auth.signOut({ scope: "local" });
     if (result?.error)
       window.alert("Couldn't sign out. Check your connection and try again");

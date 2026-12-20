@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Guitar tuner</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#171716" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#faf9f6" media="(prefers-color-scheme: light)">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
+  <link rel="icon" href="icon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="tuner.css">
+  <script defer src="pitch.js"></script>
+  <script defer src="tuner.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 11v2m4-6v10m4-15v20m4-16v12m4-10v8m4-5v2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Guitar tuner</h1>
+      <span>A4 &nbsp;440 Hz</span>
+    </header>
+    <section class="meter" aria-label="Tuning meter">
+      <svg id="dial" viewBox="0 0 360 158" aria-hidden="true">
+        <g id="scale"></g>
+        <path id="needle" d="M180 17l-3 47h6z"/>
+      </svg>
+      <div class="reading">
+        <div id="note">E<sub>2</sub></div>
+        <div id="frequency">82.41 Hz target</div>
+      </div>
+      <h2 aria-live="polite" id="direction">Tune your guitar</h2>
+      <p id="hint">Play one open string at a time</p>
+    </section>
+    <section class="selection" aria-label="String selection">
+      <div class="line"><span>Standard tuning</span><button id="auto" aria-pressed="true">Auto</button></div>
+      <div id="strings"></div>
+    </section>
+    <footer>
+      <button id="listen">Start tuning</button>
+      <p>Audio stays on this device</p>
+    </footer>
+  </main>
+</body>
+</html>

@@ -2,6 +2,10 @@
 
 ## 2026-12-20
 
+- Kept [Voice for Mac](../mac/Voice/README.md) and the tuner alongside Workbench. Recorded the [plan for installing the design system](design-system.md#distribution) in other projects.
+
+- Added Create avatar to the Workbench account menu. Edit Grid features or load a recipe. Only Use avatar replaces the profile picture with a 256px PNG. Export the recipe to edit it after a reload.
+
 - Added search above Foundations, a square floating scrollbar in the Design System sidebar and a larger Copy decisions button.
 
 - Made [Copy decisions](design-system.md#studio) default to changes in the current editor. Choose Global for shared settings or All for the entire draft. Kept the copy controls at the bottom of the phone drawer on short pages.
@@ -16,9 +20,156 @@
 
 - Moved Design System sections to the left, with a picker on narrow screens. Added [Toast](design-system.md#workbench-toasts) and [KBD](design-system.md#workbench-keyboard-shortcuts) to Components. Search, tooltips and menu actions share shortcut styling.
 
+- Tried a 40% inverse overlay on disabled [Send](design-system.md#workbench-composer) while preserving the arrow. Added a direct link to the [line tabs playground](http://127.0.0.1:3000/workbench/demo?section=components&component=tabs&tabStyle=line#design-system).
+- Kept [Graphite tabs](design-system.md#workbench-tabs) square across sizes and restored full contrast to the [Composer](design-system.md#workbench-composer) Send arrow. Dictate now becomes the checkmark beside Cancel, a flexible waveform, elapsed time and Send.
+- Made [Composer](design-system.md#workbench-composer) square with 8px padding. Added a plus action, an icon-only destination switch, rich text on selection, slash commands and a shared Voice bar. The playground keeps edits local and simulates dictation.
+- Added [account photos](workbench.md#home-and-captures) with private storage and locally generated Boring Avatars. Kept the 28px tile and account hover behaviour.
+- Applied the [Graphite composer](design-system.md#workbench-composer) typography and surfaces. Linked padding and radius edits to Space and Corners, shared the formatting toolbar, refined three 16px icons and added Voice-style listening and processing previews.
+- Animated [Collections](design-system.md#workbench-sidebar) as a single group. It fades in, sharpens and moves upwards as the sidebar opens.
+- Added [Sounds](design-system.md#sounds) to Design System. Preview 11 Ruido cues across three themes and three emphasis levels. Assign, mute or reset each interaction independently.
+
+- Animated horizontal padding with the [sidebar](design-system.md#workbench-sidebar) edge. The collapsed Graphite rail is now 44px wide instead of 64px, with 8px around the 28px targets on each side.
+- Kept the Graphite avatar at 28px throughout the [sidebar](design-system.md#workbench-sidebar) reveal. The entire account row opens the menu, with pointer feedback on the chevrons when expanded and on the avatar when compact.
+- Kept the sidebar toggle transparent and animated just the divider inside its outline. Compact Search keeps its input surface.
+- Closed the gap in the [compact sidebar](design-system.md#workbench-sidebar) icon. The sidebar now reveals labels as the edge moves, keeps the navigation icons visible and supports reversing mid-transition. Keyboard toggles and reduced motion skip the animation.
+- Added optional [Ruido](https://ruido.ana.sh) sounds for Workbench navigation and successful entry saves. Turn them on from Account. They stay quiet during dictation.
+
+- [Voice](../mac/Voice/README.md#widget) opens the recording widget on the first audio packet without a connection message or mic name over the animation. Frame > Size lets you hide the timer and action buttons independently. Input errors and confirmation controls remain visible.
+
+- Protected [entry saves and recovery](workbench.md#home-and-captures) across interrupted requests, competing tabs and repeated reloads. Workbench and Voice account history page from the last row read.
+- Checked [Studio](design-system.md#studio) control fit against custom line heights and serialised version saves across tabs where Web Locks are available.
+- Kept failed [Voice copies](../mac/Voice/README.md#paste-and-cleanup) available for retry or discard. A full audio buffer needs confirmation even before the timer fires. Smart cleanup now checks additional numeric details.
+
+- Removed the macOS shadow and grey rim around the [Voice widget](../mac/Voice/README.md#widget). Recording, processing and prompts use the same outline. A thickness of 0 pt leaves the outer edge clear.
+
+- Fixed slider drags moving the [Voice settings window](../mac/Voice/Voice.swift). Drag the title bar to move settings. The recording widget still moves by its waveform.
+
+- Fixed four [Workbench](workbench.md#home-and-captures) cases. Clearing text clears its recovery copy. Replying across workspaces asks before moving unsent content. Library recognises links behind formatted text. Ask flags changed selections before submission.
+
+- Clarified [who decides what](../AGENTS.md#who-decides-what). Ajinkya owns product intent and decisions. Codex owns implementation and verification. Paused the Rattle comparison and retained the [behaviour checks](verification.md).
+
+- Added independent start and stop shortcuts and a [Voice microphone picker](../mac/Voice/README.md#microphone). An optional backup handles a closed lid or an unavailable input at startup. The widget identifies the active mic and holds interrupted dictations for confirmation instead of changing inputs mid-take.
+
+- Added Silk, Ferro and Arc to the [Voice widget](../mac/Voice/README.md#widget). Their Metal shaders respond to pitch and volume. The outline can now follow the waveform or use a custom colour per theme. Widget settings support precise numeric entry alongside the adjustment sliders.
+
+- Added [intent and verification](verification.md) guidance and exhaustive checks for linked corner geometry, with separate checks for overrides and relinking.
+
+- Applied the reviewed [Graphite sidebar](design-system.md#workbench-sidebar). The toggle and plus use shared buttons. Added an open-panel drawing for the collapsed state, square navigation targets and equal spacing around a 16px avatar.
+- Linked the [Sidebar](design-system.md#workbench-sidebar) shortcut colour to Kbd. Added an input appearance and independent gap for Search, icon sizes, separate collapse and expand icons, an initials Avatar and configurable dividers.
+- Kept selected sidebar rows unchanged on hover, matching tabs. Recorded the [provisional rule](color-nomenclature.md#interaction-study) for further testing.
+- Replaced the static [Sidebar study](design-system.md#workbench-sidebar) with the workspace navigation. Added linked light and dark examples, compact mode, single-row state previews, seven layout controls and CSS export. Existing geometry is unchanged.
+- Kept Library current when an open collection is hidden in the compact rail or phone navigation.
+- Applied Graphite light's 150ms [tooltip delay](design-system.md#workbench-tooltips), 12px brand [slider thumb](design-system.md#workbench-sliders) and [menu colours and inset](design-system.md#workbench-menus). The 3px inset applies only to Menu. Select and the shared recipes are unchanged.
+- Applied the reviewed Graphite light [tab fills](design-system.md#workbench-tabs) and [corners](design-system.md#corner-relationships). Component resets follow the product values. The shared recipes and saved directions remain available.
+- Removed selected hover from segmented and line tabs, including their previews and contrast checks. Kept unselected hover, press feedback and keyboard focus.
+
+## 2026-12-19
+
+- Added [Corners](design-system.md#corner-relationships) after Space. Compare three linked surfaces, independent overrides, medium controls and the composer without changing the applied defaults.
+- Expanded colour choices by role. An explicit selection fill now replaces the default overlay in segmented tabs, selects, navigation and composer tools. Previews and contrast checks follow the choice.
+- Fixed [rounded segmented tabs](design-system.md#workbench-tabs) to derive the track radius from the inner radius and actual inset. Square defaults and line tabs are unchanged.
+- Applied the reviewed [Home spacing](design-system.md#home-spacing) to Graphite light. Documented optical alignment, avatar grouping and the 4px box inset minimum. Removed the empty composer spacer and kept submission actions together when tools wrap.
+- Tested [spacing relationships](design-system.md#spacing-relationships) on Home. The date now sits 2px above the greeting and headings have 4px of bottom padding. Space can hide borders and fills, highlight each gap and tune narrow and wide layouts separately. Earlier spacing versions still load.
+- Made [Graphite light](design-system.md#workbench-runtime) the single Workbench web default. Sign-in, Home, Stream, Library, the composer and Design System share the reviewed type, palette and overlays. Removed the theme picker and preset controls without deleting saved browser data. Design System now uses shared line tabs and one stable content width. Updated icon review and entry actions to use shared controls.
+
+- Added the [Graphite light draft](design-system.md#studio) with the visually reviewed palette, hover and selection values. Colour warnings remain visible without blocking draft saves, CSS exports or temporary previews. Applied theme checks and defaults are unchanged.
+
+- Added grey tinting, fixed black and white swatches and a six-state interaction comparison to [Colors](design-system.md#studio). A grey ramp can follow Brand or keep its own hue. Overlay settings travel with the draft and exports without changing component defaults.
+- Recorded the [interaction study](color-nomenclature.md#interaction-study) for hover, selected and disabled without a separate pressed colour. Distinguished static colours from inverted roles. Component behaviour is unchanged.
+
+- Updated [Colors](design-system.md#studio) with the supplied Neutral and Positive mappings. Negative, Warning, Accent and Brand start with Positive’s steps on their own ramps. Saved versions, inverted colours and product themes are unchanged.
+
+- Updated the [Colors comparison](design-system.md#studio) to show subtle, normal and strong together on each surface. The provisional light study uses step 80 for non-neutral inverted fills and 50% white for subtle inverted text and icons. Four text pairings are flagged for contrast. No product theme changed.
+
+- Added [inverted surfaces](color-nomenclature.md#inversion-in-colors) to Colors. Each sentiment has a solid fill. Text, icon and border share adjustable white opacity scales with per-sentiment overrides. The preview shows three text levels together and checks contrast after blending. Existing command colours and dark mode are unchanged.
+
+- Made [Voice live words](../mac/Voice/README.md#live-words) appear sooner by trying the installed dictation model first. The previous speech model remains a fallback. Review and the final transcript are unchanged.
+
+- Kept Vocabulary editable while [Voice](../mac/Voice/README.md#paste-and-cleanup) records and transcribes. Voice now inserts into its own focused editor without sending a paste shortcut. Added window tests for focus, replacement, insertion and moving the caret.
+
+- Labelled the [Colors](design-system.md#studio) editor as light theme. Compare text, icon and border emphasis independently on white and three named backgrounds without editing the token assignments.
+
+- Updated [Colors](design-system.md#studio) with single-base hue creation, removal with reassignment, steps 10 through 100 and a fixed white grey-0. Compare solid and alpha borders on an attachment across surfaces. Earlier versions keep their mappings. Tint and shade curves can go below 0.7 and individual type sizes below 11px without changing shared defaults.
+
+- Made the Voice recording panel unable to take keyboard focus. Double-tap Option toggles dictation and holding Option records until release. Shorter live caption queues reduce lag and 16 kHz mono uploads reduce the amount of audio sent after stopping.
+
+- Added global tint and shade curves to [Colors](design-system.md#studio). Each hue can override either side independently or follow the shared value. Earlier versions keep their existing colours.
+
+- Put the [Voice](../mac/Voice/README.md) shortcut editor and paste settings at the top of Dictation. Hold to talk now supports Control, Option and Off. Automatic paste supports terminal panes and web editors without a readable caret, while checking focus and keeping the clipboard fallback.
+
+- Simplified [Colors](design-system.md#studio) to six generated ten-step ramps, sentiment assignments and a three-level token matrix. The light study exports its own JSON and CSS. Existing dark settings, shared defaults and earlier versions are unchanged.
+
+- Adopted the [shared typography defaults](design-system.md#workbench-type) from the Graphite study across Workbench themes. The eight sizes are 11, 14, 16, 18, 20, 24, 32 and 40px. Relaxed leading is 1.5. Only xl follows the generator. Existing custom sizes and leading take precedence.
+
+- Split [Studio](design-system.md#studio) into Typography, Colors and Space, followed by Icons and Components. One draft carries linked type sizes, style exceptions, custom OKLCH ramps, primitive aliases, responsive spacing and nested corners. Added a number field beside each Workbench slider, Button stress cases and Copy decisions. Existing applied settings remain under Themes.
+
+- Added [Studio](design-system.md#studio) to Workbench Design System. Compare Ink and Linen on the composer, trace colour bindings, tune ramps, type and shared control sizes, then try the result in Workbench. Versions and their rationale stay in the current browser. JSON and CSS exports include both modes. Shared defaults and Voice are unchanged.
+
+- Added [Ask Workbench](workbench.md#ask-workbench) on Home. Ask a question with optional, reviewed Personal entries and read the answer in place. The owner-only route uses Groq independently of the local Codex connector.
+
+- Added [local Codex sharing](workbench.md#personal-codex-context) for reviewed Personal collection text. One code gives read-only access for an hour. Replacing or stopping a share revokes future reads. The demo only previews eligible entries.
+
+## 2026-12-18
+
+- Added a [guitar tuner](../mac/Voice/README.md#guitar-tuner) to the Mac trial and a standalone mobile web version at /tuner. Both analyse the microphone on the device. Added an opt-in [account history](../mac/Voice/README.md#account-history) client and a separate Supabase migration for per-user transcript storage. Recorded the approved positioning and core promise.
+
+- Connected the [Voice sliders](../mac/Voice/README.md#from-voice-to-workbench) to the Workbench slider recipe. Widget presets now include separate edge padding and gaps, token-bound strokes, physical pixel offsets and three new signal shapes. Shared web defaults are unchanged.
+
+- Added a [state preview](../mac/Voice/README.md#state-preview) to the Mac trial. Replay the end of a sample recording, compare insertion with an editable draft, try a vocabulary suggestion and inspect recovery paths. Each of the seven states has its own local design note.
+
+- Drafted a [Voice for Mac launch brief](voice-launch.md) with a first audience, design states and a test for changes in meaning during dictation. The personal build is unchanged.
+
+- Expanded the [Voice widget editor](../mac/Voice/README.md#widget) with separate word and timer typography, glass and frame controls, six waveform shapes and four word layouts. Saved styles keep their existing colours and timing.
+
+- Added an opt-in [speaking review](../mac/Voice/README.md#speaking-review) to Workbench Voice for Mac. Compare two takes in memory, replay quiet gaps and inspect pitch, mic level and estimated pace. Review stays on the Mac. The [first experiment](speaking-review.md) checks whether the intended message comes through.
+
+- Added [live words](../mac/Voice/README.md#live-words) to Workbench Voice. An installed English speech model drives a glass-covered pixel display. Only the final Groq transcript reaches the clipboard, input field and optional history. The preview and floating widget now share one speed control, defaulting to ¼×.
+
+- Added a [Widget editor](../mac/Voice/README.md#widget) to Workbench Voice. It previews the actual panel with synthetic input, separate entry and exit curves, three waveform shapes, theme-specific OKLCH gradients and named presets. JSON export keeps visual experiments separate from the shared defaults.
+
+- [Workbench Voice](../mac/Voice/README.md) now starts recording after microphone approval without a second shortcut. Cancelling or releasing a hold while the prompt is open prevents a late start.
+
+- Added one guarded focus check for [Workbench Voice](../mac/Voice/README.md) when a web editor has not exposed its cursor yet. Recording starts without waiting for the check.
+
+- Updated [Workbench Voice](../mac/Voice/README.md) with a waveform icon, elapsed timer, centre-out reveal and a processing wave. Extended local recording to ten minutes, added repeated-start cleanup and requested editor accessibility support for apps such as Claude.
+
+- Gave [Workbench Voice](../mac/Voice/README.md) a bundled waveform icon and kept it in the Dock when settings close. Moved line tabs below the title and joined the selected underline to the divider.
+
+- [Workbench Voice](../mac/Voice/README.md) now replaces text selected before dictation. If the field or selection changes, Voice keeps the transcript on the clipboard without pasting.
+
+- Connected [approved Workbench copy](product-copy.md#learn-from-edits) to the personal product copy skill. Approvals in Writing and chat share one file. Browser drafts stay local.
+
+- Updated [Workbench Voice](../mac/Voice/README.md) to paste at the original cursor in editors that do not support direct text writes. Added local filler removal and a time-limited Groq edit for rough dictation. Clipboard, automatic paste and optional history use the same text.
+
+- Applied 44 [reviewed copy changes](product-copy.md) across Workbench and Voice for Mac. Empty states and errors now reflect what’s available, what was saved and what to do next. Recorded the examples and their rationale for future writing.
+
+- Made [Workbench Voice](../mac/Voice/README.md) copy successful transcripts automatically and paste at the original cursor when possible. Removed the transcript window, moved permission guidance to Dictation and reduced the recording controls to a 4 pt gap. The thinner waveform now moves smoothly and peaks at 22 pt.
+
+- Restored the [Workbench Voice](../mac/Voice/README.md) overlay to Graphite colours and shared square buttons. Control + Space starts hands-free dictation, tapping Control stops it, and holding Control works without switching modes. Escape cancels recording or transcription. Copy after insertion now lives in the main window.
+
+- Separated [Workbench Voice](../mac/Voice/README.md) settings and history into a Dock window. The shortcut shows only the live waveform, cancel and stop controls while recording. Start and stop cues default to Pop and Bottle, with 14 sounds or silence for each.
+
+- Added [Writing](product-copy.md) to the Design System, a wrapping comparison in Typography and a next step when search finds no matches.
+
+- Added a local path editor in Design System > Icons. Apply saves the selected drawing and records the before and after paths with a reason. See [editing and review](icon-library-plan.md#edit-a-drawing).
+
+- Added a configurable shortcut, tap or hold recording and a selectable start sound to [Workbench Voice](../mac/Voice/README.md). Voice now defaults to guarded insertion with a ten-second Copy option. Upload still asks first by default.
+
+- Updated [Workbench Voice](../mac/Voice/README.md) with a floating microphone waveform, shared Workbench typography, icons and controls in Settings, and opt-in, searchable local transcript history. Recordings stay out of history.
+
+- Made the Voice panel draggable by its header and kept the action buttons on screen as recording and review states change. Click Voice in the menu bar to reset its position.
+
+- Added a local [Workbench Voice Mac trial](../mac/Voice/README.md) for short dictation. Compare review before upload and guarded insertion using Workbench colours and control sizes. No Apple membership or production deployment is needed for the trial.
+
+- Replaced Hugeicons with 65 custom Workbench outlines. Added per-icon feedback, size and theme comparison, and JSON export in Design System > Icons. See the [library plan](icon-library-plan.md).
+
+- Distinguish account checks, clip uploads and Groq failures in dictation errors. Log only failure codes, upstream status and elapsed time.
+
 ## 2026-12-17
 
 - Replaced browser speech recognition with owner-only Groq dictation. Record, cancel, retry or review the transcript before sending it from the composer.
+
+- Simplified the 14px tag and added a [Batch 04 comparison](icon-organization-details.svg) of folder plus positions and paper corners at four sizes.
 
 - Pinned the composer across Workbench, added dismissible notifications and kept interim dictation text when recognition ends without a final result. Aligned the outlined tools, workspace selector and filled Send button at the shared medium size.
 

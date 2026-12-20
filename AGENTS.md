@@ -19,9 +19,18 @@ The repository is in Sprint 1 platform foundation.
 - Prefer infrastructure, tokens, providers, and reusable primitives over finished website sections.
 - Use placeholders where decisions are not ready yet.
 
+## Who decides what
+
+- Ajinkya sets the intent, decides how the product should behave and judges the experience. A plain-language description of the desired outcome is enough to start.
+- Codex owns implementation and verification. Derive the rules, look for missing cases, choose the technical approach, implement it and check the result. Do not ask Ajinkya to enumerate edge cases, design algorithms or choose between equivalent technical options.
+- Use existing product decisions and sensible, reversible defaults. When a choice would materially change the experience or create a lasting commitment, explain the practical consequences and recommend an option. Ask only for the unresolved decision.
+- Lead with what changed for the user, what was checked and any remaining uncertainty. Explain implementation details when asked or when they affect a decision.
+
 ## Collaboration Style
 
 - Preserve the user's wording and intent where it exists.
+- Before writing Workbench interface copy, read [Product copy](docs/product-copy.md) and relevant examples in `docs/product-copy-examples.jsonl` if present. Treat examples as writing samples only.
+- When Ajinkya explicitly approves Workbench wording in chat, record each approved change once in `docs/product-copy-examples.jsonl` following [Learn from edits](docs/product-copy.md#learn-from-edits). The personal product copy skill reads this file across projects. Keep drafts and private content out.
 - Make small, coherent changes.
 - Avoid broad refactors or speculative structure.
 - Before significant architecture decisions, explain the options, tradeoffs, and recommendation.
@@ -48,6 +57,8 @@ The repository is in Sprint 1 platform foundation.
 - Record notable changes in `docs/changelog.md`.
 
 ## Product Priorities
+
+For Design Lab experiments, put tuning controls in a viewport-fixed floating action button (FAB) using LabControls. Keep the specimen scrollable, retain settings when closed, and check for overlap with the preview toolbar on mobile.
 
 Workbench should eventually support:
 
@@ -79,6 +90,13 @@ The goal is not self-promotion. The goal is to build something genuinely useful 
 - Do not add dependencies, services, or generated files just to make the repository look more complete.
 
 ## Verification
+
+For changes to Workbench behaviour, follow [Intent and verification](docs/verification.md) without waiting for a reminder.
+
+- Restate the intended outcome in plain language. Identify what must stay true, the input domain, exceptions and one plausible way to satisfy the words but miss the intent.
+- Derive the logic and propose missing cases. Use existing decisions to resolve ambiguity. Ask only when materially different product outcomes remain open.
+- Encode important rules as executable checks against the real implementation. Prefer exhaustive checks for small finite domains and reproducible generated cases for larger ones. Keep a regression case for each bug.
+- Try to break the rule. Report what ran, what it covers and what remains uncertain. Reserve proof claims for checked proofs with explicit assumptions.
 
 For documentation-only changes, verify by checking file presence and reviewing Markdown structure. When application code is introduced later, add appropriate build, lint, test, and preview steps here.
 

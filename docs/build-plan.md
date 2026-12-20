@@ -146,8 +146,8 @@ Decision rules:
 
 ### Spacing
 
-- 4px base. A fixed scale of steps. No values in between.
-- Space inside a component is smaller than space between components.
+- 4px base with a 2px half-step for closely linked details.
+- Check [spacing relationships](design-system.md#spacing-relationships) without borders or fills. Compare visible gaps on the same axis and leave more room between groups than within them.
 
 ### Radius
 

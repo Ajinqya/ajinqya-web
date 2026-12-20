@@ -18,12 +18,13 @@ const env = {
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "public",
   GROQ_API_KEY: "server-key",
 };
-function handler(fetch, settings = env) {
+function handler(fetch, settings = env, logger = console) {
   const exports = {};
-  new Function("exports", "process", "fetch", compiled.outputText)(
+  new Function("exports", "process", "fetch", "console", compiled.outputText)(
     exports,
     { env: settings },
     fetch,
+    logger,
   );
   return exports.POST;
 }
@@ -92,4 +93,53 @@ test("reject empty or oversized clips and redact service errors", async () => {
   )(request());
   assert.equal(response.status, 429);
   assert.deepEqual(await response.json(), { text: "" });
+});
+
+test("owner check failures stop before Groq and never log request details", async () => {
+  for (const [failure, status, code] of [
+    [new DOMException("secret", "TimeoutError"), 504, "owner_timeout"],
+    [new TypeError("secret"), 502, "owner_connection"],
+    [new Response("secret", { status: 500 }), 502, "owner_response"],
+    [new Response("secret"), 502, "owner_invalid"],
+  ]) {
+    const logs = [];
+    let calls = 0;
+    const response = await handler(async () => {
+      calls++;
+      if (failure instanceof Error) throw failure;
+      return failure;
+    }, env, { warn: (...args) => logs.push(args) })(request());
+    assert.equal(calls, 1);
+    assert.equal(response.status, status);
+    assert.deepEqual(await response.json(), { text: "", error: code });
+    assert.equal(logs.length, 1);
+    assert.equal(logs[0][1].code, code);
+    assert.doesNotMatch(JSON.stringify(logs), /secret|user-token|audio|server-key/);
+  }
+});
+
+test("Groq failures stay retryable and separate from Workbench sign-in", async () => {
+  for (const [upstream, code] of [
+    [401, "groq_key"],
+    [403, "groq_access"],
+    [503, "groq_response"],
+    [200, "groq_invalid"],
+    [undefined, "groq_timeout"],
+  ]) {
+    const logs = [];
+    const response = await handler(async (url, init) => {
+      if (url.startsWith(env.NEXT_PUBLIC_SUPABASE_URL)) return Response.json(true);
+      assert.equal(init.headers.Authorization, "Bearer server-key");
+      if (!upstream) throw new DOMException("secret", "TimeoutError");
+      return new Response("secret", { status: upstream });
+    }, { ...env, GROQ_API_KEY: " server-key\n" }, {
+      warn: (...args) => logs.push(args),
+    })(request());
+    assert.equal(response.status, upstream ? 502 : 504);
+    assert.deepEqual(await response.json(), { text: "", error: code });
+    assert.equal(logs.length, 1);
+    assert.equal(logs[0][1].code, code);
+    if (upstream !== 200) assert.equal(logs[0][1].upstreamStatus, upstream);
+    assert.doesNotMatch(JSON.stringify(logs), /secret|user-token|audio|server-key/);
+  }
 });

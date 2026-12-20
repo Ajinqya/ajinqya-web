@@ -1,0 +1,53 @@
+.panel {
+  margin-top: 16px;
+}
+.body {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 12px;
+  text-wrap: pretty;
+  font: var(--font-sm);
+}
+.row,
+.list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.body .field {
+  width: 100%;
+  min-width: 0;
+}
+.row .field {
+  flex: 1;
+}
+.list {
+  max-height: min(30dvh, 260px);
+  overflow-y: auto;
+  border-block: 1px solid var(--line);
+}
+.list li {
+  align-items: flex-start;
+  padding-block: 8px;
+}
+.list li + li {
+  border-top: 1px solid var(--line);
+}
+.list li > span {
+  flex: 1;
+  min-width: 0;
+}
+.list li > span,
+.answer p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.answer {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.answer p {
+  margin-top: 6px;
+  font: var(--font-md);
+}

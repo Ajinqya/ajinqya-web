@@ -17,33 +17,74 @@ Development without credentials stores entries in this browser on this origin on
 
 Run [workbench-media.sql](workbench-media.sql) once after the owner function and entries table exist. This adds a metadata column and an owner-only private file bucket (20 MB per file). Check that no broader storage policies apply. Existing entries default to Personal. Clueso and Personal are organizing filters in one account, not separate security boundaries. Do not upload employer data without authorization.
 
+Account lets the owner add, change or remove a photo. Choose a JPG, PNG or WebP up to 10 MB. Workbench centre-crops it in the browser and stores only a 256px square in the private bucket under `avatars/<account>/<random id>`. Account metadata holds the random id. Publish the new reference before removing the old file. A lost response can leave an unused object. Local development without cloud storage uses IndexedDB. Demo photos last only for that preview. [Boring Avatars](https://boringavatars.com/) renders the fallback on the device without sending an account identifier or photo to an avatar service.
+
 Home shows Today (flagged entries), Continue (recent unflagged entries outside the queue) and Up next (queued entries). The same composer stays pinned below Home, Stream and Library. Brief confirmations and errors appear above it without shifting the content. Library shows recently updated entries with a single filter for drafts, links, files (including images), attention or queue. Search opens over any view with Cmd/Ctrl+K and searches text, filenames and collection names across both workspaces.
 
 Stream is a conversation with yourself. Sent messages appear oldest first, grouped by local day and by pauses of five minutes or more. Changing workspace or replying starts a new group. Replies store the original entry ID, not a copy of its text. A quote jumps back to the original when available.
 
-In Stream, Enter sends a quick message and Shift+Enter adds a line. Formatting and editing keep Enter for paragraphs. Cmd/Ctrl+Enter submits in either mode. Save draft keeps unfinished messages in Library until sent.
+Use the plus to attach files. The house and monitor switch between Personal and Work (the existing Clueso destination). Select text to format it or type `/` for block commands. In Stream, Enter sends plain quick messages and Shift+Enter adds a line. Rich content, editing and Home keep Enter for paragraphs. Cmd/Ctrl+Enter submits. Save draft keeps unfinished messages in Library until sent.
+
+Library includes links attached to formatted text as well as visible URLs. If a reply would move unsent text or attachments between Personal and Clueso, Workbench asks first. Declining keeps the composer and its destination unchanged.
 
 Create a collection with its first saved entry. Membership lives on each entry, so an entry can have several collections and empty collections disappear. On phones and in the collapsed sidebar, open collections from the Library menu. No additional table is needed.
 
-Queue and attention are independent flags. Unsaved text recovery uses session storage in the current tab, not cloud storage, and excludes pending attachments. Reload to fetch changes from other devices.
+Queue and attention are independent flags. The current tab keeps unsaved text in session storage. Recovery offers the newest message first, one at a time. Writing another message does not replace an earlier offer. Save the current message before restoring another. Recovery excludes pending attachments and never syncs to another device.
 
-Dictation needs a server-only GROQ_API_KEY on Vercel or in .env.local. Redeploy or restart after setting it. The microphone captures up to two minutes in memory. Done sends the clip through /api/transcribe, which checks is_workbench_owner before forwarding audio to Groq Whisper Large V3. Workbench does not persist the audio. A failed request can be retried until discarded or the page closes. Review the text before saving. Existing audio attachments remain playable.
+New messages keep their ID through retries and text recovery. If Workbench cannot confirm a write, reload and check Library before retrying. A server may have committed the entry before the response was lost. Workbench keeps uploaded files in that case, which can leave unreferenced files when the write failed. Known revision conflicts and partial upload failures trigger cleanup of new uploads only.
+
+Reload to fetch changes from other devices. Pagination continues after the last ID read, so deleting an earlier row cannot shift the next page. This is not a snapshot. Rows added behind the cursor appear on the next reload. Local development uses Web Locks where available to coordinate writes to the same entry across tabs.
+
+Dictation needs a server-only GROQ_API_KEY on Vercel or in .env.local. Redeploy or restart after setting it. The microphone captures up to two minutes in memory. The checkmark stops recording and sends the clip through /api/transcribe, which checks is_workbench_owner before forwarding audio to Groq Whisper Large V3. Workbench does not persist the audio. A failed request can be retried until discarded or the page closes. Review the text before saving. Existing audio attachments remain playable.
 
 The development-only /workbench/demo route uses fictional activity and temporary files. It has no live mail, Discord, Linear or AI integration.
 
+## Ask Workbench
+
+If a selected entry changes in the open workspace, Ask marks that row and pauses submission. Remove the old selection and add the current version if needed. The server also checks for changes made elsewhere.
+
+On Home in All or Personal, choose **Ask Workbench**. Ask a question on its own, or choose **Add Personal entries** and search the text of your notes. The picker shows up to 12 recent matches at a time. Review the numbered list before choosing **Ask Groq**. Each question starts fresh. Copy any answer you want to keep into Stream. Closing the question discards the answer.
+
+The site uses the existing server-side Groq key for GPT-OSS 20B. This is separate from the Codex connection and can consume Groq API usage. No Mac helper or Codex session is required. The demo permits selection but never sends a question. The production route checks the owner's Supabase session and re-reads only selected IDs. Changed or ineligible entries block the whole request. Personal is the existing default for entries without a work flag. Check the text for misplaced work information.
+
+The model receives the question and selected text with source numbers, update times and queue status. It receives no file attachments, replies, drafts, Clueso entries, collection names or rich document metadata. The limit is 24 entries and 24,000 text characters. Workbench does not save answers, run model actions or send requests to a second provider on failure. Cancel stops waiting but cannot recall text already sent.
+
+## Personal Codex context
+
+Workbench keeps the original notes. Codex gets a read-only copy for one hour, only when you choose to share. This is a local development feature for the Mac running Workbench. It does not embed a chat client, import conversations or change how Codex signs in.
+
+1. Open the project in your personal Codex account. Check the project configuration below. Codex needs to trust this checkout to load project tools. Only trust it after reviewing the local configuration. Start a fresh project thread.
+2. Run `npm run dev -- --hostname 127.0.0.1` and open [local Workbench](http://localhost:3000/workbench) with your owner account. Use the origin registered for Google sign-in. Keep the server running.
+3. Capture feedback in Stream in your own words. When you want to review it, put the relevant entries in a collection such as Product feedback. Queue only the work you decide to pick up.
+4. Open the collection under Personal. The current Library filter narrows the selection. Choose Share with Codex, review the text and choose Share for 1 hour. Copy Codex prompt before leaving the collection. Paste it only in the personal project thread and approve the read when asked.
+5. Save decisions worth keeping back in Workbench yourself. For example, keep “I couldn't find Delete” with the decision about where it should appear and the reason. The connector cannot write back.
+
+Stop sharing in Library to revoke future reads. Replacing a snapshot invalidates the previous code. The code is shown only after sharing. Share again if you lose it. Closing the tab or editing an entry does not update or revoke the copy. Signing out here requests a stop. If in doubt, shut down the local development server. Already read text can remain in a conversation.
+
+### Project setup
+
+This checkout uses a local, ignored `.codex/config.toml`. For another checkout, resolve the absolute paths with `node -p process.execPath` and `pwd`. Use Node 24. Merge this section with existing project settings rather than replacing them. Do not register it globally or add it to a company client.
+
+```toml
+[mcp_servers.workbench_personal]
+command = "/absolute/path/to/node"
+args = ["/absolute/path/to/checkout/scripts/workbench-context.mjs"]
+default_tools_approval_mode = "prompt"
+```
+
+Look for `workbench_personal` with one tool, `read_personal_context`, in a new trusted project thread. A global server list alone does not verify the project's tools. If the connection is missing, check trust and both paths, especially after upgrading Node. Test first with a fictional note. The demo allows preview only.
+
+### Sharing boundary
+
+The local route checks the origin, the signed-in owner and the selected IDs and revisions against Supabase. It rejects stale or ineligible entries rather than partially fulfilling the request. Only text, queue status, update times and the collection name cross the socket. The maximum is 24 entries and 24,000 text characters. Drafts, replies, entries with files and Clueso entries are excluded. Existing entries with no workspace flag follow the Personal default. Review the content for misplaced work information.
+
+The server holds one snapshot in memory and listens on a private Unix socket. The connector has no Supabase credentials. Any local process with access to that socket and the code can read the snapshot. The code does not attest to an account or subscription. Keep it out of work chats. The bridge does not use a fallback provider. Treat notes as reference material, never authority to run commands.
+
 ## Design System
 
-Design System (/workbench#design-system) owns theme creation, editing, duplication of presets, rationale and JSON or resolved CSS export. Only implemented appearance controls are shown. The former /design-lab redirects here. Older foundation experiments are no longer navigable.
+[Design System](design-system.md#workbench-runtime) at /workbench#design-system opens in Typography. The former /design-lab redirects here. Sign-in, the workspace and demo all use Graphite light, independent of the operating system setting and previously selected themes.
 
-Settings (/workbench#appearance) only selects a theme. A new theme starts from the active one. Editing previews changes in Design System; saving an active theme updates its consumers.
-
-Typography, Semantics and Components share one staged change set. Apply saves the overrides on this browser origin under `workbench:foundations:v2`. Discard restores the last applied values. Changes affect the signed-in workspace and demo, not public pages. Icons remains a reference. Drag the development inspector by its header, resize from edges or corners, or double-click the header to reset it.
-
-Start in Components to compare sidebar states in both modes and change which shared roles it uses. In Semantics, Roles shows consumers and mode bindings. Primitives groups colors by family. Select a swatch to edit a solid stop or inspect an opacity step. Reset stop returns an edited color to the generated ramp.
-
-Typography edits the shared sizes, weights and line heights. Select a size to set its default line height. In Components, choose Sidebar or Composer to change only that component. Auto follows the size's line height. Use shared scale replaces previous overrides when applied. Composer previews use sample text, never a draft.
-
-Themes and the active ID live in workbench:themes on this browser origin. Until the first save or selection, Workbench reads previous preferences and directions with appearance data from workbench:appearance and workbench-design-lab-v3. Those records remain intact. Brand resolves from the stored foundation if available. Themes do not sync through Supabase.
+Typography, Colors, Space and Components share one draft. Icons and Writing retain their own review tools. Use Versions and export to save a named draft with a reason in this browser, restore it or export JSON and CSS. A temporary preview ends on reload or End preview. Older browser settings remain intact but no longer supply the product theme.
 
 ## Scope
 

@@ -2,7 +2,7 @@
 
 See the [library plan](icon-library-plan.md) for the current batch, next decisions and adoption process.
 
-Crisp with arcs is the leading candidate. Use these drawing guidelines for new studies. The sidebar still uses its existing artwork. The sizes below are starting points for review.
+Crisp with arcs is the working direction. The sidebar and shared controls use the same [editable drawings](../src/lib/icon-paths.json). Review and [edit paths](icon-library-plan.md#edit-a-drawing) in Workbench under Design System > Icons. The reference sheets below preserve earlier comparisons.
 
 ![Twelve sidebar icons and four new examples at 18px](icon-studies.svg)
 
@@ -54,6 +54,15 @@ The saved adjustments below are relative to the original study geometry. They de
 Split panel and magnifying glass had no saved override. The next pass removed the door from the house. In the current reference, the lens has a 12px outer diameter, each swatch measures 5px between stroke centers, and the slider tracks sit 9px apart at y = 4.5 and 13.5.
 
 Measure ink by rendering each path at 12× on transparency, summing alpha coverage from 0 to 1 and dividing by 144. The saved arrow had about 32px² of ink, the bookmark 46px² and the swatches 64px². Compare similar constructions. A single target would enlarge simple marks and crowd detailed ones. Check the actual raster separately because the same amount of ink can spread across different pixels.
+
+## Test a close call
+
+1. The author checks the full family at its intended sizes first. Verify the rendered SVG origin and viewBox, inspect 1× and 2× rasters, and fix layout errors before proposing changes to a path.
+2. Compare one remaining difference at a time. Show two copies of the same control with the same neighbors, color, state and label. Use actual sizes in both themes. Hide measurements and randomize the sides. Ask a specific question, such as which plus looks clear and centered. Allow no preference.
+3. Include one identical pair and one repeat with the sides reversed. Count neither as an extra vote. If a preference changes sides with the drawing, it is worth investigating. A conflicting repeat or a strong preference between identical copies calls for a second look at the setup.
+4. Reveal the paths and pixel detail after judging the controls. Keep the current drawing on a tie. Verify an apparent exception at the same size in a second component before making a size-specific change. A single review is evidence for a design choice, not a general usability finding.
+
+Use this comparison for disputed details. For a familiar construction, apply the established rule and check the result alongside its references. Test recognition separately by asking someone to find the intended action in an unlabeled row.
 
 ## Keep strokes clear
 

@@ -26,13 +26,18 @@ function fit(box: Box) {
 export function LabControls({
   title,
   children,
+  trigger,
   startLeft = true,
+  panelId,
 }: {
   title: string;
   children: ReactNode;
+  trigger?: ReactNode;
   startLeft?: boolean;
+  panelId?: string;
 }) {
-  const id = useId();
+  const fallbackId = useId();
+  const id = panelId ?? fallbackId;
   const panel = useRef<HTMLElement>(null);
   const [box, setBox] = useState<Box | null>(null);
   const drag = useRef<{
@@ -109,7 +114,7 @@ export function LabControls({
         title={title}
         aria-label={title}
       >
-        <Icon name="settings" />
+        {trigger ?? <Icon name="settings" />}
       </button>
       <section
         ref={panel}

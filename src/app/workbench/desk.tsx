@@ -2,7 +2,9 @@
 
 import { useWorkbenchSounds } from "./sounds";
 import { Sidebar, type View } from "./sidebar";
+import { AskWorkbench } from "./ask";
 import { CollectionDialog, SearchDialog } from "./entry-dialogs";
+import { ContextShare } from "./context-share";
 import {
   collectionNames,
   created,
@@ -910,6 +912,9 @@ export function Desk({
                       Open stream
                     </Button>
                   </div>
+                  {space !== "Clueso" && (
+                    <AskWorkbench entries={scoped} changes={theme.components} demo={demo} />
+                  )}
                   {section(
                     "Today",
                     scoped.filter((i) => i.meta?.attention),
@@ -975,6 +980,14 @@ export function Desk({
                       ]}
                     />
                   </div>
+                  {process.env.NODE_ENV === "development" && space !== "Clueso" && (
+                    <ContextShare
+                      key={JSON.stringify([collection, filter, space])}
+                      collection={collection}
+                      entries={results}
+                      demo={demo}
+                    />
+                  )}
                   {section(
                     "Recently updated",
                     results,

@@ -1,5 +1,11 @@
 # Design System
 
+## Distribution
+
+Workbench web and [Voice for Mac](../mac/Voice/README.md) live in this repository so changes to shared foundations can be checked in both products. Voice [exports the shared recipes](../mac/Voice/export.mjs) for its native controls.
+
+The longer-term goal is to let other projects install Workbench components much like shadcn. Keep product data and account logic outside reusable controls. TODO: Test installation in a second project before choosing a package or registry format.
+
 ## Workbench runtime
 
 [Graphite light](../src/lib/design-studio.ts) is the single active direction for Workbench on the web, including sign-in and the demo. The workspace and Design System start from the same [colour decisions](../src/lib/studio-colors.ts), [type scale and component recipes](../src/lib/workbench-foundations.ts). Editing a study does not silently change the workspace. Voice and public pages are separate consumers.
