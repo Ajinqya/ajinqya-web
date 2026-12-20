@@ -891,6 +891,7 @@ export function Desk({
           create={() => setGrouping("new")}
           onLogout={onLogout}
         />
+        {!tool && <title>{demo ? "Workbench demo" : "Workbench"}</title>}
         {photo.picker}
         {tool && (
           <div className={s.tool}>

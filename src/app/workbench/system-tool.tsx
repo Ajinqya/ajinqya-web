@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { workbenchDirection } from "@/lib/design-studio";
 import type { WorkbenchTheme } from "./appearance";
 import { SectionNavigation } from "./section-navigation";
@@ -16,6 +16,14 @@ export default function SystemTool({ theme, sounds }: { theme: WorkbenchTheme; s
   const [draft, setDraft] = useState(() => theme.trial ?? workbenchDirection);
   const content = useRef<HTMLDivElement>(null);
 
+  useEffect(() => {
+    function restoreDestination() {
+      select(destination(new URLSearchParams(location.search)));
+    }
+    window.addEventListener("popstate", restoreDestination);
+    return () => window.removeEventListener("popstate", restoreDestination);
+  }, []);
+
   function navigate(name: Destination) {
     const url = new URL(location.href);
     setDestination(url.searchParams, name);
@@ -27,6 +35,7 @@ export default function SystemTool({ theme, sounds }: { theme: WorkbenchTheme; s
   const tool = isComponent(current) ? "Components" : current;
   return (
     <ScrollSettings.Provider value={draft.changes.scrollArea ?? {}}>
+    <title>{current}</title>
     <StudioLayout destination={current} sidebarWidth={draft.changes.sectionNavigation?.width}>
       <SectionNavigation changes={draft.changes} current={current} select={navigate}
         onWidthChange={width => setDraft(previous => ({ ...previous, changes: { ...previous.changes,

@@ -4,6 +4,8 @@ import { LastGame, LastTrack } from "@/components/last-track";
 import { homeUpdate } from "@/lib/home-update";
 import styles from "./page.module.css";
 
+export const metadata = { title: "Ajinkya — Designer and builder" };
+
 export default function Home() {
   return <main className={styles.home} style={productTheme("site").style}>
     <Greeting />

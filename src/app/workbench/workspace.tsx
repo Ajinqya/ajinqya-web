@@ -108,6 +108,7 @@ function SignIn({
   return (
     <main className={styles.shell + " " + styles.login} style={theme.style}>
       <ButtonRules changes={theme.components} />
+      <title>Workbench</title>
       <h1>Workbench</h1>
       <p className="text-pretty" role="status">
         {state}

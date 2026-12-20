@@ -136,6 +136,7 @@ export function Changelog({ feed, target }: {
   return (
     <div className={s.changelog}>
       <header>
+        <title>Changelog</title>
         <h1>Changelog</h1>
         <div className={s.changeFilters}>
           <SingleSelect size="sm" label="Project" value={project}

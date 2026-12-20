@@ -1077,3 +1077,34 @@ export async function checkColorPickerEditor(page) {
     assert.ok(await trigger.evaluate(el => el === document.activeElement));
   }
 }
+
+// Start from a local Workbench URL with access to Studio.
+export async function checkBrowserTitles(page) {
+  const title = async expected => {
+    await page.waitForFunction(name => document.title === name, expected);
+    assert.deepEqual(await page.locator("head > title").allTextContents(), [expected]);
+  };
+  await page.goto("/design-lab");
+  await title("Typography");
+  await page.goto("/workbench?section=components&component=tabs&tabStyle=line#design-system");
+  await title("Tabs");
+  await page.reload();
+  await title("Tabs");
+
+  const picker = page.getByRole("button", { name: "Components / Tabs" });
+  if (await picker.isVisible()) await picker.click();
+  const search = page.getByLabel("Search design system", { exact: true });
+  await search.fill("Color Picker");
+  await search.press("Enter");
+  await title("Color Picker");
+  assert.equal(new URL(page.url()).searchParams.get("component"), "color-picker");
+
+  await page.evaluate(() => { location.hash = "changelog"; });
+  await title("Changelog");
+  await page.goBack();
+  await title("Color Picker");
+  await page.goForward();
+  await title("Changelog");
+  await page.evaluate(() => { location.hash = ""; });
+  await title("Workbench");
+}

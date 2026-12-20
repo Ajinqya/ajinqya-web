@@ -10,6 +10,8 @@
 
 ### Changed
 
+- **Find an open preview** The browser tab shows the name of the Design System page you’re viewing, such as Tabs or Color Picker. Changelog has its own title too. <!-- preview: navigation -->
+
 - **Browse new features one at a time** Use the arrows in New in Workbench to flip through illustrated previews. Choose a preview to read the full update. Every entry now has its own illustration and more space around it. Hover over a drawing to see a detail move. <!-- preview: carousel -->
 - **A new default avatar** The sidebar and its Studio preview use the avatar generator’s starter portrait by default. <!-- preview: avatar -->
 - **Shared spacing and motion** Workspace messages and dialogs follow the shared surface radius. Workspace and Studio spacing and motion use the same foundation values as the public site. <!-- preview: theme -->

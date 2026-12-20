@@ -35,7 +35,6 @@ const aspekta = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Ajinkya — Designer and builder",
   description:
     "A living archive of Ajinkya’s work, software, writing, music, experiments, and references.",
 };
