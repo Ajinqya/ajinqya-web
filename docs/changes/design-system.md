@@ -4,6 +4,7 @@
 
 ## 2026-12-20
 
+- Recorded [rules 9–16](../../DESIGN.md#message-layout) for first-line alignment, colour search, motion, preview controls and decision exports. Extended browser checks for stack proportions, sticky actions and preview-only edits.
 - Tune Toast left padding separately for messages with a leading icon (8px) and without one (12px).
 - Search all component colour tokens inline. Each field recommends its own family first.
 - Scrub pinned Toast progress in light and dark. All three tones share `bg-neutral-subtle`. Tune the colour and opacity without restarting the preview.

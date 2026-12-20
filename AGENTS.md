@@ -39,9 +39,11 @@ The repository is in Sprint 1 platform foundation.
 ## Before every push
 
 1. Fetch main, review incoming changes and inspect the exact outgoing commits and files. Resolve overlaps before integration, retest affected behaviour and keep unrelated changes out. A push still requires authorization.
-2. Run the relevant verification below. Check existing design rules. Run `learn-taste` on this thread's design feedback. If there were no corrections, say so briefly. Propose only reusable changes, with the user's wording, reasons, scope and feasible checks. Wait for approval before recording new taste rules. Keep unapproved proposals out of the push.
+2. Run the relevant verification below. Check [approved design rules](DESIGN.md) and run `learn-taste` on this thread's design feedback. Present reusable proposals with the user's wording, reasons, scope and feasible checks. Wait for approval before recording any new rule. Keep unapproved proposals out of the push.
 3. Record approved rules once in root `DESIGN.md` with reasons and source dates, link to existing decisions and run any approved checks. Keep approved product wording in the separate copy workflow.
-4. Update the [affected project changelogs](docs/changelog.md#projects) for meaningful changes. Put shared foundations, workflow and cross-project changes in the Workbench log and link to affected entries. Report verification gaps and verify the remote revision after pushing.
+4. Update the [affected project changelogs](docs/changelog.md#projects) for meaningful changes. Put shared foundations, workflow and cross-project changes in the Workbench log and link to affected entries.
+5. **Report the `learn-taste` result in chat before every push.** Include a visible “learn-taste review” update even for repeat pushes and documentation-only changes. State which approved rules are included, which proposals remain outside the push and any conflicts or verification gaps. If there is no new feedback, say “learn-taste review complete. No new design corrections.” Reading the skill or reporting after the push is insufficient.
+6. Push only the reviewed changes and verify the remote revision afterwards.
 
 ## Collaboration Style
 

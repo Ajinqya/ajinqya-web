@@ -80,6 +80,13 @@ export async function checkStudioProperties(page) {
   const radius = panel.getByRole("slider", { name: "Corner radius" });
   const before = await copy.boundingBox();
   assert.ok(before.height >= 32);
+  assert.ok(await panel.evaluate(el => {
+    const fields = el.children[1];
+    const start = fields.scrollTop;
+    fields.scrollTop = start ? 0 : fields.scrollHeight;
+    return fields.scrollTop !== start;
+  }));
+  assert.deepEqual(await copy.boundingBox(), before);
   await radius.press("End");
   assert.equal(await radius.inputValue(), "32");
   assert.deepEqual(await copy.boundingBox(), before);
@@ -242,10 +249,26 @@ export async function checkToastStack(page) {
   const pile = first.locator("[data-compact]");
   await first.locator("[data-folded]").waitFor();
   assert.equal(await first.getByRole("button").count(), 1);
+  const back = cards.first();
+  await back.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
   const height = (await pile.boundingBox()).height;
   await pile.hover();
   assert.equal(await first.getByRole("button").count(), 3);
   assert.ok((await pile.boundingBox()).height > height);
+  // Compare the rendered card to its layout box while it comes forward.
+  const scales = await back.evaluate(async el => {
+    const frames = [];
+    do {
+      const rect = el.getBoundingClientRect();
+      const css = getComputedStyle(el);
+      frames.push([rect.width / parseFloat(css.width), rect.height / parseFloat(css.height)]);
+      await new Promise(requestAnimationFrame);
+    } while (el.getAnimations().length);
+    return frames;
+  });
+  assert.ok(scales.some(([x]) => x > .91 && x < .99), "Expected an intermediate scale during expansion");
+  for (const [x, y] of scales) assert.ok(Math.abs(x - y) < .002, "Expansion distorted a card");
+  assert.equal(await back.evaluate(el => getComputedStyle(el).scale), "1");
   await page.mouse.move(1, 1);
   await first.locator("[data-folded]").waitFor();
   await pile.focus();
@@ -269,6 +292,27 @@ export async function checkToastCountdown(page) {
   const region = page.locator("[data-position][data-motion]").first();
   const toast = region.locator("[data-tone]");
   const progress = toast.locator('div[aria-hidden="true"] > div');
+  // Capture the real export without touching the system clipboard.
+  const copied = () => button("Copy decisions").evaluate(el => {
+    const original = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    const writes = [];
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: async text => { writes.push(JSON.parse(text)); } },
+    });
+    try {
+      el.click();
+      return writes;
+    } finally {
+      if (original) Object.defineProperty(navigator, "clipboard", original);
+      else delete navigator.clipboard;
+    }
+  });
+  const changesOnly = panel.getByRole("checkbox", { name: "Changes only" });
+  await changesOnly.uncheck();
+  const baseline = await copied();
+  assert.equal(baseline[0].scope, "Toast");
+  await changesOnly.check();
   await button("Two lines").click();
   await toast.getByText("Your draft is still here.").waitFor();
   const fill = () => progress.evaluate(el => {
@@ -284,7 +328,12 @@ export async function checkToastCountdown(page) {
     await slider.press(key);
     assert.ok(Math.abs((await fill()).fraction - expected) < .01);
   }
+  assert.deepEqual(await copied(), []);
+  await changesOnly.uncheck();
+  assert.deepEqual(await copied(), baseline);
+  await changesOnly.check();
   await panel.getByRole("slider", { name: "Progress opacity" }).press("ArrowLeft");
+  assert.deepEqual((await copied())[0].changes, { toast: { progress: 99 } });
   assert.equal(await progress.evaluate(el => getComputedStyle(el).opacity), "0.99");
   await page.getByLabel("Custom progress color").fill("#336633");
   await button("Neutral").click();
