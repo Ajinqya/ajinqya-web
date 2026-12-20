@@ -78,9 +78,9 @@ export function KbdEditor({ theme }: { theme: Theme }) {
             <div className={s.setting} key={key}>
               {label}
               <div className={s.binding}>
-                <SingleSelect label={"KBD " + label} options={[fallback, ...kbdColors[key]]}
+                <ColorPicker label={"KBD " + label} options={[fallback, ...kbdColors[key]]} family={kbdColors[key].family}
                   value={changes.kbd?.[key] ?? fallback}
-                  swatch={role => role === "Transparent" || role === "Auto" ? "transparent" : theme.pair.light[`--${role}`]}
+                  swatch={role => role === "Transparent" || role === "Auto" ? undefined : theme.pair.light[`--${role}`]}
                   change={role => update({ [key]: role === fallback ? undefined : role })} />
               </div>
             </div>

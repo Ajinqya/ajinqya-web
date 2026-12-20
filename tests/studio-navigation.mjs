@@ -494,3 +494,71 @@ export async function checkToastColors(page) {
   await search.press("Escape");
   assert.ok(await picker("Progress color").isVisible());
 }
+
+// Start on Toast. Compare the semantic catalogues, then edit the underlying ramps.
+export async function checkStudioColorPickers(page) {
+  const role = (kind, name) => page.getByRole(kind, { name, exact: true });
+  const navigate = name => role("navigation", "Design system sections").getByRole("button", { name, exact: true }).click();
+  const search = role("searchbox", "Search colors");
+  const field = name => role("combobox", name);
+  const options = page.getByRole("option");
+  const open = async name => {
+    await field(name).click();
+    await search.waitFor();
+    assert.equal(await search.inputValue(), "");
+    assert.ok(await search.evaluate(el => document.activeElement === el));
+  };
+  const choose = async (name, query, expected) => {
+    await open(name);
+    await search.fill(query);
+    await role("option", expected).click();
+    assert.equal(await field(name).getAttribute("title"), expected);
+  };
+  await open("Toast Text color");
+  const catalog = new Set(await options.allTextContents());
+  await search.press("Escape");
+
+  await navigate("KBD");
+  for (const [name, family, reset] of [["KBD Fill color", "bg", "Transparent"],
+    ["KBD Border color", "border", "Auto"], ["KBD Text color", "text", "Auto"], ["Text colour", "text"]]) {
+    if (!reset) await navigate("Typography");
+    await open(name);
+    const names = await options.allTextContents();
+    if (reset) assert.equal(names.shift(), reset);
+    assert.deepEqual(new Set(names), catalog);
+    assert.equal(names.length, catalog.size);
+    const recommended = names.filter(token => token.startsWith(family + "-"));
+    assert.deepEqual(names.slice(0, recommended.length), recommended);
+    await search.fill("ICON Positive normal");
+    await search.press("Enter");
+    assert.equal(await field(name).getAttribute("title"), "icon-positive-normal");
+    if (reset) await choose(name, reset, reset);
+  }
+
+  await navigate("Colors");
+  await choose("Positive ramp", "red", "Red");
+  await choose("text-positive-normal", "red 60", "red-60");
+  await choose("Positive ramp", "blue", "Blue");
+  assert.equal(await field("text-positive-normal").getAttribute("title"), "blue-60");
+  await role("button", "Inverted").click();
+  await choose("bg-positive-inverted", "blue 80", "blue-80");
+  await choose("Inverted role", "border", "Border");
+  await choose("Inverted emphasis", "strong", "Strong");
+  await page.getByText("Mix text, icon and border levels", { exact: true }).click();
+  await choose("Preview icon", "subtle", "Subtle icon");
+  await role("button", "Per hue").click();
+  await choose("Base colour", "blue", "Blue");
+  await page.getByText("Remove hue", { exact: true }).click();
+  await open("Replacement ramp");
+  assert.ok(!(await options.allTextContents()).includes("Blue"));
+  await search.press("Escape");
+
+  await navigate("KBD");
+  await page.setViewportSize({ width: 375, height: 812 });
+  await role("button", "Properties").click();
+  await open("KBD Fill color");
+  const box = await page.getByRole("listbox").boundingBox();
+  assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= 375 && box.y + box.height <= 812);
+  await search.press("Escape");
+  assert.equal(await field("KBD Fill color").getAttribute("title"), "Transparent");
+}

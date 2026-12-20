@@ -2929,9 +2929,9 @@
 }
 
 /* Keep the filter in view while the token list scrolls inside the top layer. */
-.shell .setting button.tokenTrigger {
+.shell button.tokenTrigger {
   min-width: 0;
-  flex: 1;
+  max-width: min(100%, 196px);
   justify-content: flex-start;
   min-height: 28px;
   padding: 0 8px;
@@ -2942,11 +2942,13 @@
   background: var(--canvas);
   text-transform: none;
 }
+.shell .setting button.tokenTrigger { flex: 1; }
 .binding:has(.tokenTrigger) { width: min(100%, 196px); }
 .tokenTrigger > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tokenTrigger svg { margin-left: auto; transform: rotate(90deg); }
 .tokenTrigger[aria-expanded="true"] svg { transform: rotate(-90deg); }
 .tokenSwatch { display: block; flex: none; width: 14px; height: 14px; }
+.tokenSwatch[data-empty] { background-image: linear-gradient(135deg, transparent 45%, var(--border-normal) 45% 55%, transparent 55%); }
 .tokenSwatch > span { display: block; height: 100%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 12%); }
 .tokenMenu {
   position: fixed;

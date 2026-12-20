@@ -4,6 +4,8 @@
 
 ## 2026-12-20
 
+- Search the full semantic palette in [KBD](../design-system.md#workbench-keyboard-shortcuts) and Typography. Colors uses the same picker to search hues, ramp steps and preview levels.
+
 - Recorded [rules 9–16](../../DESIGN.md#message-layout) for first-line alignment, colour search, motion, preview controls and decision exports. Extended browser checks for stack proportions, sticky actions and preview-only edits.
 - Tune Toast left padding separately for messages with a leading icon (8px) and without one (12px).
 - Search all component colour tokens inline. Each field recommends its own family first.

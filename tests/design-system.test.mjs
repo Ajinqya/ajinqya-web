@@ -162,6 +162,12 @@ test("Component colour fields recommend their own family and accept every semant
     "overlay-inverted-hover", "overlay-selected", "overlay-inverted-selected"]);
   const { pair: baseline } = studio.resolveDirection(studio.workbenchDirection);
   for (const name of tokens) assert.ok(baseline.light["--" + name], name);
+  for (const [family, list] of [["text", studio.options.color], ["bg", wb.kbdColors.fill],
+    ["border", wb.kbdColors.borderColor], ["text", wb.kbdColors.textColor]]) {
+    assert.equal(list.family, family);
+    assert.equal(list.length, tokens.size);
+    assert.deepEqual(new Set(list), tokens);
+  }
   for (const [field, list] of Object.entries(wb.toastColors)) {
     assert.deepEqual(new Set(list), tokens);
     assert.equal(list.family, field.endsWith("Text") ? "text" : field.endsWith("IconColor") ? "icon" :
@@ -2162,7 +2168,7 @@ test("Filled shortcut ink and sidebar checks follow the higher contrast text rol
   }
 });
 
-test("KBD colors accept only compatible roles and reset to contextual defaults", () => {
+test("KBD colours accept every semantic role and reset to contextual defaults", () => {
   const defaults = wb.noticeVariables({}, resolve({}).light);
   assert.equal(defaults["--kbd-radius"], "0px");
   assert.equal(defaults["--kbd-fill"], "transparent");
@@ -2174,10 +2180,35 @@ test("KBD colors accept only compatible roles and reset to contextual defaults",
       for (const mode of wb.modes) assert.ok(pair[mode]["--" + role], role);
       assert.deepEqual(wb.readChanges(JSON.stringify(changes)), changes);
     }
-    for (const invalid of [null, field === "textColor" ? "border-normal" : "text-normal", field === "fill" ? "border-normal" : "bg-neutral"]) {
+    for (const invalid of [null, "unknown", "#abcdef", "grey-10", "Auto", "Transparent"]) {
       assert.deepEqual(wb.readChanges(JSON.stringify({ kbd: { [field]: invalid } })), {});
     }
   }
+});
+
+test("Typography and KBD keep cross-family token names through revisions, ramp changes and exports", () => {
+  const draft = structuredClone(studio.workbenchDirection);
+  draft.styles = { md: { color: "icon-positive-normal" }, lg: { color: "overlay-inverted-hover" } };
+  draft.changes.kbd = { fill: "text-accent-normal", borderColor: "icon-positive-normal", textColor: "border-normal" };
+  const revision = { schema: 1, id: "picker", created: "", rationale: "", direction: draft };
+  const saved = studio.revisions(JSON.stringify([revision]))[0].direction;
+  assert.deepEqual(saved.styles, draft.styles);
+  assert.deepEqual(saved.changes.kbd, draft.changes.kbd);
+  const before = studio.resolveDirection(saved).pair.light;
+  saved.colors.ramps.positive = "red";
+  const { pair } = studio.resolveDirection(saved);
+  assert.notEqual(pair.light["--icon-positive-normal"], before["--icon-positive-normal"]);
+  for (const mode of wb.modes) {
+    const vars = studio.variables(saved, pair, mode);
+    assert.ok(vars["--overlay-inverted-hover"]);
+    assert.equal(vars["--text-md-color"], vars["--kbd-border-color"]);
+    assert.equal(vars["--text-md-color"], "var(--icon-positive-normal)");
+    assert.equal(vars["--kbd-fill"], "var(--text-accent-normal)");
+    assert.equal(vars["--kbd-text-color"], "var(--border-normal)");
+  }
+  assert.match(studio.cssExport(saved), /--text-lg-color: var\(--overlay-inverted-hover\)/);
+  assert.deepEqual(copyPayload(saved, "KBD", true).changes.kbd, draft.changes.kbd);
+  assert.deepEqual(copyPayload(saved, "Typography", true).changes.styles, draft.styles);
 });
 
 test("Toast and KBD edits survive versions, export in both modes and validate independently", () => {

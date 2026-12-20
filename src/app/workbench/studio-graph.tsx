@@ -12,7 +12,7 @@ import {
   type Application, type Base, type Colors, type Emphasis, type Hue, type Sentiment, type resolveColors,
 } from "@/lib/studio-colors";
 import { Button } from "./button";
-import { SingleSelect } from "./select";
+import { ColorPicker } from "./color-picker";
 import { Tabs } from "./tabs";
 import { Tune } from "./studio-controls";
 import { InteractionPreview, InteractionControls } from "./studio-interactions";
@@ -91,7 +91,8 @@ function ColorPreview({ sentiment, resolved, inverted }: {
         {mix && <>
           <div className={x.row}>
             {inkRoles.map(role => (
-              <SingleSelect key={role} size="sm" label={"Preview " + role} options={emphases}
+              <ColorPicker key={role} label={"Preview " + role} options={emphases}
+                inverted={inverted} swatch={level => ink(role, level)}
                 value={emphasis[role]} format={v => title(v) + " " + role}
                 change={v => setEmphasis(current => ({ ...current, [role]: v }))} />
             ))}
@@ -148,7 +149,7 @@ function InvertedMatrix({ colors, resolved, sentiment, change, edit }: InvertedP
   return <>
     <div className={x.inverseFill}>
       <code>{id}</code>
-      <SingleSelect label={id} size="sm" options={tones} value={inverted.backgrounds[sentiment]}
+      <ColorPicker label={id} options={tones} value={inverted.backgrounds[sentiment]}
         format={tone => ramp + "-" + tone} swatch={tone => resolved.ramps[ramp][tone]}
         change={tone => change({ ...colors, inverted: { ...inverted,
           backgrounds: { ...inverted.backgrounds, [sentiment]: tone } } })} />
@@ -202,9 +203,11 @@ function InkControls({ colors, resolved, sentiment, change, cell, select }: Inve
   }
   return <>
     <div className={x.row}>
-      <SingleSelect label="Inverted role" options={inkRoles} value={role} format={title}
+      <ColorPicker<InkRole> label="Inverted role" options={inkRoles} value={role} format={title}
+        inverted swatch={r => resolved.values["--" + inkKeys(r, sentiment, level).local]}
         change={next => select([next, level])} />
-      <SingleSelect label="Inverted emphasis" options={emphases} value={level} format={title}
+      <ColorPicker<Emphasis> label="Inverted emphasis" options={emphases} value={level} format={title}
+        inverted swatch={e => resolved.values["--" + inkKeys(role, sentiment, e).local]}
         change={next => select([role, next])} />
     </div>
     <code>{custom ? local : shared}</code>
@@ -225,8 +228,8 @@ function InkControls({ colors, resolved, sentiment, change, cell, select }: Inve
   </>;
 }
 
-function RemoveHue({ colors, hue, remove }: {
-  colors: Colors; hue: Hue; remove: (next: Colors, selected: Hue) => void;
+function RemoveHue({ colors, resolved, hue, remove }: {
+  colors: Colors; resolved: Palette; hue: Hue; remove: (next: Colors, selected: Hue) => void;
 }) {
   const others = Object.keys(colors.bases).filter(id => id !== hue);
   const affected = sentiments.filter(id => colors.ramps[id] === hue);
@@ -238,8 +241,8 @@ function RemoveHue({ colors, hue, remove }: {
     <div className={x.controls}>
       {affected.length > 0 && <div className={x.between}>
         <span>Move {affected.map(title).join(", ")} to</span>
-        <SingleSelect label="Replacement ramp" options={others} value={replacement} format={title}
-          change={setSelection} />
+        <ColorPicker label="Replacement ramp" options={others} value={replacement} format={title}
+          swatch={key => resolved.ramps[key]["60"]} change={setSelection} />
       </div>}
       <Button variant="outline" onClick={() => remove(removeHue(colors, hue, replacement), replacement)}>
         Remove {title(hue)}
@@ -336,7 +339,7 @@ export function ColorEditor({ colors, resolved, change, changes }: {
         {sentiments.map(id => (
           <div className={x.assignment} key={id}>
             <Button aria-pressed={sentiment === id} onClick={() => select(id)}>{title(id)}</Button>
-            <SingleSelect label={title(id) + " ramp"} size="md" options={hues} value={colors.ramps[id]}
+            <ColorPicker label={title(id) + " ramp"} options={hues} value={colors.ramps[id]}
               format={title} swatch={key => resolved.ramps[key]["60"]}
               change={next => {
                 select(id);
@@ -361,7 +364,7 @@ export function ColorEditor({ colors, resolved, change, changes }: {
               {emphases.map(e => {
                 const token = tokenName(app, sentiment, e);
                 return <td key={e} title={token} onFocus={() => inspect([app, e])} onPointerEnter={() => inspect([app,e])}>
-                  <SingleSelect label={token} size="sm" options={tones} value={toneFor(colors, app, sentiment, e)}
+                  <ColorPicker label={token} compact format={n => ramp + "-" + n} options={tones} value={toneFor(colors, app, sentiment, e)}
                     swatch={n => swatches[n]} change={n => {
                       inspect([app, e]);
                       change({ ...colors, shades: { ...colors.shades, [token]: n } });
@@ -390,7 +393,7 @@ export function ColorEditor({ colors, resolved, change, changes }: {
           change={change} cell={inkCell} select={chooseInk} /> : <>
         {perHue && <>
         <div className={x.between}>
-          <SingleSelect label="Base colour" options={hues} value={hue} format={title} change={choose}
+          <ColorPicker label="Base colour" options={hues} value={hue} format={title} change={choose}
             swatch={key => resolved.ramps[key]["60"]} />
           {defaultColors.bases[hue] && <Button size="sm" onClick={() => update(defaultColors.bases[hue])}>Reset base</Button>}
         </div>
@@ -427,7 +430,7 @@ export function ColorEditor({ colors, resolved, change, changes }: {
           </div>
         ))}
         <small>Higher values make tints lighter and shades darker. The base stays at 60.</small>
-        {perHue && <RemoveHue key={hue} colors={colors} hue={hue}
+        {perHue && <RemoveHue key={hue} colors={colors} resolved={resolved} hue={hue}
           remove={(next, selected) => { choose(selected); change(next); }} />}
         </>}
       </div>

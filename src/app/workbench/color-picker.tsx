@@ -1,25 +1,33 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import type { Application } from "@/lib/studio-colors";
-import type { Role } from "@/lib/workbench-foundations";
 import s from "./workspace.module.css";
 
 const families = { bg: "Background", text: "Text", icon: "Icon", border: "Border", overlay: "Overlay", ring: "Focus", static: "Static" };
 type Family = keyof typeof families;
 
-function Swatch({ token, color }: { token: string; color: string }) {
-  const inverted = token.includes("inverted") && !token.startsWith("bg-");
-  return <span className={s.tokenSwatch} style={{ backgroundColor: inverted ? "#222" : "#fff" }}>
+function Swatch({ color, inverted }: { color?: string; inverted: boolean }) {
+  return <span aria-hidden="true" className={s.tokenSwatch}
+    style={{ backgroundColor: inverted ? "#222" : "#fff" }} data-empty={!color || undefined}>
     <span style={{ backgroundColor: color }} />
   </span>;
 }
 
-export function ColorPicker({ label, value, options, swatch, change }: {
+// Semantic pickers group every token by use. Foundation pickers search the
+// available hues or steps directly, keeping their stored IDs unchanged.
+export function ColorPicker<T extends string>({
+  label, value, options, swatch, change, family = options.family,
+  format = token => token, compact = false, inverted = false,
+}: {
   label: string;
-  value: Role | `#${string}`;
-  options: readonly Role[] & { family?: Application };
-  swatch: (role: Role) => string;
-  change: (role: Role) => void;
+  value: T;
+  options: readonly T[] & { family?: Application };
+  family?: Application;
+  format?: (token: T) => string;
+  compact?: boolean;
+  inverted?: boolean;
+  swatch: (token: T) => string | undefined;
+  change: (token: T) => void;
 }) {
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -30,15 +38,20 @@ export function ColorPicker({ label, value, options, swatch, change }: {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const terms = query.toLowerCase().split(/[\s-]+/).filter(Boolean);
-  const groups = new Map<Family, Role[]>();
-  if (options.family) groups.set(options.family, []);
+  const groups = new Map<Family | "", T[]>();
+  // Contextual resets (Auto, Transparent) stay above the recommended family.
+  groups.set("", []);
+  if (family) groups.set(family, []);
   if (open) for (const token of options) {
-    const family = token.split("-")[0] as Family;
-    const name = token + " " + families[family].toLowerCase();
+    const prefix = token.split("-")[0];
+    const group = family && Object.hasOwn(families, prefix) ? prefix as Family : "";
+    const name = [token, format(token), group && families[group]].join(" ").toLowerCase();
     if (!terms.every(term => name.includes(term))) continue;
-    if (!groups.has(family)) groups.set(family, []);
-    groups.get(family)!.push(token);
+    if (!groups.has(group)) groups.set(group, []);
+    groups.get(group)!.push(token);
   }
+  const chip = (token: T) => <Swatch color={swatch(token)}
+    inverted={inverted || (token.includes("inverted") && !token.startsWith("bg-"))} />;
   const results = Array.from(groups.values()).flat();
 
   useLayoutEffect(() => {
@@ -72,20 +85,20 @@ export function ColorPicker({ label, value, options, swatch, change }: {
     };
   }, [open]);
 
-  function select(token: Role) {
+  function select(token: T) {
     menu.current?.hidePopover();
     trigger.current?.focus({ preventScroll: true });
     change(token);
   }
 
   return <>
-    <button type="button" ref={trigger} className={s.tokenTrigger} role="combobox" title={value}
+    <button type="button" ref={trigger} className={s.tokenTrigger} role="combobox" title={format(value)}
       aria-label={label} aria-expanded={open} aria-controls={id} popoverTarget={id}
       onKeyDown={event => {
         if (event.key === "ArrowDown") { event.preventDefault(); menu.current?.showPopover(); }
       }}>
-      <Swatch token={value} color={value.startsWith("#") ? value : swatch(value as Role)} />
-      <span>{value}</span>
+      {chip(value)}
+      <span>{compact ? value : format(value)}</span>
       <Icon name="chevron-right" size={14} />
     </button>
     <div ref={menu} className={s.tokenMenu} id={id} popover="auto"
@@ -123,15 +136,15 @@ export function ColorPicker({ label, value, options, swatch, change }: {
             }
           }} />
         <div ref={list} id={id + "-list"} role="listbox" aria-label={label}>
-          {Array.from(groups, ([family, tokens]) => tokens.length > 0 && (
-            <div key={family} role="group" aria-label={families[family]}>
-              <div className={s.tokenHeading}>{families[family]}{family === options.family && " · Recommended"}</div>
+          {Array.from(groups, ([group, tokens]) => tokens.length > 0 && (
+            <div key={group} role={group ? "group" : undefined} aria-label={group ? families[group] : undefined}>
+              {group && <div className={s.tokenHeading}>{families[group]}{group === family && " · Recommended"}</div>}
               {tokens.map(token => (
                 <div key={token} id={id + token} role="option" aria-selected={token === value}
                   data-active={token === results[active] || undefined}
                   onMouseDown={event => event.preventDefault()} onClick={() => select(token)}>
-                  <Swatch token={token} color={swatch(token)} />
-                  {token}
+                  {chip(token)}
+                  {format(token)}
                   {token === value && <Icon name="check" size={14} />}
                 </div>
               ))}

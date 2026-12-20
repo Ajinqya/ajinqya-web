@@ -145,11 +145,6 @@ export function resolveDirection(d: Direction) {
       colors.values[key] = colors.css[key] = pair.light[key];
     }
     Object.assign(pair.light, colors.values);
-    for (const style of Object.values(d.styles ?? {})) {
-      if (!style?.color) continue;
-      const key = `--${style.color}` as const;
-      pair.dark[key] ??= pair.light[key];
-    }
     // Older revisions without an interaction decision retain their original layers.
     if (d.colors?.interactions) {
       const layers = interactionValues(d.colors.interactions);
@@ -158,6 +153,11 @@ export function resolveDirection(d: Direction) {
         "--opposite-hover": layers["--overlay-inverted-hover"],
         "--opposite-pressed": layers["--overlay-inverted-hover"],
       });
+    }
+    for (const style of Object.values(d.styles ?? {})) {
+      if (!style?.color) continue;
+      const key = `--${style.color}` as const;
+      pair.dark[key] ??= pair.light[key];
     }
   }
   const structural = [

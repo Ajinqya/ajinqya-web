@@ -87,7 +87,7 @@ Design System opens in Typography. Move through Colors, Space, Corners, Icons an
 6. Corners shows [three nested surfaces](#corner-relationships). Compare the draft with 0px, 4px and 8px on medium controls. Select Outline or Solid to change the button in each example.
 7. Icons uses the draft palette. Drawing feedback stays in the icon review tool. Components edits one recipe at a time. Start with Button: compare short, long, Marathi and icon-only labels, replay a size change and check the motion settings. Live composer samples never send or record. Empty disables Send. Press and hover use the same colour. Focus is independent. Disabled prevents editing.
 
-Open an editable component colour field to search all semantic colours. The recommended family comes first, even if the current value belongs to another family. Search by name or combine words such as `icon positive`. Arrow keys move through matches, Enter applies a choice and Escape closes the picker. Inverted ink swatches use a dark backing so you can compare their opacity. A choice follows the token when its ramp changes. Physical ramp stops live in Colors.
+Open an editable component colour field or Typography’s Text colour field to search all semantic colours. The recommended family comes first, even if the current value belongs to another family. Search by name or combine words such as `icon positive`. Arrow keys move through matches, Enter applies a choice and Escape closes the picker. Inverted ink swatches use a dark backing so you can compare their opacity. A choice follows the token when its ramp changes. In Colors, the same picker searches the valid options for each field. Search by hue name, ramp step such as `grey-60`, or emphasis. Each step stays linked to the assigned ramp.
 
 Solid primary actions still use the neutral inverted fill. The selected option, current navigation item and selected composer tool use `overlay-selected` by default. Choosing a fill replaces that layer. Graphite light uses a solid fill for [segmented tabs](#workbench-tabs). The overlay remains available. A token without a dark mapping uses its light value in the second specimen until that mapping exists.
 
@@ -271,6 +271,8 @@ Workbench uses medium text-xs, 4px vertical and trailing padding, square corners
 - Versions and Copy decisions retain the recipe. Sample messages, preview state and pending notifications stay local. Use Try in Workbench to test a draft in the workspace.
 
 ### Workbench keyboard shortcuts
+
+In Components > KBD, Fill color, Border color and Text color each search the full semantic palette. Choose Transparent to clear a fill or Auto to restore contextual border and text colours.
 
 Components > KBD controls the type, minimum height, padding, border width and radius of the shortcut in Search, tooltips and menu actions. Workbench uses square corners, bg-neutral-subtle fill and a border-subtle outline. Text color defaults to text-subtle. Auto chooses the higher contrast of normal and inverted text on filled keys and inherits the local text color on transparent keys. A selected text role applies everywhere. Border color set to Auto uses the sidebar border in Search, a tint of the tooltip label in tooltips and the subtle border elsewhere. The tooltip inherits its label colour. A shortcut label describes an existing binding. It does not register a key handler.
 

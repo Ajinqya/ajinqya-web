@@ -266,8 +266,8 @@ function choicesFor(family: Application, initial: Role) {
 }
 const backgrounds = choicesFor("bg", "bg-neutral");
 const borders = choicesFor("border", "border-subtle");
-export const textRoles = eligible("text-normal", "text-subtle", "text-strong", "text-inverted", "text-on-brand", ...semanticColors("text"));
-const text = choicesFor("text", "text-normal");
+export const textRoles = choicesFor("text", "text-normal");
+const text = textRoles;
 const quietText = choicesFor("text", "text-subtle");
 const icons = choicesFor("icon", "text-subtle");
 const selections = choicesFor("bg", "bg-neutral-strong");
@@ -696,11 +696,7 @@ function validToastOption(key: string, value: unknown) {
 export const kbdRanges = {
   height: [14, 32, 1], padding: [0, 12, 1], radius: [0, 16, 1], border: [0, 3, 1],
 } as const;
-export const kbdColors = {
-  fill: eligible("bg-neutral", "bg-inverted", ...semanticColors("bg")),
-  borderColor: eligible("border-subtle", "border-normal", ...semanticColors("border")),
-  textColor: textRoles,
-};
+export const kbdColors = { fill: backgrounds, borderColor: borders, textColor: textRoles };
 export const kbdDefaults = {
   height: 18, padding: 4, radius: 0, border: 1,
   text: { size: "xs", weight: "regular", line: "auto" } as ComponentText,

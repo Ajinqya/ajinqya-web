@@ -218,7 +218,7 @@
 .assignment, .trace { display: flex; align-items: center; gap: 8px; }
 .assignment { justify-content: space-between; padding-block: 5px; }
 .assignment:first-of-type { margin-top: 12px; }
-.studio .assignment > button {
+.studio .assignment > button[aria-pressed] {
   justify-content: start;
   flex: 1;
 }
@@ -233,7 +233,8 @@
 .matrix tbody th { font: var(--font-sm); color: var(--foreground); }
 .matrix tr { border-bottom: 1px solid var(--line); }
 .matrix td, .matrix th { text-align: center; padding-block: 9px; }
-.matrix td > div { margin-inline: auto; width: fit-content; }
+.studio .matrix td button[role="combobox"] { padding-inline: 5px; gap: 4px; font-variant-numeric: tabular-nums; }
+.matrix [popover] { text-align: left; }
 .trace { color: var(--secondary-ink); margin-top: 16px; overflow-wrap: anywhere; }
 .trace i { width: 16px; height: 16px; flex: none; }
 .constants, .stateLegend {
