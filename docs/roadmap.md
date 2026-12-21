@@ -6,12 +6,13 @@ See the [visual roadmap](workbench-roadmap.html), [parallel work guide](parallel
 
 This is the working sequence, not a release schedule. Update this list as priorities change. Keep component behavior in the [design system](design-system.md) and setup in [Private Workbench](workbench.md).
 
-1. **Foundations (first pass complete).** Button, Tabs, Select, Input, Tooltip, Slider and Menu have reviewed defaults. Extend the icon set alongside each control.
-2. **Consistency (now).** Try Home, the shared composer and Stream in daily use. Check dictation and attachments on real devices, develop a draft and reply to an older thought. See whether quoted replies are enough before adding threads.
-3. **Daily use.** Refine capture, rich notes, drafts and attachments. Sync design decisions across devices. Today they stay in the browser.
-4. **Retrieval.** Find saved material with search, filters, collections and quick commands.
-5. **Intelligence.** Explore AI-assisted retrieval with personal context, then email and Discord integrations.
-6. **Publishing.** Choose private work to share on ajinqya.com. Keep everything private by default.
+1. Effortless capture from your phone, Mac and other applications
+2. Connected thoughts and automatic organization
+3. Persistent, controlled access between Workbench and Codex
+4. Replies, decisions, feedback and outcomes
+5. Contextual Home and daily routines
+6. Projects and publishing
+7. Specialized applications and deeper automation
 
 ## Earlier planning
 

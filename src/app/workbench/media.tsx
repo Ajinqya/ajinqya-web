@@ -110,7 +110,7 @@ export function Media({
 }: {
   add: (files: File[]) => void;
   work: boolean;
-  change: (work: boolean) => void;
+  change?: (work: boolean) => void;
   locked: boolean;
   active: boolean;
   setActive: (value: boolean) => void;

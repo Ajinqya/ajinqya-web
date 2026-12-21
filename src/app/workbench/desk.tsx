@@ -1,5 +1,10 @@
 "use client";
 
+import { Morning } from "./morning";
+import { classifyCapture, localEmbedding } from "./auto-space";
+import { useRelated } from "./use-related";
+import { Connections, type GraphProps } from "./connections";
+import { homeTitle, sharedLink, suggestedRoots, type Suggestion } from "./thoughts";
 import { useWorkbenchSounds } from "./sounds";
 import { Changelog, useChangelog } from "./changelog";
 import { Sidebar, type View } from "./sidebar";
@@ -25,6 +30,7 @@ import { Icon, type IconName } from "@/components/ui/icon";
 import { WorkbenchIcon } from "@/components/ui/workbench-icon";
 import {
   changeEntry,
+  cloud,
   withUploads,
   local,
   removeFiles,
@@ -50,6 +56,7 @@ import { useProfilePhoto } from "./profile-photo";
 import { Controls, Tooltip } from "./controls";
 import s from "./workspace.module.css";
 import { ScrollArea } from "./scroll-area";
+const ThoughtMap = dynamic(() => import("./thought-map"), { ssr: false });
 const SystemTool = dynamic(() => import("./system-tool"), { ssr: false });
 function listenHash(listener: () => void) {
   window.addEventListener("hashchange", listener);
@@ -68,7 +75,7 @@ function HomeTitle() {
     return () => clearInterval(timer);
   }, []);
   const hour = now.getHours();
-  const greeting = hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening";
+
   return (
     <div className={s.greeting}>
       <time suppressHydrationWarning>
@@ -79,7 +86,7 @@ function HomeTitle() {
         })}
       </time>
       <h1 className="text-balance" suppressHydrationWarning>
-        Good {greeting}, Ajinkya.
+        {homeTitle(hour)}
       </h1>
     </div>
   );
@@ -107,7 +114,9 @@ function EntryPreview({
   item,
   close,
   edit,
+  graph,
 }: {
+  graph: GraphProps;
   item: Entry;
   close: () => void;
   edit: () => void;
@@ -155,6 +164,7 @@ function EntryPreview({
         {files.map((file) => (
           <Preview key={file.path} file={file} />
         ))}
+        {!item.meta?.draft && <Connections item={item} {...graph} />}
       </article>
     </dialog>
   );
@@ -187,12 +197,6 @@ export function Desk({
   const tool = changelog || hash === "#design-system";
   const theme = useAppearance(hash !== "#design-system");
   const [items, setItems] = useState(initial);
-  const [usedQueues, setUsedQueues] = useState(
-    () =>
-      new Set(
-        initial.filter((i) => i.meta?.queued).map((i) => spaceOf(i.meta)),
-      ),
-  );
   const draftSaved = useRef(false);
   const [space, setSpace] = useState<Space>("All");
   const [collapsed, setCollapsed] = useState(false);
@@ -201,9 +205,35 @@ export function Desk({
     () => matchMedia(phoneNavigation).matches,
     () => false,
   );
-  const [view, setView] = useState<View>("Home");
+  const [selection,select]=useState<string[]|null>(null);
+  const [page, setPage] = useState<View>("Home");
+  const view = hash === "#graph" ? "Graph" : page;
+  function setView(next: View) {
+    select(null);
+    if (next === "Graph") location.hash = "graph";
+    else {
+      if (location.hash === "#graph") location.hash = "";
+      setPage(next);
+    }
+  }
   const [editing, setEditing] = useState<Entry | null>(null);
   const [reading, setReading] = useState<Entry | null>(null);
+  const [storedSuggestions, setSuggestions] = useState<Suggestion[]>(() => demo
+    ? [{a: "5", b: "thought-0", ra: 1, rb: 1, words: ["guitar", "strings"]}]
+    : []);
+  useEffect(() => {
+    if (!cloud || demo || process.env.NEXT_PUBLIC_THOUGHT_SUGGESTIONS !== "1") return;
+    let active = true;
+    void cloud.from("thought_suggestions").select("a,b,ra,rb,words").then(({data}) => {
+      if (active && data) setSuggestions(data);
+    });
+    return () => { active = false; };
+  }, [demo]);
+  const related=useRelated(items,demo);
+  const suggestions=useMemo(()=>[...related.matches,...storedSuggestions].filter(match=>{
+    const a=items.find(i=>i.id===match.a),b=items.find(i=>i.id===match.b);
+    return a && b && !a.meta?.hiddenLinks?.includes(b.id) && !b.meta?.hiddenLinks?.includes(a.id);
+  }),[items,related.matches,storedSuggestions]);
   const [body, setBody] = useState("");
   const [meta, setMeta] = useState<EntryMeta>({});
   const [files, setFiles] = useState<File[]>([]);
@@ -251,7 +281,12 @@ export function Desk({
         .sort((a, b) => Date.parse(b.updated) - Date.parse(a.updated)),
     [items, space],
   );
-  const target = meta.work ?? space === "Clueso";
+  const roots = useMemo(() => suggestedRoots(scoped, suggestions), [scoped, suggestions]);
+  const target = meta.work;
+  const automatic = !replyId && (!editing ? target === undefined : editing.meta?.draft && meta.autoSpace);
+  useEffect(() => {
+    if (automatic && dirty && !demo) void import("./embedding").then(m=>m.prepareModel()).catch(()=>{});
+  }, [automatic, dirty, demo]);
   const names = collectionNames(scoped);
   const home = view === "Home";
   const stream = view === "Stream";
@@ -328,6 +363,17 @@ export function Desk({
   }
   const hasContent = !!(body.trim() || files.length || meta.files?.length);
   useEffect(() => {
+    if (!hash.startsWith("#capture=") || location.hash !== hash) return;
+    const link = sharedLink(hash);
+    history.replaceState(history.state, "", location.pathname + location.search);
+    if (!link || hasContent || busy || recording || editing || replyId) {
+      notify(link ? "Finish this message, then share the link again" : "Share one web link at a time", "error");
+      return;
+    }
+    setBody(link);
+    setEpoch(v => v + 1);
+  }, [hash, hasContent, busy, recording, editing, replyId, notify]);
+  useEffect(() => {
     if (!dirty) return;
     function warn(event: BeforeUnloadEvent) {
       event.preventDefault();
@@ -351,7 +397,7 @@ export function Desk({
   }
   function go(next: View, group = "", nextFilter: Filter = "All") {
     if (busy || recording) return;
-    if (tool) location.hash = "";
+    if (tool && next !== "Graph") location.hash = "";
     if (tool || next !== view || group !== collection || nextFilter !== filter)
       sounds.sound("navigate");
     setView(next);
@@ -361,11 +407,9 @@ export function Desk({
   }
   function changeSpace(next: Space) {
     if (busy || recording || next === space) return;
-    // A view filter should never silently retarget a draft.
-    if (dirty || editing || replying)
-      setMeta((prev) => ({ ...prev, work: target }));
-    else setMeta({});
+    // Filters only affect reading. Capture follows content or the reply parent.
     sounds.sound("workspace");
+    select(null);
     setSpace(next);
     setCollection("");
     if (!stream) scroll.current?.scrollTo(0, 0);
@@ -376,7 +420,7 @@ export function Desk({
       if (!mayLeave()) return;
       reset();
     } else {
-      const destination = replyMove(hasContent, target, item);
+      const destination = replyMove(hasContent && target !== undefined, !!target, item);
       if (destination && !confirm(`Move your unsent message to ${destination} to reply?`))
         return;
     }
@@ -386,6 +430,7 @@ export function Desk({
   }
   function edit(item: Entry) {
     if (editing?.id === item.id) {
+      if (view === "Graph") setView("Library");
       setReading(null);
       setSearch(false);
       if (tool) location.hash = "";
@@ -396,6 +441,7 @@ export function Desk({
     setReading(null);
     setSearch(false);
     if (tool) location.hash = "";
+    if (view === "Graph") setView("Library");
     reset(item);
     setMeta({ ...item.meta, work: !!item.meta?.work });
     focusComposer();
@@ -407,6 +453,15 @@ export function Desk({
       ...prev.filter((i) => i.id !== entry.id),
     ]);
   }
+  async function dismissReview(item:Entry){
+    if(busy||editing?.id===item.id)return;
+    setBusy(true);
+    try{
+      await persist({...item,revision:item.revision+1,meta:{...item.meta,reviewed:true}});
+      notify("Removed from morning review");
+    }catch(error){notify(entryFailure(error,"other"),"error");}
+    finally{setBusy(false)}
+  }
   async function mark(item: Entry, key: "attention" | "queued") {
     if (busy || editing?.id === item.id) return;
     setBusy(true);
@@ -414,11 +469,9 @@ export function Desk({
       await persist({
         ...item,
         revision: item.revision + 1,
-        meta: { ...item.meta, [key]: !item.meta?.[key] },
+        meta: { ...item.meta, reviewed:false, [key]: !item.meta?.[key] },
       });
       sounds.sound(key);
-      if (key === "queued" && !item.meta?.queued)
-        setUsedQueues((previous) => new Set(previous).add(spaceOf(item.meta)));
       notify(
         key === "queued"
           ? item.meta?.queued
@@ -450,6 +503,9 @@ export function Desk({
     try {
       const next = await withUploads(remove ? [] : files, demo, async uploaded => {
         const kept = [...(meta.files ?? []), ...uploaded];
+        const work = automatic && !remove
+          ? await classifyCapture([body, ...kept.map(f => f.name)].join("\n"), items, localEmbedding)
+          : !!target;
         const updated = new Date().toISOString();
         const entry: Entry = {
           id: editing?.id ?? (newId.current ??= crypto.randomUUID()),
@@ -459,9 +515,11 @@ export function Desk({
           revision: (editing?.revision ?? 0) + 1,
           meta: {
             ...meta,
+            reviewed:false,
             replyTo: replyId,
             files: kept,
-            work: target,
+            work,
+            autoSpace: automatic || meta.autoSpace,
             draft,
             created:
               editing && !(editing.meta?.draft && !draft)
@@ -505,6 +563,7 @@ export function Desk({
         notify(first ? "Draft saved in Library" : "Draft saved");
         draftSaved.current = true;
       } else if (editing && !editing.meta?.draft) notify("Changes saved");
+      else if (automatic) notify("Saved to " + spaceOf(next.meta));
       else if (!stream) notify("Sent to Stream");
       if (demo) discarded.forEach((f) => URL.revokeObjectURL(f.path));
       else
@@ -531,7 +590,36 @@ export function Desk({
     if (error) return notify(error, "error");
     setFiles((prev) => [...prev, ...batch]);
   }
+  async function deleteThoughts(rows: Entry[]) {
+    if(!rows.length || busy || recording || rows.some(i=>i.id===editing?.id||i.id===replyId))return;
+    const count=rows.length;
+    const attachments=rows.flatMap(i=>i.meta?.files??[]);
+    const subject=count===1?"this thought":count+" thoughts";
+    const detail=attachments.length?" and "+attachments.length+" attachment"+(attachments.length===1?"":"s"):"";
+    if(!confirm("Permanently delete "+subject+detail+"? This can’t be undone."))return;
+    setBusy(true);
+    let done=0, cleanupFailed=false;
+    try {
+      for(const item of rows){
+        await persist({...item,revision:item.revision+1},true);
+        done++;
+        const discarded=item.meta?.files??[];
+        if(demo)discarded.forEach(f=>URL.revokeObjectURL(f.path));
+        else await removeFiles(discarded).catch(()=>{cleanupFailed=true});
+      }
+      if(collection&&library.every(i=>rows.includes(i))) setCollection("");
+      sounds.sound("delete");
+      if(cleanupFailed)notify("Thoughts deleted. Some attachments are still in storage","error");
+      else notify(count===1?"Thought deleted":count+" thoughts deleted");
+    }catch{
+      notify("Confirmed "+done+" of "+count+" deletions. Reload to check the rest"+(cleanupFailed?". Some attachments are still in storage":""),"error");
+    }finally{select(null);setBusy(false);}
+  }
   function entryMenu(i: Entry) {
+    const locked=busy||recording||editing?.id===i.id||replyId===i.id;
+    if(stream&&selection) return <input type="checkbox" aria-label={"Select "+i.body.slice(0,60)}
+      checked={selection.includes(i.id)} disabled={locked}
+      onChange={e=>select(e.target.checked?[...selection,i.id]:selection.filter(id=>id!==i.id))}/>;
     const flag = i.meta?.attention ? "Clear attention" : "Flag for attention";
     const bookmark = i.meta?.queued ? "Remove from queue" : "Add to queue";
 
@@ -575,6 +663,7 @@ export function Desk({
             run: () => setGrouping(i),
             disabled: busy || editing?.id === i.id,
           },
+          {label:"Delete",icon:"trash-can",separate:true,disabled:locked,run:()=>void deleteThoughts([i])},
         ]}
       />
     );
@@ -697,7 +786,7 @@ export function Desk({
         ? "Send reply"
         : "Send";
   const composerPanel = (
-    <div className={s.bottom}>
+    <div className={s.bottom} style={view === "Graph" ? { display: "none" } : undefined}>
       {!tool && toast}
       <form
         ref={form}
@@ -725,8 +814,7 @@ export function Desk({
                 leading={<Icon name="x" size={16} />}
                 onClick={() => {
                   setReplyId(undefined);
-                  if (editing)
-                    setMeta((prev) => ({ ...prev, replyTo: undefined }));
+                  setMeta(prev => ({ ...prev, replyTo: undefined, work: editing ? prev.work : undefined }));
                   focusComposer();
                 }}
               />
@@ -773,9 +861,9 @@ export function Desk({
             <Media
               add={attach}
               insert={text => insertRich.current?.(text)}
-              work={target}
+              work={!!target}
               locked={busy || !!replying}
-              change={work => setMeta(prev => ({ ...prev, work }))}
+              change={editing && !replying ? work => setMeta(prev => ({ ...prev, work, autoSpace: false })) : undefined}
               active={recording}
               setActive={setRecording}
               demo={demo}
@@ -837,7 +925,7 @@ export function Desk({
           {recoveryError && <span>Couldn’t update recovery. Copy your text before reloading</span>}
           {recovery && recovery.length > 0 && (
             <>
-              <span>{spaceOf(recovery[0])}{recovery.length > 1 ? ` · ${recovery.length} unsaved` : ""}</span>
+              <span>{recovery[0].work === undefined ? "Unsent" : spaceOf(recovery[0])}{recovery.length > 1 ? ` · ${recovery.length} unsaved` : ""}</span>
               <Button variant="soft" size="sm" onClick={restore}>
                 Restore unsaved text
               </Button>
@@ -905,14 +993,25 @@ export function Desk({
               {view}
               {demo ? " · Demo" : local ? " · Local preview" : ""}
             </span>
+            {stream && selection ? <div className={s.bulk}>
+              <Button size="sm" disabled={busy} onClick={()=>select(null)}>Cancel</Button>
+              <Button size="sm" variant="outline" disabled={!selection.length||busy}
+                onClick={()=>deleteThoughts(scoped.filter(i=>!i.meta?.draft&&selection.includes(i.id)))}>
+                Delete {selection.length||""}
+              </Button>
+            </div>:<div className={s.bulk}>
+            {stream&&<Button size="sm" disabled={busy||recording||!!editing||!!replyId} onClick={()=>select([])}>Select</Button>}
             <SpaceTabs
               label="Workspace"
               edits={theme.components.tabs}
               value={space}
               change={changeSpace}
-            />
+            /></div>}
           </header>
-          <ScrollArea className={s.scroll} viewport={scroll}>
+          {view === "Graph" ? (
+            <ThoughtMap scan={space==="Clueso"?undefined:related} key={space} entries={scoped} suggestions={suggestions}
+              changes={theme.components} open={setReading} />
+          ) : <ScrollArea className={s.scroll} viewport={scroll}>
             {theme.trial && (
               <div className={s.trial}>
                 <small>Previewing {theme.trial.name}</small>
@@ -936,34 +1035,32 @@ export function Desk({
                   {space !== "Clueso" && (
                     <AskWorkbench entries={scoped} changes={theme.components} demo={demo} />
                   )}
-                  {section(
-                    "Today",
-                    scoped.filter((i) => i.meta?.attention),
-                    "Flag an entry to see it here",
-                    "Attention",
-                  )}
-                  {section(
-                    "Continue",
-                    scoped.filter((i) => !i.meta?.attention && !i.meta?.queued),
-                    scoped.length
-                      ? "Your recent entries are in Today or Up next"
-                      : "Save a draft below and pick it up here later",
-                    "All",
-                  )}
-                  {section(
-                    "Up next",
-                    scoped.filter((i) => i.meta?.queued),
-                    (space === "All" ? usedQueues.size : usedQueues.has(space))
-                      ? "Your queue is clear."
-                      : "Add an entry to your queue to come back to it later",
-                    "Queue",
-                  )}
+                  {scoped.some(i=>i.meta?.attention)&&section("Needs your attention",scoped.filter(i=>i.meta?.attention),"","Attention")}
+                  {cloud&&!demo&&space!=="Clueso"&&<Morning entries={scoped} open={setReading} disabled={busy||recording||!!editing} dismiss={dismissReview}/>}
+                  {scoped.some(i=>i.meta?.draft&&!i.meta.attention)&&section("Finish writing",scoped.filter(i=>i.meta?.draft&&!i.meta.attention),"","Drafts")}
+                  {scoped.some(i=>i.meta?.queued)&&section("Up next",scoped.filter(i=>i.meta?.queued),"","Queue")}
+                  {space!=="Clueso" && related.status && <div role="status">{related.status} {related.status.startsWith("Couldn")&&<Button size="sm" onClick={related.retry}>Retry</Button>}</div>}
+                  {roots.length>0&&<section className={s.section}>
+                    <h2>Related thoughts <Button size="sm" onClick={()=>go("Graph")}>Open graph</Button></h2>
+                    {suggestions.filter(m=>m.evidence&&roots.some(e=>e.id===m.a||e.id===m.b)).slice(0,3).map(m=>{
+                      const a=scoped.find(e=>e.id===m.a&&e.revision===m.ra),b=scoped.find(e=>e.id===m.b&&e.revision===m.rb);
+                      if(!a||!b||!m.evidence)return null;
+                      return <div className={s.pair} key={m.a+m.b}>
+                      {[a,b].map((entry,index)=><button key={entry.id} onClick={()=>setReading(entry)}>
+                        <Icon name={index?"arrow-turn-left":"note"} size={14}/>
+                        <span>{index===0 && m.topic && `Shared topic · ${m.topic} · `}{m.evidence?.[index]}</span>
+                      </button>)}</div>
+                    })}
+                    {!suggestions.some(m=>m.evidence)&&section("Suggested connections",roots,"")}
+                  </section>}
+                  {section("Pick up where you left off",scoped.filter(i=>!i.meta?.attention&&!i.meta?.queued&&!i.meta?.draft),
+                    scoped.length?"Open Stream to see all your thoughts":"Send a message below to get started","All")}
                 </>
               ) : stream ? (
                 <Stream
                   items={scoped}
                   showSpace={space === "All"}
-                  disabled={busy || recording}
+                  disabled={busy || recording || !!selection}
                   actions={entryMenu}
                   reply={reply}
                   open={setReading}
@@ -1017,7 +1114,7 @@ export function Desk({
                 </>
               )}
             </div>
-          </ScrollArea>
+          </ScrollArea>}
           {composerPanel}
         </div>
         {search && (
@@ -1059,6 +1156,15 @@ export function Desk({
         )}
         {reading && (
           <EntryPreview
+            key={reading.id}
+            graph={{
+              entries: items, suggestions, changes: theme.components, open: setReading,
+              editingId: editing?.id,
+              saveLink: async next => {
+                await persist(next);
+                if (reading.id === next.id) setReading(next);
+              },
+            }}
             item={reading}
             close={() => setReading(null)}
             edit={() => edit(reading)}

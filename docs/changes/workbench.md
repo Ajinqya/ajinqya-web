@@ -4,11 +4,19 @@
 
 ## 2026-12-21
 
+### Added
+
+- **Share a link from your iPhone** Use Save to Workbench in the share sheet, add a thought and tap Send. <!-- preview: phone -->
+- **Find related thoughts** Open Graph to explore suggestions, follow replies and link notes. Home shows related passages and a morning review of unfinished Personal entries. <!-- preview: compare -->
+- **Clean up Stream** Delete one entry or select several and confirm together. <!-- preview: erase -->
+
 ### Fixed
 
 - **Account stays in view** Changelog, Design System and Account stay at the bottom of the sidebar. On shorter screens you can scroll through collections and feature previews without losing those controls. <!-- preview: navigation -->
 
 ### Changed
+
+- **Capture without picking a workspace** Workbench sorts new entries into Personal or Clueso on your device. Edit an entry to correct a guess. Replies follow the original entry. <!-- preview: reply -->
 
 - **Find an open preview** The browser tab shows the name of the Design System page you’re viewing, such as Tabs or Color Picker. Changelog has its own title too. <!-- preview: navigation -->
 

@@ -1,0 +1,94 @@
+.graph {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  min-width: 0;
+  font: var(--font-sm);
+}
+.root,
+.branch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  position: relative;
+}
+.root {
+  justify-content: space-between;
+  padding-left: 20px;
+}
+.branch {
+  padding: 8px 0 8px 32px;
+}
+.branch::before,
+.branch::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  border-left: 1px solid var(--line);
+}
+.branch::before {
+  top: 0;
+  height: 50%;
+  width: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.branch:has(+ .branch)::after {
+  top: 50%;
+  bottom: 0;
+}
+.root::before,
+.node::before {
+  content: "";
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  left: 1px;
+  top: calc(50% - 4px);
+}
+.node::before {
+  left: 18px;
+  width: 6px;
+  height: 6px;
+  top: calc(50% - 3px);
+}
+.node {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  cursor: pointer;
+}
+.node span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.node:hover span {
+  text-decoration: underline;
+}
+.node small {
+  opacity: 0.72;
+}
+.graph > strong {
+  display: block;
+  margin-top: 16px;
+}
+
+.graph button.node {
+  display: block;
+  min-width: 0;
+}
+.node small {
+  display: block;
+}
+@media (max-width: 560px) {
+  .branch {
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .graph button.node {
+    flex-basis: 100%;
+  }
+}

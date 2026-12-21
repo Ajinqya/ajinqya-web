@@ -28,10 +28,10 @@ export function CaptureActions({ add, dictate, work = false, change, locked, sta
           <Button variant="outline" aria-label="Attach files or images" data-state={state}
             disabled={!!recording} onClick={() => input.current?.click()} leading={<Icon name="plus" size={16} />} />
         </Tooltip>
-        <Tabs label="Save to workspace" options={["Personal", "Work"] as const}
-          value={work ? "Work" : "Personal"} layout="Icon only" disabled={locked || !!recording}
-          icons={{ Personal: "Home", Work: "monitor" }}
-          change={value => change?.(value === "Work")} />
+        {change && <Tabs label="Save to workspace" options={["Personal", "Clueso"] as const}
+          value={work ? "Clueso" : "Personal"} layout="Icon only" disabled={locked || !!recording}
+          icons={{ Personal: "Home", Clueso: "monitor" }}
+          change={value => change(value === "Clueso")} />}
       </div>
       <DictationBar start={dictate} state={state} recording={recording} />
     </>

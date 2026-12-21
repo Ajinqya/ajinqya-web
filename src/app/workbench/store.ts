@@ -14,10 +14,14 @@ export const cloud =
 export const local = process.env.NODE_ENV === "development" && !url && !key;
 export type Attachment = { path: string; name: string; type: string };
 export type EntryMeta = {
+  links?: string[];
+  hiddenLinks?: string[];
+  reviewed?: boolean;
   replyTo?: string;
   created?: string;
   collections?: string[];
   work?: boolean;
+  autoSpace?: boolean;
   attention?: boolean;
   queued?: boolean;
   source?: string;
@@ -206,6 +210,9 @@ export async function changeEntry(next: Entry, remove = false) {
       meta?.doc ||
       meta?.files?.length ||
       meta?.draft ||
+      meta?.links ||
+      meta?.hiddenLinks ||
+      meta?.reviewed ||
       meta?.replyTo ||
       meta?.collections?.length ||
       meta?.work ||

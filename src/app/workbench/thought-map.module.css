@@ -1,0 +1,354 @@
+.graph {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  background-color: color-mix(in srgb, var(--canvas), var(--foreground) 3%);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--foreground) 13%, transparent) 0.8px,
+    transparent 1px
+  );
+  background-size: 20px 20px;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: 0;
+  min-width: 0;
+  font: var(--font-sm);
+  container-type: inline-size;
+}
+.toolbar,
+.controls,
+.meta,
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.toolbar {
+  padding: 16px 24px;
+  justify-content: space-between;
+  z-index: 2;
+}
+.controls {
+  gap: 4px;
+}
+.find {
+  position: relative;
+  width: min(240px, 100%);
+  min-width: 0;
+}
+.find > span {
+  width: 100%;
+  min-width: 0;
+}
+.results {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  padding: 4px;
+  background: var(--canvas);
+  width: min(350px, calc(100cqw - 24px));
+  border: 1px solid var(--line);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--foreground) 7%, transparent);
+}
+.results p {
+  padding: 8px;
+}
+.stage {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  grid-area: 2/1;
+}
+.stage:active {
+  cursor: grabbing;
+}
+.stage > p {
+  position: absolute;
+  inset: 44% 16px auto;
+  text-align: center;
+  color: var(--secondary-ink);
+}
+.edges {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  fill: none;
+}
+.edges g {
+  color: color-mix(in srgb, var(--foreground) 36%, transparent);
+}
+.edges path {
+  stroke: currentColor;
+  stroke-width: 1.25;
+}
+.edges circle {
+  fill: currentColor;
+}
+.edges g[data-active="true"] {
+  color: var(--border-accent-strong);
+}
+.edges g[data-active="false"] {
+  opacity: 0.35;
+}
+.graph :is(.card, .dot) {
+  position: absolute;
+  min-width: 0;
+  min-height: 0;
+  transform: translate(-50%, -50%);
+  color: var(--foreground);
+  transition:
+    opacity 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.graph .card {
+  background: var(--canvas);
+  justify-content: flex-start;
+  text-align: left;
+  padding: 6px 10px;
+  border-radius: 0;
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 2px 4px color-mix(in srgb, var(--foreground) 4%, transparent);
+}
+.card svg {
+  flex: none;
+}
+.card span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 16px;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.card[data-collection="true"] {
+  --glyph-color: var(--text-accent-normal);
+  font-weight: var(--weight-medium);
+}
+.graph
+  button.card:is(
+    [data-active="true"],
+    [aria-pressed="true"],
+    :focus-visible,
+    :enabled:hover
+  ) {
+  background: var(--canvas);
+  --glyph-color: var(--text-accent-normal);
+  box-shadow:
+    0 0 0 1px var(--border-accent-strong),
+    0 4px 16px color-mix(in srgb, var(--foreground) 9%, transparent);
+}
+.graph .dot[data-dim="true"]:not([aria-pressed="true"]) {
+  opacity: 0.45;
+}
+.graph .card[data-dim="true"]:not([aria-pressed="true"]) {
+  color: var(--secondary-ink);
+  --glyph-color: var(--icon-neutral-subtle);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.graph .dot:is(:hover, [aria-pressed="true"], :focus-visible) {
+  background: transparent;
+  z-index: 1;
+}
+.dot i,
+.legend span::before {
+  width: 8px;
+  height: 8px;
+  background: var(--foreground);
+  border-radius: 0;
+}
+.dot[data-collection="true"] i,
+.legend span.collection::before {
+  background: var(--text-accent-normal);
+}
+.dot span {
+  position: absolute;
+  top: calc(50% + 9px);
+  line-height: 16px;
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  pointer-events: none;
+  text-shadow: 0 1px 2px var(--canvas);
+}
+.dot:is([data-active="true"], [aria-pressed="true"]) i {
+  background: var(--text-accent-normal);
+  box-shadow:
+    0 0 0 3px var(--canvas),
+    0 0 0 4px var(--border-accent-strong);
+}
+.legend {
+  padding: 16px 24px;
+  gap: 20px;
+  flex-wrap: wrap;
+  color: var(--secondary-ink);
+}
+.legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.legend span::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+}
+.legend span.suggestion::before {
+  background: transparent;
+  border: 0;
+  border-top: 1px dashed currentColor;
+  width: 18px;
+  height: 0;
+  border-radius: 0;
+}
+.inspector {
+  grid-area: 2/1;
+  z-index: 1;
+  align-self: start;
+  justify-self: end;
+  display: flex;
+  flex-direction: column;
+  margin-right: 20px;
+
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  box-shadow:
+    0 6px 20px color-mix(in srgb, var(--foreground) 9%, transparent),
+    0 2px 6px color-mix(in srgb, var(--foreground) 4%, transparent);
+  animation: enter 0.24s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@keyframes enter {
+  from {
+    transform: translateX(12px);
+    opacity: 0;
+  }
+}
+.meta {
+  min-height: 48px;
+  padding: 6px 8px 6px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.meta small {
+  flex: 1;
+  color: var(--secondary-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inspector p {
+  font: var(--font-lg);
+  font-weight: var(--weight-medium);
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  margin: 16px 16px 20px;
+  white-space: pre-line;
+}
+.inspector h2 {
+  color: var(--foreground);
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font: var(--font-sm);
+  font-weight: var(--weight-medium);
+  border-top: 1px solid var(--line);
+  padding: 12px 16px 4px;
+}
+.inspector h2 small,
+.neighbors button small {
+  color: var(--secondary-ink);
+}
+.inspector .neighbors {
+  min-height: 0;
+  flex: 0 1 auto;
+}
+.graph .inspector .neighbors button {
+  min-height: 40px;
+  padding: 8px 16px;
+  gap: 8px;
+  border-radius: 0;
+}
+.neighbors svg {
+  flex: none;
+}
+.neighbors button:last-child {
+  margin-bottom: 6px;
+}
+@container (max-width:599px) {
+  .inspector {
+    margin-right: 12px;
+  }
+  .inspector p {
+    font: var(--font-md);
+    font-weight: var(--weight-medium);
+    -webkit-line-clamp: 3;
+    margin: 12px 16px;
+  }
+}
+.graph :is(.neighbors, .results) button {
+  width: 100%;
+  padding: 4px 8px;
+  text-align: left;
+  justify-content: flex-start;
+  gap: 12px;
+}
+.graph :is(.neighbors, .results) button:hover {
+  background: var(--bg-neutral-subtle);
+}
+.graph :is(.neighbors, .results) button span {
+  flex: 1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  min-width: 0;
+  color: var(--foreground);
+}
+.neighbors small {
+  max-width: 35%;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.graph small {
+  font: var(--font-sm);
+}
+@container (max-width:500px) {
+  .toolbar,
+  .legend {
+    padding: 12px;
+    gap: 8px;
+  }
+
+  .meta {
+    gap: 4px;
+  }
+  .controls {
+    gap: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .graph :is(.card, .dot, .inspector) {
+    animation: none;
+    transition: none;
+  }
+}
+
+.graph .neighbors button .excerpt {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.graph .neighbors button .excerpt em {
+  color: var(--secondary-ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-style: normal;
+  margin-top: 4px;
+}

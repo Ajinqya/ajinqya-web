@@ -1,0 +1,76 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  homeTitle,
+  connections,
+  sharedLink,
+  suggestedRoots,
+} from "../src/app/workbench/thoughts.ts";
+
+test("Home stays quiet through midnight", () => {
+  for (let hour = 0; hour < 24; hour++) {
+    const expected = ["night", "morning", "afternoon", "evening", "night"][
+      [5, 12, 17, 23].filter((start) => hour >= start).length
+    ];
+    assert.equal(
+      homeTitle(hour),
+      expected === "night"
+        ? "What’s on your mind?"
+        : "Good " + expected + ", Ajinkya.",
+    );
+  }
+});
+test("share links round trip once, with fragments and query intact", () => {
+  const url = "https://x.com/a/status/1?q=a%20b&b=2#tag";
+  assert.equal(sharedLink("#capture=" + encodeURIComponent(url)), url);
+  for (const bad of [
+    "javascript:alert(1)",
+    "%",
+    "https://user:password@host",
+    "file:///tmp",
+    "https://a b",
+  ])
+    assert.equal(sharedLink("#capture=" + bad), undefined);
+});
+test("Follow links either way without crossing workspace or draft boundaries", () => {
+  const a = { id: "a", revision: 1, meta: { links: ["b", "deleted"] } };
+  const b = { id: "b", revision: 2 };
+  const items = [a, b];
+  for (const [root, other] of [
+    [a, b],
+    [b, a],
+  ]) {
+    assert.deepEqual(connections(root, items, []), [
+      { entry: other, owner: a, reason: "Linked", words: undefined },
+    ]);
+    for (const meta of [{ work: true }, { draft: true }])
+      assert.deepEqual(connections(root, [{ ...other, meta }], []), []);
+  }
+  const matches = [
+    { a: "a", b: "b", ra: 1, rb: 2, words: ["voice", "recording"] },
+  ];
+  assert.deepEqual(connections(b, items, matches)[0].words, matches[0].words);
+  assert.equal(
+    connections({ ...b, revision: 3 }, items, matches)[0].words,
+    undefined,
+  );
+  assert.equal(
+    connections({ ...b, meta: { replyTo: "a" } }, items, [])[0].reason,
+    "In reply to",
+  );
+});
+test("Home only offers current, unlinked Personal pairs, once per recent note", () => {
+  const a = { id: "a", updated: "2026-12-20", revision: 1 };
+  const b = { id: "b", updated: "2026-12-21", revision: 1 };
+  const pair = { a: "a", b: "b", ra: 1, rb: 1, words: ["guitar", "strings"] };
+  assert.deepEqual(suggestedRoots([a, b], [pair, pair]), [b]);
+  for (const change of [
+    { meta: { links: ["b"] } },
+    { meta: { draft: true } },
+    { meta: { replyTo: "b" } },
+    { revision: 2 },
+    { meta: { work: true } },
+  ])
+    assert.deepEqual(suggestedRoots([{ ...a, ...change }, b], [pair]), []);
+  assert.deepEqual(suggestedRoots([a], [pair]), []);
+});

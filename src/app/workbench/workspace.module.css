@@ -881,6 +881,10 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+.bulk {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.messageActions:has(input) { opacity:1 !important; pointer-events:auto !important; padding:8px; }
+.messageActions input {width:18px;height:18px;cursor:pointer;accent-color:var(--border-accent-strong)}
+.message:has(input:checked) .bubble {outline:1px solid var(--border-accent-strong)}
 .messageActions {
   display: flex;
   flex: none;
@@ -3528,3 +3532,8 @@ button.pageRow[aria-current]::before {
     & [data-move="hinge"] { transform: rotate(-6deg); }
   }
 }
+
+.pair {padding-block:8px;border-bottom:1px solid var(--line)}
+.shell .pair button {width:100%;text-align:left;justify-content:flex-start;gap:12px;padding:6px 8px;color:var(--foreground);border-radius:0;font:var(--font-md)}
+.pair button svg {flex:none}
+.pair span {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}

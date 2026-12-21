@@ -33,13 +33,17 @@ Run [workbench-media.sql](workbench-media.sql) once after the owner function and
 
 Account lets the owner add, change or remove a photo. Choose a JPG, PNG or WebP up to 10 MB. Workbench centre-crops it in the browser and stores only a 256px square in the private bucket under `avatars/<account>/<random id>`. Account metadata holds the random id. Publish the new reference before removing the old file. A lost response can leave an unused object. Local development without cloud storage uses IndexedDB. Demo photos last only for that preview. Missing, removed or unreadable photos fall back to the same local Grid portrait that opens in Create avatar. The default requires no upload or account identifier.
 
-Home shows Today (flagged entries), Continue (recent unflagged entries outside the queue) and Up next (queued entries). The same composer stays pinned below Home, Stream and Library. Brief confirmations and errors appear above it without shifting the content. Library shows recently updated entries with a single filter for drafts, links, files (including images), attention or queue. Search opens over any view with Cmd/Ctrl+K and searches text, filenames and collection names across both workspaces.
+Home groups flagged entries, drafts, queued work, recent activity and related thoughts. The greeting follows the device clock. In Stream use Select to delete several entries together, or use an entry’s Delete action. Review the count before confirming. Deletion is permanent and includes attached files.
+
+The same composer stays pinned below Home, Stream and Library. Brief confirmations and errors appear above it without shifting the content. Library shows recently updated entries with a single filter for drafts, links, files (including images), attention or queue. Search opens over any view with Cmd/Ctrl+K and searches text, filenames and collection names across both workspaces.
 
 Stream is a conversation with yourself. Sent messages appear oldest first, grouped by local day and by pauses of five minutes or more. Changing workspace or replying starts a new group. Replies store the original entry ID, not a copy of its text. A quote jumps back to the original when available.
 
-Use the plus to attach files. The house and monitor switch between Personal and Work (the existing Clueso destination). Select text to format it or type `/` for block commands. In Stream, Enter sends plain quick messages and Shift+Enter adds a line. Rich content, editing and Home keep Enter for paragraphs. Cmd/Ctrl+Enter submits. Save draft keeps unfinished messages in Library until sent.
+Use the plus to attach files. Workbench sorts new entries into Personal or Clueso when you send or save a draft. The workspace tabs filter the view. Edit a saved entry to correct the destination. Select text to format it or type `/` for block commands. In Stream, Enter sends plain quick messages and Shift+Enter adds a line. Rich content, editing and Home keep Enter for paragraphs. Cmd/Ctrl+Enter submits. Save draft keeps unfinished messages in Library until sent.
 
-Library includes links attached to formatted text as well as visible URLs. If a reply would move unsent text or attachments between Personal and Clueso, Workbench asks first. Declining keeps the composer and its destination unchanged.
+Library includes links attached to formatted text as well as visible URLs. Replies inherit the parent workspace. Existing entries retain their workspace on edit. Automatic drafts are classified again when sent.
+
+Sorting checks names, filenames and work signals, then compares ambiguous text on this device with example topics and up to four recent, independently assigned notes per workspace. Automatic guesses do not train subsequent guesses. The model never reads attachment contents or fetches shared pages. Without enough context, or when the local model fails or takes longer than 1.2 seconds, entries without a recognized work signal default to Personal. Check the destination before sharing content externally.
 
 Create a collection with its first saved entry. Membership lives on each entry, so an entry can have several collections and empty collections disappear. On phones and in the collapsed sidebar, open collections from the Library menu. No additional table is needed.
 
@@ -103,3 +107,33 @@ Typography, Colors, Space and Components share one draft. Icons and Writing reta
 ## Scope
 
 One entry can grow from a quick thought into a formatted note without changing its ID. Existing inbox and note kinds are retained for storage compatibility. Search filters the loaded entries on this device. Saving is explicit. No public publishing path reads this data.
+
+## Connected thoughts
+
+Open an entry and choose **Link a thought**. Search within its workspace, then choose **Link**. Both entries show the connection. **Unlink** removes only that connection. Replies retain their original relationship. Drafts stay out of the graph. Links use IDs and follow edits. Moving an entry across workspaces hides the relationship until both entries share a workspace again.
+
+### Graph
+
+Choose Graph in the sidebar or open `/workbench#graph`. Each saved, non-draft thought in the current workspace filter appears as a card, including isolated thoughts. Collections stay in Library. Solid lines show replies and links. Dashed lines are current suggestions.
+
+The browser downloads a pinned MiniLM model from Hugging Face and compares up to 64 passages per saved Personal note locally. URLs and filenames are stripped and short test messages are skipped. Home and Graph show the relevant excerpts. Shared topic indicates weaker similarity supported by a word specific to two notes. Review suggestions before linking them. Dismiss hides a pair. A model download failure leaves manual links and replies available.
+
+Select a node to see its neighbors in a floating panel on the right. Follow a neighbor on the map or in the list, use the back arrow to retrace your steps and choose Open for the full entry and link controls. Search matches note text. Drag to pan, use the wheel or zoom buttons and choose Fit to return to the whole graph. Escape closes the panel without changing the zoom or position. Selecting a visible node keeps it in place. Multiple connections on the same side of a card use separate endpoints. Reload to see changes made on other devices.
+
+### iPhone capture
+
+After deployment, sign into Workbench in your default browser. Install Save to Workbench or build it in Shortcuts. Receive one URL from the share sheet, URL Encode the shortcut input, append the encoded result to `https://ajinqya.com/workbench#capture=` and open that URL. Share a public web link from X or Instagram, add your observation if you like, and tap Send. If asked to sign in, share again afterwards.
+
+This passes a link, without fetching the post or uploading its media. The browser can retain URLs in history. Avoid sensitive links. Use Attach for screenshots.
+
+### Morning review
+
+[Morning review](workbench-morning.sql) runs in Supabase at 04:00 IST even when devices are off. Home in Personal or All shows up to eight Personal entries, prioritizing flags, drafts and queued work, then possible follow-ups identified by phrases such as “remember to”. The job stores references and reasons and leaves notes untouched. Changed revisions drop out of the current review. Dismiss excludes the item until edited.
+
+The migration initializes the list once. Check the workbench-morning job in Cron history for subsequent runs. To stop it run `select cron.unschedule('workbench-morning');`.
+
+### Optional shared-word suggestions (off by default)
+
+Run [workbench-thoughts.sql](workbench-thoughts.sql) once after the media migration. The database owner can run `select public.refresh_thought_suggestions();` manually. Verify the output before enabling the commented schedule with Supabase Cron in UTC. Set `NEXT_PUBLIC_THOUGHT_SUGGESTIONS=1` and rebuild. Reload Home after a run. To stop scheduled refreshes run `select cron.unschedule('workbench-thoughts');` and remove the flag for the next build.
+
+The job looks for two or more shared words in the first 12,000 characters of saved Personal entries. It omits drafts and work entries, ignores words found in more than ten notes and stores up to 500 pairs. It runs entirely in Postgres. The owner sees suggestions for current revisions only. Home shows up to three starting points. Open one to review matching words. Only Link creates a durable connection. Missing suggestions can mean no matches or an unavailable job. Check Cron run history after enabling it.

@@ -14,7 +14,7 @@ export default function Demo() {
       "Clueso brand guidelines\nSpacing, typography and tone",
       "Clueso",
     ],
-    ["Notes", "Ideas for a playable guitar", "Personal"],
+    ["Notes", "Ideas for a playable guitar\nMake the strings respond to touch.", "Personal"],
     [
       "Web",
       "George Wood’s website\nhttps://www.georgewood.me/",

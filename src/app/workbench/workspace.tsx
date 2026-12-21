@@ -36,6 +36,10 @@ export function Workspace() {
         }
         const items = await listEntries();
         if (attempt === version) {
+          if (sessionStorage.getItem("workbench:return-to-graph")) {
+            sessionStorage.removeItem("workbench:return-to-graph");
+            if (!location.hash) location.hash = "graph";
+          }
           setState("Ready");
           setEntries(items);
         }
@@ -62,6 +66,8 @@ export function Workspace() {
 
   async function login() {
     if (!cloud) return;
+    if (location.hash === "#graph") sessionStorage.setItem("workbench:return-to-graph", "1");
+    else sessionStorage.removeItem("workbench:return-to-graph");
     const { error } = await cloud.auth.signInWithOAuth({
       provider: "google",
       options: {
