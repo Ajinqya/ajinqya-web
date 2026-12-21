@@ -12,6 +12,14 @@ import s from "./workspace.module.css";
 const localIds = new WeakMap<File, string>();
 // Keep the already loaded bytes available while the attachment is in use.
 const previews = new WeakMap<Attachment, Blob>();
+// The saved record can replace a File before its first download finishes.
+// Keep the upload available to undo during that handoff.
+export function uploadedMedia(file: File, saved: Attachment) {
+  const attachment = { ...saved, id: mediaId(file) };
+  previews.set(attachment, file);
+  return attachment;
+}
+
 export function undoFile(file: Attachment | File) {
   if (file instanceof File) return file;
   const blob = previews.get(file);
@@ -56,7 +64,7 @@ export function Preview({
     let src = "";
     async function load() {
       try {
-        const blob = file instanceof File ? file : await download(file);
+        const blob = file instanceof File ? file : previews.get(file) ?? await download(file);
         if (active) {
           if (!(file instanceof File)) previews.set(file, blob);
           src = URL.createObjectURL(blob);
@@ -69,7 +77,13 @@ export function Preview({
     void load();
     return () => {
       active = false;
-      if (!(file instanceof File)) previews.delete(file);
+      // ProseMirror may unmount a node before delivering its document update.
+      if (!(file instanceof File)) {
+        const cached = previews.get(file);
+        queueMicrotask(() => {
+          if (previews.get(file) === cached) previews.delete(file);
+        });
+      }
       URL.revokeObjectURL(src);
     };
   }, [file]);

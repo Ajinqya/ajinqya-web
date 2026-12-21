@@ -6,6 +6,8 @@
 
 ### Added
 
+- **Recover deleted entries** Confirm before deleting one entry or a selection. Open Archive to restore notes, drafts and memories with their attachments for 30 days.
+
 - **Navigate a note** Hover over a tick on the left to preview one section at a time. The preview glides between ticks as you move the pointer. Click the tick or its preview to jump to that heading.
 
 ### Changed

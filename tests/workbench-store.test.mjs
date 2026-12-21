@@ -8,8 +8,8 @@ const { outputText } = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 });
 
-function store(client, storage, locks) {
-  const modules = { "@supabase/supabase-js": { createClient: () => client }, "idb-keyval": {} };
+function store(client, storage, locks, idb = {}) {
+  const modules = { "@supabase/supabase-js": { createClient: () => client }, "idb-keyval": idb };
   const env = client
     ? { NEXT_PUBLIC_SUPABASE_URL: "fixture", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "fixture" }
     : { NODE_ENV: "development" };
@@ -104,7 +104,7 @@ test("competing tabs cannot overwrite or delete the winner with a stale revision
   const winner = { ...original, revision: 2, body: "saved" };
   await a.changeEntry(winner);
   await assert.rejects(b.changeEntry({ ...winner, body: "stale" }), /changed elsewhere/);
-  await assert.rejects(b.changeEntry(winner, true), /changed elsewhere/);
+  await assert.rejects(b.archiveEntries([original], false), /changed elsewhere/);
   assert.deepEqual([...values.values()].map(s => JSON.parse(s)), [winner]);
   assert.deepEqual(keys, Array(4).fill("workbench:entry:sample"));
 });
@@ -170,4 +170,101 @@ test("partial uploads, rejected writes and lost responses have different cleanup
     assert.ok(paths.has("existing"));
     assert.equal(paths.size, ["partial", "stale"].includes(outcome) ? 1 : 3);
   }
+});
+
+function archiveFixture() {
+  const storage = Object.create({
+    getItem(key) { return this[key] ?? null; },
+    setItem(key, value) { this[key] = value; },
+    removeItem(key) { delete this[key]; },
+  });
+  const removed = [];
+  const api = store(null, storage, null, { del: async key => removed.push(key) });
+  const file = {path:"11111111-1111-4111-8111-111111111111", name:"photo.jpg"};
+  const entry = { id:"a", revision:1, body:"Hello", kind:"note", updated:"2026-01-01",
+    meta:{draft:true, files:[file], doc:{type:"doc"}, collections:["Print"]} };
+  return {api, storage, removed, entry, file};
+}
+
+test("archive hides the whole entry and restores the draft and its attachments with a fresh revision", async () => {
+  const {api, entry, removed} = archiveFixture();
+  await api.changeEntry(entry);
+  await api.archiveEntries([entry], false);
+  assert.deepEqual(await api.listEntries(), []);
+  const [row] = await api.listArchive();
+  assert.equal(api.expiresAt(row) - Date.parse(row.deleted_at), 30 * 86400000);
+  await api.purgeArchive();
+  assert.deepEqual(removed, []);
+  await assert.rejects(api.changeEntry({...entry, revision:2}), /changed/);
+  await api.restoreEntry(row, false);
+  assert.deepEqual(await api.listEntries(), [{...entry, revision:3}]);
+  assert.deepEqual(await api.listArchive(), []);
+  await assert.rejects(api.restoreEntry(row, false), /changed/);
+});
+
+test("expired entries cannot be restored and only their unshared attachments are removed", async () => {
+  const {api, storage, entry, file, removed} = archiveFixture();
+  const other = {...file, path:"22222222-2222-4222-8222-222222222222"};
+  await api.changeEntry(entry);
+  const stale = {...entry, id:"b", meta:{files:[file,other,{path:"workbench:profile-photo"}]}};
+  await api.changeEntry(stale);
+  const [row] = await api.archiveEntries([stale], false);
+  row.deleted_at = new Date(Date.now() - 30 * 86400000).toISOString();
+  storage.setItem("workbench:entry:b", JSON.stringify(row));
+  await assert.rejects(api.restoreEntry(row, false), /changed/);
+  await api.purgeArchive();
+  assert.deepEqual(removed,[other.path]);
+  assert.deepEqual(await api.listEntries(), [entry]);
+  assert.deepEqual(await api.listArchive(), []);
+});
+
+test("a stale selection cannot archive the other rows or overwrite newer revisions", async () => {
+  const {api, entry} = archiveFixture();
+  const other = {...entry,id:"b"};
+  await api.changeEntry(entry);
+  await api.changeEntry(other);
+  await api.changeEntry({...other, revision:2});
+  await assert.rejects(api.archiveEntries([entry,other], false), /changed/);
+  assert.equal((await api.listEntries()).length,2);
+  assert.deepEqual(await api.listArchive(),[]);
+});
+
+test("cloud archive sends IDs and revisions only and fails closed on a partial result", async () => {
+  const {entry} = archiveFixture();
+  const api = store({storage:{from(){}}, rpc(name, args) {
+    assert.equal(name,"archive_workbench_entries");
+    assert.deepEqual(args.targets,[{id:"a",revision:1}]);
+    return {data:0};
+  }});
+  await assert.rejects(api.archiveEntries([entry],false), /changed/);
+});
+
+test("cloud cleanup retries failed storage calls and never touches profile files", async () => {
+  const path = "11111111-1111-4111-8111-111111111111";
+  let fail = true;
+  const cleared = [];
+  const api = store({
+    from(table) {
+      assert.equal(table, "workbench_expired_files");
+      return {
+        select: () => ({limit: () => ({data:[{path},{path:"avatars/a/b"}]})}),
+        delete: () => ({in: (_, paths) => {cleared.push(...paths); return {};}}),
+      };
+    },
+    storage:{from: () => ({remove(paths) {
+      assert.deepEqual(paths,[path]);
+      return fail ? {error:Error("Offline")} : {};
+    }})},
+  });
+  await assert.rejects(api.purgeArchive(), /Offline/);
+  assert.deepEqual(cleared,[]);
+  fail = false;
+  await api.purgeArchive();
+  assert.deepEqual(cleared,[path]);
+});
+
+test("an older database never falls back to a hard delete", async () => {
+  const {entry} = archiveFixture();
+  const api = store({storage:{from(){}}, rpc: () => ({error:{code:"PGRST202"}})});
+  await assert.rejects(api.archiveEntries([entry],false),api.ArchiveUnavailable);
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import { Archive, DeleteDialog } from "./archive";
 import { EntryReader } from "./entry-reader";
 import { Morning } from "./morning";
 import { classifyCapture, localEmbedding } from "./auto-space";
@@ -34,6 +35,12 @@ import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState }
 import { Icon, type IconName } from "@/components/ui/icon";
 import { WorkbenchIcon } from "@/components/ui/workbench-icon";
 import {
+  ArchiveUnavailable,
+  archiveEntries,
+  expiresAt,
+  purgeArchive,
+  restoreEntry,
+  type Archived,
   changeEntry,
   cloud,
   withUploads,
@@ -56,7 +63,7 @@ import { SingleSelect } from "./select";
 import { Button, ButtonRules } from "./button";
 import { ComposerRules } from "./composer-design";
 import { useAppearance } from "./appearance";
-import { Media, mediaId, Preview, undoFile } from "./media";
+import { Media, mediaId, Preview, undoFile, uploadedMedia } from "./media";
 import { Menu } from "./menu";
 import { useToast } from "./toast";
 import { useProfilePhoto } from "./profile-photo";
@@ -159,7 +166,34 @@ export function Desk({
   const [pageFocus, setPageFocus] = useState<"read" | "edit" | number>("read");
   const entryPage = !!editing || hash.startsWith("#entry/");
   const profile = hash === "#profile";
-  const tool = profile || entryPage || changelog || hash === "#design-system";
+  const archive = hash === "#archive";
+  const [demoArchive, setDemoArchive] = useState<Archived[]>([]);
+  const [deletion, setDeletion] = useState<{ rows: Entry[]; page?: boolean; after?: () => void } | null>(null);
+  useEffect(() => {
+    if (demo) return;
+    let running = false;
+    const clean = async () => {
+      if (running) return;
+      running = true;
+      try { await purgeArchive(); }
+      catch { /* Keep the queue intact and retry on the next sweep. */ }
+      finally { running = false; }
+    };
+    clean();
+    const timer = setInterval(clean, 60000);
+    return () => clearInterval(timer);
+  }, [demo]);
+  useEffect(() => {
+    if (!demoArchive.length) return;
+    const timer = setInterval(() => {
+      const expired = demoArchive.filter(row => expiresAt(row) <= Date.now());
+      if (!expired.length) return;
+      expired.forEach(row => row.snapshot.meta?.files?.forEach(file => URL.revokeObjectURL(file.path)));
+      setDemoArchive(rows => rows.filter(row => !expired.includes(row)));
+    }, 60000);
+    return () => clearInterval(timer);
+  }, [demoArchive]);
+  const tool = archive || profile || entryPage || changelog || hash === "#design-system";
   const theme = useAppearance(hash !== "#design-system");
   const [memories, setMemories] = useState(() => initial.filter(item => item.meta?.memory));
   const [items, setItems] = useState(() => initial.filter(item => !item.meta?.memory));
@@ -585,11 +619,11 @@ export function Desk({
     setEditing(item.meta?.nameOnly ? { ...item, body: "" } : item);
     setEpoch(v => v + 1);
   }
-  async function persist(entry: Entry, remove = false) {
-    if (!demo) await changeEntry(entry, remove);
+  async function persist(entry: Entry) {
+    if (!demo) await changeEntry(entry);
     const update = entry.meta?.memory ? setMemories : setItems;
     update((prev) => [
-      ...(remove ? [] : [entry]),
+      entry,
       ...prev.filter((i) => i.id !== entry.id),
     ]);
   }
@@ -628,36 +662,20 @@ export function Desk({
       setBusy(false);
     }
   }
-  async function save(action: "send" | "draft" | "delete" | "autosave" = "send") {
+  async function save(action: "send" | "draft" | "autosave" = "send") {
     const background = action === "autosave";
     const draft = background ? !!editing?.meta?.draft : action === "draft";
-    const remove = action === "delete";
-    if (writing.current || busy || recording || (!hasContent && !remove)) return;
-    if (
-      remove &&
-      !confirm(
-        editing?.meta?.files?.length
-          ? "Delete this entry and its attachments?"
-          : "Delete this entry?",
-      )
-    )
-      return;
+    if (writing.current || busy || recording || !hasContent) return;
     writing.current = true;
     if (background) {
       setSaveError("");
       setSaving(true);
     } else setBusy(true);
     try {
-      if (remove && editing?.revision === 0) {
-        reset();
-        backFromEntry();
-        return;
-      }
-      const next = await withUploads(remove ? [] : files, demo, async uploaded => {
-        const kept = [...(meta.files ?? []), ...uploaded.map((file, index) => ({
-          ...file, id: mediaId(files[index]),
-        }))];
-        const work = automatic && (!background || editing?.revision === 0) && !remove
+      const next = await withUploads(files, demo, async uploaded => {
+        const kept = [...(meta.files ?? []), ...uploaded.map((file, index) =>
+          background ? uploadedMedia(files[index], file) : { ...file, id: mediaId(files[index]) })];
+        const work = automatic && (!background || editing?.revision === 0)
           ? await classifyCapture([body, ...kept.map(f => f.name)].join("\n"), items, localEmbedding)
           : !!target;
         const updated = new Date().toISOString();
@@ -683,11 +701,11 @@ export function Desk({
                 : updated,
           },
         };
-        await persist(entry, remove);
+        await persist(entry);
         return entry;
       });
       const discarded =
-        editing?.meta?.files?.filter((f) => remove || !next.meta?.files?.includes(f)) ?? [];
+        editing?.meta?.files?.filter((f) => !next.meta?.files?.includes(f)) ?? [];
       if (background) {
         // Commit the snapshot without replacing the editor or newer keystrokes.
         // Attachment-only entries use filenames as their stored fallback text.
@@ -706,33 +724,30 @@ export function Desk({
           files: [...(current.files ?? []), ...committed],
         }));
       } else {
-        sounds.sound(remove ? "delete" : draft ? "draft" :
+        sounds.sound(draft ? "draft" :
           editing && !editing.meta?.draft ? "edit" : replying ? "reply" : "send");
         reset();
         if (editing) backFromEntry();
         if (
           collection &&
-          (remove
-            ? library.length === 1
-            : !next.meta?.collections?.includes(collection))
+          !next.meta?.collections?.includes(collection)
         )
           setCollection("");
-        if (view === "Library" && !remove && !matches(next, filter))
+        if (view === "Library" && !matches(next, filter))
           setFilter("All");
-        if (stream && !editing && !remove) focusComposer();
-        if (stream && (!editing || editing.meta?.draft) && !draft && !remove) {
+        if (stream && !editing) focusComposer();
+        if (stream && (!editing || editing.meta?.draft) && !draft) {
           requestAnimationFrame(() =>
             document
               .getElementById("message-" + next.id)
               ?.scrollIntoView({ block: "nearest" }),
           );
         }
-        if (space !== "All" && !remove && space !== spaceOf(next.meta)) {
+        if (space !== "All" && space !== spaceOf(next.meta)) {
           setSpace(spaceOf(next.meta));
           setCollection("");
         }
-        if (remove) notify("Deleted");
-        else if (draft) {
+        if (draft) {
           const first =
             !draftSaved.current && !initial.some((i) => i.meta?.draft);
           notify(first ? "Draft saved in Library" : "Draft saved");
@@ -745,14 +760,13 @@ export function Desk({
       else
         await removeFiles(discarded).catch(() =>
           notify(
-            remove
-              ? "Entry deleted. Some attachments are still in storage"
-              : "Entry updated. Some files couldn’t be removed.",
+            "Entry updated. Some files couldn’t be removed.",
             "error",
           ),
         );
+      return next;
     } catch (error) {
-      const message = entryFailure(error, remove ? "delete" : body.trim() ? "text" : "other");
+      const message = entryFailure(error, body.trim() ? "text" : "other");
       if (background && editing) {
         setSaveError(message);
         setFinishing(null);
@@ -812,30 +826,63 @@ export function Desk({
       return { ...prev, images, files: prev.files?.filter(other => other !== file) };
     });
   }
-  async function deleteThoughts(rows: Entry[]) {
-    if(!rows.length || busy || recording || rows.some(i=>i.id===editing?.id||i.id===replyId))return;
-    const count=rows.length;
-    const attachments=rows.flatMap(i=>i.meta?.files??[]);
-    const subject=count===1?"this thought":count+" thoughts";
-    const detail=attachments.length?" and "+attachments.length+" attachment"+(attachments.length===1?"":"s"):"";
-    if(!confirm("Permanently delete "+subject+detail+"? This can’t be undone."))return;
+  function deleteThoughts(rows: Entry[]) {
+    if (!rows.length || busy || recording || rows.some(i => i.id === editing?.id || i.id === replyId)) return;
+    setDeletion({ rows });
+  }
+  async function confirmDeletion() {
+    if (!deletion || busy || writing.current || recording || saving) return;
     setBusy(true);
-    let done=0, cleanupFailed=false;
     try {
-      for(const item of rows){
-        await persist({...item,revision:item.revision+1},true);
-        done++;
-        const discarded=item.meta?.files??[];
-        if(demo)discarded.forEach(f=>URL.revokeObjectURL(f.path));
-        else await removeFiles(discarded).catch(()=>{cleanupFailed=true});
+      let rows = deletion.rows;
+      if (deletion.page) {
+        if (!editing || editing.id !== rows[0].id) return;
+        // Save what the writer sees, even during the autosave debounce. If the
+        // page was cleared, retain the last stored version for recovery.
+        const snapshot = dirty && hasContent ? await save("autosave") :
+          items.find(item => item.id === editing.id);
+        if (!snapshot) return;
+        rows = [snapshot];
       }
-      if(collection&&library.every(i=>rows.includes(i))) setCollection("");
+      const archived = await archiveEntries(rows, demo);
+      const ids = new Set(rows.map(row => row.id));
+      if (demo) setDemoArchive(prev => [...archived, ...prev]);
+      setItems(prev => prev.filter(item => !ids.has(item.id)));
+      setMemories(prev => prev.filter(item => !ids.has(item.id)));
+      if (collection && library.every(item => ids.has(item.id))) setCollection("");
+      if (deletion.page) {
+        reset();
+        backFromEntry();
+      }
+      deletion.after?.();
+      select(null);
       sounds.sound("delete");
-      if(cleanupFailed)notify("Thoughts deleted. Some attachments are still in storage","error");
-      else notify(count===1?"Thought deleted":count+" thoughts deleted");
-    }catch{
-      notify("Confirmed "+done+" of "+count+" deletions. Reload to check the rest"+(cleanupFailed?". Some attachments are still in storage":""),"error");
-    }finally{select(null);setBusy(false);}
+      notify(rows.length === 1 ? "Moved to Archive" : rows.length + " entries moved to Archive");
+    } catch (error) {
+      notify(error instanceof ArchiveUnavailable
+        ? "Archive isn’t set up yet. Nothing was deleted"
+        : "Couldn’t confirm deletion. Reload and check Archive", "error");
+    } finally {
+      setDeletion(null);
+      setBusy(false);
+    }
+  }
+  async function restoreArchived(row: Archived) {
+    if (busy) return false;
+    setBusy(true);
+    try {
+      const item = await restoreEntry(row, demo);
+      const update = item.meta?.memory ? setMemories : setItems;
+      update(prev => [item, ...prev.filter(i => i.id !== item.id)]);
+      if (demo) setDemoArchive(prev => prev.filter(i => i.id !== item.id));
+      notify(item.meta?.memory ? "Memory restored" : item.meta?.draft ? "Draft restored" : "Entry restored");
+      return true;
+    } catch {
+      notify("Couldn’t restore this entry. Reload to check Archive", "error");
+      return false;
+    } finally {
+      setBusy(false);
+    }
   }
   function entryMenu(i: Entry) {
     const locked=busy||recording||editing?.id===i.id||replyId===i.id;
@@ -1041,7 +1088,7 @@ export function Desk({
               size="md"
               aria-label="Delete"
               disabled={saving || (!editing.revision && !hasContent)}
-              onClick={() => save("delete")}
+              onClick={() => setDeletion({ rows: [editing], page: true })}
               leading={<Icon name="trash-can" size={16} />}
             />
           </Tooltip>
@@ -1267,6 +1314,10 @@ export function Desk({
         />
         {!tool && <title>{demo ? "Workbench demo" : "Workbench"}</title>}
         {photo.picker}
+        {deletion && <DeleteDialog
+          rows={deletion.page && editing && hasContent ? [{ ...editing, body, meta }] : deletion.rows}
+          attachments={deletion.page ? !!(files.length || meta.files?.length || editing?.meta?.files?.length) : undefined}
+          busy={busy || saving} close={() => setDeletion(null)} confirm={confirmDeletion} />}
         {entryPage ? (
           <>
             <title>{pageItem?.meta?.draft ? "Draft · Workbench" : "Entry · Workbench"}</title>
@@ -1281,7 +1332,8 @@ export function Desk({
         ) : tool && (
           <div className={s.tool}>
             {toast}
-            {profile ? <Profile notes={items} entries={memories} photo={photo.src} demo={demo} persist={persist} notify={notify} /> :
+            {archive ? <Archive demoRows={demo ? demoArchive : undefined} restore={restoreArchived} busy={busy} /> :
+            profile ? <Profile requestDelete={(item, after) => setDeletion({ rows: [item], after })} notes={items} entries={memories} photo={photo.src} demo={demo} persist={persist} notify={notify} /> :
               changelog ? <Changelog key={hash} feed={feed} target={hash.slice("#changelog/".length)} /> : <SystemTool theme={theme} sounds={sounds} />}
           </div>
         )}

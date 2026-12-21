@@ -23,7 +23,8 @@ import {
 import s from "./profile.module.css";
 
 type StorageProps = {
-  persist: (entry: Entry, remove?: boolean) => Promise<void>;
+  persist: (entry: Entry) => Promise<void>;
+  requestDelete: (entry: Entry, after: () => void) => void;
   demo: boolean;
   notify: (text: string, tone?: "error") => void;
 };
@@ -49,6 +50,7 @@ function MemoryEditor({
   close,
   saved,
   persist,
+  requestDelete,
   demo,
   notify,
 }: StorageProps & {
@@ -76,22 +78,12 @@ function MemoryEditor({
   const quickLink = !link && /^https?:\/\/\S+$/i.test(note.trim());
   const url = quickLink ? note.trim() : link.trim();
   const hasContent = !!(title.trim() || url || note.trim() || file || existing);
-  async function save(remove = false) {
-    if (busy || (!hasContent && !remove)) return;
-    if (
-      remove &&
-      !confirm(
-        existing
-          ? "Delete this memory and its attachment?"
-          : "Delete this memory?",
-      )
-    )
-      return;
-    if (!remove && url && !sourceName(url))
+  async function save() {
+    if (busy || !hasContent) return;
+    if (url && !sourceName(url))
       return setError("Use a link that starts with https:// or http://");
     if (
       file &&
-      !remove &&
       (!/^(image|video)\//.test(file.type) || file.size > 20 * 1024 * 1024)
     )
       return setError("Choose an image or video up to 20 MB");
@@ -99,7 +91,7 @@ function MemoryEditor({
     setError("");
     try {
       await withUploads(
-        file && !remove ? [file] : [],
+        file ? [file] : [],
         demo,
         async (uploaded) => {
           const updated = new Date().toISOString();
@@ -131,19 +123,18 @@ function MemoryEditor({
               },
             },
           };
-          await persist(next, remove);
+          await persist(next);
           return next;
         },
       );
     } catch (cause) {
-      setError(entryFailure(cause, remove ? "delete" : "other"));
+      setError(entryFailure(cause, "other"));
       setBusy(false);
       return;
     }
-    if (remove) close();
-    else saved();
-    const message = remove ? "Memory deleted" : "Memory saved";
-    if (existing && (file || remove)) {
+    saved();
+    const message = "Memory saved";
+    if (existing && file) {
       try {
         if (demo) URL.revokeObjectURL(existing.path);
         else await removeFiles([existing]);
@@ -227,7 +218,7 @@ function MemoryEditor({
           </AccordionGroup>
           {error && <p role="alert">{error}</p>}
           <div className={s.row}>
-            {entry && <Button onClick={() => void save(true)}>Delete</Button>}
+            {entry && <Button onClick={() => requestDelete(entry, close)}>Delete</Button>}
             <Button
               variant="solid"
               type="submit"

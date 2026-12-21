@@ -162,9 +162,7 @@ export async function withUploads(
 
 export async function listEntries(): Promise<Entry[]> {
   if (local) {
-    return Object.keys(localStorage)
-      .filter((k) => k.startsWith(prefix))
-      .map((k) => JSON.parse(localStorage.getItem(k)!));
+    return localEntries().filter((e): e is Entry => !("deleted_at" in e));
   }
   if (!cloud) throw Error("Storage unavailable");
   const items: Entry[] = [];
@@ -183,7 +181,7 @@ export async function listEntries(): Promise<Entry[]> {
 // A lost response can mean the database committed the attachment references.
 export class UnconfirmedWrite extends Error {}
 
-export async function changeEntry(next: Entry, remove = false) {
+export async function changeEntry(next: Entry) {
   const previous = next.revision - 1;
   if (local) {
     const k = prefix + next.id;
@@ -191,8 +189,7 @@ export async function changeEntry(next: Entry, remove = false) {
       const current = localStorage.getItem(k);
       if ((current ? JSON.parse(current).revision : 0) !== previous)
         throw Error(conflict);
-      if (remove) localStorage.removeItem(k);
-      else localStorage.setItem(k, JSON.stringify(next));
+      localStorage.setItem(k, JSON.stringify(next));
     }
     return navigator.locks ? navigator.locks.request(k, write) : write();
   }
@@ -205,11 +202,11 @@ export async function changeEntry(next: Entry, remove = false) {
   const query =
     previous === 0
       ? table.insert(next)
-      : (remove ? table.delete() : table.update(next))
+      : table.update(next)
           .eq("id", next.id)
           .eq("revision", previous);
   let { error, data } = await Promise.resolve(query.select("id")).catch(lostResponse);
-  if (error?.code === "PGRST204" && error.message.includes("meta") && !remove) {
+  if (error?.code === "PGRST204" && error.message.includes("meta")) {
     const meta = next.meta;
     if (
       meta?.memory ||
@@ -238,4 +235,125 @@ export async function changeEntry(next: Entry, remove = false) {
   if (error?.code === "23505") throw Error(conflict);
   if (error || !data) throw uncertain;
   if (!data.length) throw Error(conflict);
+}
+
+export class ArchiveUnavailable extends Error {}
+export type Archived = { id: string; deleted_at: string; snapshot: Entry };
+export const expiresAt = (row: Archived) => Date.parse(row.deleted_at) + 30 * 86400000;
+
+function localEntries(): (Entry | Archived)[] {
+  return Object.keys(localStorage).filter(k => k.startsWith(prefix))
+    .map(k => JSON.parse(localStorage.getItem(k)!)).filter(Boolean);
+}
+
+function withEntryLock<T>(id: string, work: (key: string) => Promise<T>) {
+  const key = prefix + id;
+  return navigator.locks ? navigator.locks.request(key, () => work(key)) : work(key);
+}
+
+export async function archiveEntries(entries: Entry[], demo: boolean): Promise<Archived[]> {
+  if (!entries.length) return [];
+  const deleted_at = new Date().toISOString();
+  const rows = entries.map(snapshot => ({ id: snapshot.id, deleted_at, snapshot }));
+  if (demo) return rows;
+  if (local) {
+    // Acquire in ID order and verify the entire selection before writing.
+    if (new Set(rows.map(row => row.id)).size !== rows.length) throw Error(conflict);
+    const ordered = rows.toSorted((a, b) => a.id.localeCompare(b.id));
+    const commit = async (index: number): Promise<void> => {
+      const row = ordered[index];
+      if (!row) {
+        const written: Archived[] = [];
+        try {
+          for (const item of rows) {
+            localStorage.setItem(prefix + item.id, JSON.stringify(item));
+            written.push(item);
+          }
+        } catch (error) {
+          for (const item of written) localStorage.setItem(prefix + item.id, JSON.stringify(item.snapshot));
+          throw error;
+        }
+        return;
+      }
+      await withEntryLock(row.id, async key => {
+        const current = JSON.parse(localStorage.getItem(key) ?? "null");
+        if (current?.revision !== row.snapshot.revision) throw Error(conflict);
+        row.snapshot = current;
+        await commit(index + 1);
+      });
+    };
+    await commit(0);
+    return rows;
+  }
+  if (!cloud) throw Error("Storage unavailable");
+  const { error, data } = await cloud.rpc("archive_workbench_entries", {
+    targets: entries.map(({ id, revision }) => ({ id, revision })),
+  });
+  // Never fall back to a hard delete on an older database.
+  if (error?.code === "PGRST202") throw new ArchiveUnavailable();
+  if (error || data !== entries.length) throw Error(conflict);
+  return rows;
+}
+
+export async function listArchive(): Promise<Archived[]> {
+  if (local) return localEntries().filter((e): e is Archived => "deleted_at" in e);
+  if (!cloud) throw Error("Storage unavailable");
+  const rows: Archived[] = [];
+  for (;;) {
+    const page = cloud.from("workbench_archive").select("*").order("id").limit(500);
+    const last = rows.at(-1);
+    const { data, error } = await (last ? page.gt("id", last.id) : page);
+    if (error || !data || (last && data.length && data[0].id <= last.id)) throw Error("Archive unavailable");
+    if (!data.length) return rows;
+    rows.push(...data);
+  }
+}
+
+export async function restoreEntry(row: Archived, demo: boolean): Promise<Entry> {
+  if (cloud && !demo) {
+    const { data, error } = await cloud.rpc("restore_workbench_entry", {
+      target: row.id, deleted: row.deleted_at,
+    });
+    if (error || !data) throw Error(conflict);
+    return data;
+  }
+  const restored = { ...row.snapshot, revision: row.snapshot.revision + 2 };
+  if (demo && Date.now() < expiresAt(row)) return restored;
+  if (!local || demo) throw Error(conflict);
+  return withEntryLock(row.id, async key => {
+    const current: Archived = JSON.parse(localStorage.getItem(key) ?? "null");
+    if (current?.deleted_at !== row.deleted_at || current.snapshot.revision !== row.snapshot.revision || !(Date.now() < expiresAt(current))) throw Error(conflict);
+    const next = { ...current.snapshot, revision: current.snapshot.revision + 2 };
+    localStorage.setItem(key, JSON.stringify(next));
+    return next;
+  });
+}
+
+export async function purgeArchive() {
+  if (!local) {
+    if (!cloud || !bucket) return;
+    const queue = cloud.from("workbench_expired_files");
+    const { data, error } = await queue.select("path").limit(100);
+    if (error) throw error;
+    const paths = data.map(row => row.path).filter(path => /^[0-9a-f-]{36}$/i.test(path));
+    if (!paths.length) return;
+    const removed = await bucket.remove(paths);
+    if (removed.error) throw removed.error;
+    const ack = await cloud.from("workbench_expired_files").delete().in("path", paths);
+    if (ack.error) throw ack.error;
+    return;
+  }
+  for (const row of await listArchive()) {
+    if (!(expiresAt(row) <= Date.now())) continue;
+    await withEntryLock(row.id, async key => {
+      const current: Archived = JSON.parse(localStorage.getItem(key) ?? "null");
+      if (current?.deleted_at !== row.deleted_at || !(expiresAt(current) <= Date.now())) return;
+      // Never let a malformed attachment path erase profile or shared files.
+      const used = new Set(localEntries().filter(e => e.id !== row.id)
+        .flatMap(e => ("snapshot" in e ? e.snapshot : e).meta?.files?.map(file => file.path) ?? []));
+      await removeFiles((current.snapshot.meta?.files ?? []).filter(file =>
+        /^[0-9a-f-]{36}$/i.test(file.path) && !used.has(file.path)));
+      localStorage.removeItem(key);
+    });
+  }
 }

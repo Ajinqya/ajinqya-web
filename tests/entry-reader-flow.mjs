@@ -1013,3 +1013,81 @@ export async function checkColumnStacks(page) {
   assert.equal(await note.locator("img").count(), 1);
   assert.deepEqual(await note.locator("p").allTextContents(), ["Gamma", "Beta", "Delta", "Outside", "Alpha", ""]);
 }
+
+// Fresh browser context on a local development preview, without credentials.
+export async function checkArchive(page) {
+  const button = name => page.getByRole("button", { name, exact: true });
+  const mobile = page.viewportSize().width <= 760;
+  const archive = async () => {
+    if (mobile) {
+      await button("Home, navigation").click();
+      await page.getByRole("menuitem", {name: "Archive"}).click();
+    } else await page.getByRole("link", {name: "Archive"}).click();
+    await page.getByRole("heading", {name: "Archive", exact: true}).waitFor();
+  };
+  const note = page.getByRole("textbox", {name: "Note", exact: true});
+  await button("Open as page").click();
+  await note.click();
+  await page.keyboard.insertText("Keep the latest words");
+  const dialog = page.getByRole("dialog", {name: "Delete this draft?"});
+  await button("Delete").click();
+  await dialog.getByText(/30 days/).waitFor();
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({state:"hidden"});
+  assert.ok((await note.innerText()).includes("Keep the latest words"));
+  await note.press("End");
+  await page.keyboard.insertText(" today");
+  await button("Delete").click();
+  await dialog.getByRole("button", {name:"Delete",exact:true}).click();
+  await button("Open as page").waitFor();
+  await archive();
+  await page.getByText("Keep the latest words today", {exact:true}).waitFor();
+  await page.reload();
+  await button("Restore").waitFor();
+  assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+  await button("Restore").click();
+  await page.getByText("No deleted entries").waitFor();
+  await page.goto(page.url().split("#")[0]);
+  await page.reload();
+  await openLibrary(page);
+  await page.getByText("Keep the latest words today", {exact:true}).first().click();
+  await button("Edit").click();
+  await note.locator("h1").filter({hasText:"Keep the latest words today"}).waitFor();
+}
+
+// A fresh local preview, with no cloud credentials or existing entries.
+export async function checkBulkArchive(page) {
+  const button = name => page.getByRole("button", {name, exact:true});
+  await page.getByText(/Home · Local preview/).waitFor();
+  await page.evaluate(() => {
+    for (const id of ["first","second","third"]) {
+      const key = "workbench:entry:" + id;
+      if (localStorage.getItem(key)) throw Error("Use a fresh local preview");
+      localStorage.setItem(key, JSON.stringify({
+        id, body:"Item " + id, kind:"note", updated:new Date().toISOString(),
+        meta:{work:false}, revision:1,
+      }));
+    }
+  });
+  await page.reload();
+  await button("Stream").click();
+  await button("Select").click();
+  for (const id of ["first","third"])
+    await page.getByRole("checkbox",{name:"Select Item " + id}).check();
+  await button("Delete 2").click();
+  const dialog = page.getByRole("dialog",{name:"Delete 2 entries?"});
+  await dialog.getByRole("button",{name:"Cancel"}).click();
+  await button("Delete 2").click();
+  await dialog.getByRole("button",{name:"Delete",exact:true}).click();
+  await button("Select").waitFor();
+  assert.match(await page.getByRole("log").innerText(), /Item second/);
+  assert.doesNotMatch(await page.getByRole("log").innerText(), /Item (first|third)/);
+  await page.getByRole("link",{name:"Archive"}).click();
+  await button("Restore").first().waitFor();
+  assert.equal(await button("Restore").count(), 2);
+  await button("Restore").first().click();
+  await button("Restore").nth(1).waitFor({state:"detached"});
+  await page.reload();
+  await button("Restore").waitFor();
+  assert.equal(await button("Restore").count(), 1);
+}

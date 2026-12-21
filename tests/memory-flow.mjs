@@ -65,11 +65,21 @@ export async function checkMemory(page) {
   assert.equal(await dialog.getByText("Quiet references").count(), 0);
   await dialog.getByRole("button", { name: "Close" }).click();
   await card.getByText("Edit").click();
-  page.once("dialog", (d) => d.accept());
   await button("Delete").click();
+  const deletion = page.getByRole("dialog", { name: "Delete this memory?" });
+  await deletion.getByText(/attachments/).waitFor();
+  await deletion.getByRole("button", {name: "Delete", exact:true}).click();
   await page.getByText("What caught your eye?").waitFor();
   await page.reload();
   await page.getByText("What caught your eye?").waitFor();
+
+  await page.getByRole("link", {name:"Archive"}).click();
+  await page.getByRole("article").filter({hasText:"Quiet references"}).getByRole("button",{name:"Restore"}).click();
+  await page.getByText("No deleted entries").waitFor();
+  await button("Account").click();
+  await page.getByText("Profile", { exact: true }).first().click();
+  await card.locator("img").evaluate(img => img.decode());
+  await card.getByText("Love the margins").waitFor();
 
   for (const pageName of ["Taste", "Writing", "Speaking"]) {
     await button(pageName).click();

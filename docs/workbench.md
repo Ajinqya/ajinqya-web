@@ -47,7 +47,13 @@ Run [workbench-media.sql](workbench-media.sql) once after the owner function and
 
 Account lets the owner add, change or remove a photo. Choose a JPG, PNG or WebP up to 10 MB. Workbench centre-crops it in the browser and stores only a 256px square in the private bucket under `avatars/<account>/<random id>`. Account metadata holds the random id. Publish the new reference before removing the old file. A lost response can leave an unused object. Local development without cloud storage uses IndexedDB. Demo photos last only for that preview. Missing, removed or unreadable photos fall back to the same local Grid portrait that opens in Create avatar. The default requires no upload or account identifier.
 
-Home groups flagged entries, drafts, queued work, recent activity and related thoughts. The greeting follows the device clock. In Stream use Select to delete several entries together, or use an entry’s Delete action. Review the count before confirming. Deletion is permanent and includes attached files.
+Home groups flagged entries, drafts, queued work, recent activity and related thoughts. The greeting follows the device clock. In Stream use Select to delete several entries together, or use an entry’s Delete action. Review the entry or count before confirming. Delete moves entries and their attachments to [Archive](/workbench#archive). Restore returns a draft, entry or memory to its original location for 30 days. After that, recovery is unavailable.
+
+### Archive retention
+
+For cloud storage, run [workbench-archive.sql](workbench-archive.sql) once after the media migration. The database moves a whole selection in one transaction and rejects stale revisions. Only the owner can restore an unexpired snapshot. Cron checks every minute and deletes expired snapshots after 720 hours. It queues only unshared attachment keys. Workbench removes these from private Storage under the signed-in owner's permissions on launch and while open. If the app stays closed, file removal waits until the next session. Failed requests retry. Check the workbench-expiry job history and the expired file queue after deployment.
+
+Local preview clears expired entries on launch and once a minute while open. The demo lasts only for the current session.
 
 The same quick-add composer stays pinned below Home, Stream and Library. Use Open as page in the composer to continue writing a draft with the same formatting and attachments. An empty page creates no entry until you add content.
 

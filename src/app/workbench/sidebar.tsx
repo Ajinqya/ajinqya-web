@@ -56,7 +56,8 @@ export function Sidebar({
   const designActive = hash === "#design-system";
   const changelog = hash === "#changelog" || hash.startsWith("#changelog/");
   const profile = hash === "#profile";
-  const tool = profile || designActive || changelog;
+  const archive = hash === "#archive";
+  const tool = archive || profile || designActive || changelog;
   const { sidebarLayout, sidebarOptions } = theme.components;
   const { leadingIcon, buttonIcon, toggleIcon } = { ...sidebarDefaults, ...sidebarLayout };
   const collapseIcon = isGlyph(sidebarOptions?.collapse) ? sidebarOptions.collapse : "Sidebar";
@@ -113,13 +114,14 @@ export function Sidebar({
           ]}
         />);
   if (phoneControls) {
-    const current = profile ? "Profile" : designActive ? "Design System" : changelog ? "Changelog" : view;
+    const current = archive ? "Archive" : profile ? "Profile" : designActive ? "Design System" : changelog ? "Changelog" : view;
     return <header className={s.phoneBar}>
       <Menu label="Navigation" changes={theme.components} style={theme.style}
         trigger={<button aria-label={current + ", navigation"} className={s.phoneTitle}>{current}<Icon name="chevron-right" size={16}/></button>}
         actions={[
           ...(Object.keys(destinations) as View[]).map(key=>({label:key,run:()=>go(key)})),
           ...(selectMessages ? [{label:"Select messages",separate:true,run:selectMessages}] : []),
+          {label:"Archive",run:()=>{location.hash="archive"}},
           {label:"Profile",run:()=>{location.hash="profile"}},
           {label:"Changelog",separate:true,run:()=>{location.hash="changelog"}},
           {label:"Design System",run:()=>{location.hash="design-system"}},
@@ -217,6 +219,12 @@ export function Sidebar({
       </ScrollArea>
       <footer>
         {divider("design")}
+        {!preview && <Tooltip label="Archive" enabled={collapsed} side="right">
+          <a href="#archive" aria-label="Archive" aria-current={archive ? "page" : undefined}>
+            <Icon name="archive-box" size={leadingIcon} />
+            <span>Archive</span>
+          </a>
+        </Tooltip>}
         <Tooltip label="Changelog" enabled={collapsed} side="right">
           <a href="#changelog" aria-label="Changelog" aria-current={changelog ? "page" : undefined}
             {...staticAction} onClick={preview ? event => event.preventDefault() : undefined}>
