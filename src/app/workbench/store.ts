@@ -14,6 +14,7 @@ export const cloud =
 export const local = process.env.NODE_ENV === "development" && !url && !key;
 export type Attachment = { path: string; name: string; type: string };
 export type EntryMeta = {
+  memory?: { title: string; url: string; observation: string; page?: "Taste" | "Writing" | "Speaking"; sourceId?: string };
   links?: string[];
   hiddenLinks?: string[];
   reviewed?: boolean;
@@ -207,6 +208,7 @@ export async function changeEntry(next: Entry, remove = false) {
   if (error?.code === "PGRST204" && error.message.includes("meta") && !remove) {
     const meta = next.meta;
     if (
+      meta?.memory ||
       meta?.doc ||
       meta?.files?.length ||
       meta?.draft ||

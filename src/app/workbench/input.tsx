@@ -34,6 +34,29 @@ export function Input({
   className,
   ...props
 }: Props) {
+  const { recipe, style } = fieldStyle(changes);
+  return (
+    <span
+      className={[s.inputField, className].filter(Boolean).join(" ")}
+      style={style}
+      data-preview={preview}
+      onPointerDown={(event) => {
+        if (event.target !== event.currentTarget || event.button !== 0) return;
+        event.preventDefault();
+        event.currentTarget.querySelector("input")?.focus();
+      }}
+      data-variant={recipe.variant}
+      data-disabled={props.disabled || undefined}
+      data-readonly={props.readOnly || undefined}
+    >
+      {leading && <span aria-hidden="true">{glyph(leading)}</span>}
+      <input type="text" {...props} />
+      {trailing && <span aria-hidden="true">{glyph(trailing)}</span>}
+    </span>
+  );
+}
+
+function fieldStyle(changes: Changes) {
   const recipe = inputRecipe(changes);
   const style = {
     ...Object.fromEntries(
@@ -52,23 +75,37 @@ export function Input({
     "--field-font": textFont(recipe.text),
     "--field-time": recipe.duration + "ms",
   } as CSSProperties;
+
+  return { recipe, style };
+}
+
+export function Textarea({
+  changes,
+  preview,
+  className,
+  ...props
+}: ComponentPropsWithoutRef<"textarea"> & {
+  changes: Changes;
+  preview?: Props["preview"];
+}) {
+  const { recipe, style } = fieldStyle(changes);
   return (
     <span
-      className={[s.inputField, className].filter(Boolean).join(" ")}
+      className={[s.inputField, s.multiline, className]
+        .filter(Boolean)
+        .join(" ")}
       style={style}
       data-preview={preview}
-      onPointerDown={event => {
-        if (event.target !== event.currentTarget || event.button !== 0) return;
-        event.preventDefault();
-        event.currentTarget.querySelector("input")?.focus();
-      }}
       data-variant={recipe.variant}
       data-disabled={props.disabled || undefined}
       data-readonly={props.readOnly || undefined}
+      onPointerDown={(event) => {
+        if (event.target !== event.currentTarget || event.button !== 0) return;
+        event.preventDefault();
+        event.currentTarget.querySelector("textarea")?.focus();
+      }}
     >
-      {leading && <span aria-hidden="true">{glyph(leading)}</span>}
-      <input type="text" {...props} />
-      {trailing && <span aria-hidden="true">{glyph(trailing)}</span>}
+      <textarea rows={4} {...props} />
     </span>
   );
 }

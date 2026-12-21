@@ -12,6 +12,7 @@ export type DecisionEditor = Component | Foundation;
 export type DecisionScope = DecisionEditor | "Global" | "All";
 
 const componentKeys = {
+  Avatar: ["sidebarLayout"], Modal: ["button"], "File picker": ["button"], Textarea: ["input"],
   "Color Picker": ["colorPicker"], Button: ["button"], Tabs: ["tabs", "lineTabs"], Select: ["select"], Input: ["input"],
   Tooltip: ["tooltip"], Toast: ["toast"], KBD: ["kbd"], Slider: ["slider"], Menu: ["menu"],
   "Navigation item": ["navigationItem"], "Resize handle": ["resizeHandle"], "Scroll area": ["scrollArea"],
@@ -75,7 +76,7 @@ function decisions(d: Direction, scope: DecisionScope) {
     default: {
       const local: Record<string, unknown> = Object.fromEntries(componentKeys[scope].map(key => [key, c[key]]));
       if (scope === "Tabs") local.heights = { sm: c.heights.sm, md: c.heights.md };
-      if (["Button", "Input", "Select", "Menu"].includes(scope)) local.heights = c.heights;
+      if (["Button", "Input", "Select", "Menu", "Textarea", "Modal", "File picker"].includes(scope)) local.heights = c.heights;
       if (scope === "Composer") {
         const space = d.space;
         return { ...local, space: space && { inset: space.inset, narrowInset: "narrowInset" in space ? space.narrowInset : undefined },

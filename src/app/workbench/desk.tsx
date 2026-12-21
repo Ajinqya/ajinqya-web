@@ -8,6 +8,7 @@ import { Connections, type GraphProps } from "./connections";
 import { homeTitle, parseShare, suggestedRoots, type Suggestion } from "./thoughts";
 import { useWorkbenchSounds } from "./sounds";
 import { Changelog, useChangelog } from "./changelog";
+import { Profile } from "./profile";
 import { Sidebar, type View } from "./sidebar";
 import { AskWorkbench } from "./ask";
 import { CollectionDialog, SearchDialog } from "./entry-dialogs";
@@ -195,9 +196,11 @@ export function Desk({
   );
   const feed = useChangelog();
   const changelog = hash === "#changelog" || hash.startsWith("#changelog/");
-  const tool = changelog || hash === "#design-system";
+  const profile = hash === "#profile";
+  const tool = profile || changelog || hash === "#design-system";
   const theme = useAppearance(hash !== "#design-system");
-  const [items, setItems] = useState(initial);
+  const [memories, setMemories] = useState(() => initial.filter(item => item.meta?.memory));
+  const [items, setItems] = useState(() => initial.filter(item => !item.meta?.memory));
   const draftSaved = useRef(false);
   const [space, setSpace] = useState<Space>("All");
   const [collapsed, setCollapsed] = useState(false);
@@ -479,7 +482,8 @@ export function Desk({
   }
   async function persist(entry: Entry, remove = false) {
     if (!demo) await changeEntry(entry, remove);
-    setItems((prev) => [
+    const update = entry.meta?.memory ? setMemories : setItems;
+    update((prev) => [
       ...(remove ? [] : [entry]),
       ...prev.filter((i) => i.id !== entry.id),
     ]);
@@ -990,7 +994,7 @@ export function Desk({
           const target = event.target;
           if (!(target instanceof Element) || event.button !== 0) return;
           const field = target.closest("input, textarea") ??
-            target.closest("." + s.inputField)?.querySelector("input") ??
+            target.closest("." + s.inputField)?.querySelector("input,textarea") ??
             target.closest("label")?.control;
           if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) return;
           field.dataset.pointerFocus = "";
@@ -1034,7 +1038,8 @@ export function Desk({
         {tool && (
           <div className={s.tool}>
             {toast}
-            {changelog ? <Changelog key={hash} feed={feed} target={hash.slice("#changelog/".length)} /> : <SystemTool theme={theme} sounds={sounds} />}
+            {profile ? <Profile notes={items} entries={memories} photo={photo.src} demo={demo} persist={persist} notify={notify} /> :
+              changelog ? <Changelog key={hash} feed={feed} target={hash.slice("#changelog/".length)} /> : <SystemTool theme={theme} sounds={sounds} />}
           </div>
         )}
         <div className={s.canvas} hidden={tool} data-stream={stream}>

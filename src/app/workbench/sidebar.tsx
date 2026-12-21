@@ -55,7 +55,8 @@ export function Sidebar({
 }) {
   const designActive = hash === "#design-system";
   const changelog = hash === "#changelog" || hash.startsWith("#changelog/");
-  const tool = designActive || changelog;
+  const profile = hash === "#profile";
+  const tool = profile || designActive || changelog;
   const { sidebarLayout, sidebarOptions } = theme.components;
   const { leadingIcon, buttonIcon, toggleIcon } = { ...sidebarDefaults, ...sidebarLayout };
   const collapseIcon = isGlyph(sidebarOptions?.collapse) ? sidebarOptions.collapse : "Sidebar";
@@ -87,6 +88,7 @@ export function Sidebar({
           style={theme.style}
           trigger={account}
           actions={[
+            { label: "Profile", disabled: !!preview, run: () => { location.hash = "profile"; } },
             ...(photo?.actions ?? []),
             {
               label: "ajinqya.com",
@@ -111,13 +113,14 @@ export function Sidebar({
           ]}
         />);
   if (phoneControls) {
-    const current = designActive ? "Design System" : changelog ? "Changelog" : view;
+    const current = profile ? "Profile" : designActive ? "Design System" : changelog ? "Changelog" : view;
     return <header className={s.phoneBar}>
       <Menu label="Navigation" changes={theme.components} style={theme.style}
         trigger={<button aria-label={current + ", navigation"} className={s.phoneTitle}>{current}<Icon name="chevron-right" size={16}/></button>}
         actions={[
           ...(Object.keys(destinations) as View[]).map(key=>({label:key,run:()=>go(key)})),
           ...(selectMessages ? [{label:"Select messages",separate:true,run:selectMessages}] : []),
+          {label:"Profile",run:()=>{location.hash="profile"}},
           {label:"Changelog",separate:true,run:()=>{location.hash="changelog"}},
           {label:"Design System",run:()=>{location.hash="design-system"}},
         ]} />

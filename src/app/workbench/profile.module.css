@@ -1,0 +1,134 @@
+.scroll {
+  flex: 1;
+  min-height: 0;
+}
+.page {
+  max-width: 1080px;
+  margin: auto;
+  padding: clamp(20px, 5vw, 64px);
+}
+.identity,
+.row,
+.filters {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.identity {
+  padding-bottom: 32px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 32px;
+}
+.page h1 {
+  font: var(--font-xl);
+}
+.page h2 {
+  font: var(--font-lg);
+}
+.page h3 {
+  font: var(--font-md);
+}
+.editor h2,
+.page :is(h1, h2, h3) {
+  color: inherit;
+  font-weight: var(--weight-medium);
+}
+.page small,
+.page article > a {
+  font: var(--font-sm);
+  color: var(--dim);
+}
+.page a:hover {
+  text-decoration: underline;
+}
+.row {
+  justify-content: space-between;
+}
+.row > button:last-child {
+  margin-left: auto;
+}
+.empty {
+  max-width: 420px;
+  text-align: center;
+  margin: 12vh auto;
+  text-wrap: balance;
+}
+.empty p {
+  margin-top: 12px;
+  color: var(--dim);
+}
+.filters {
+  margin: 24px 0;
+  flex-wrap: wrap;
+}
+.filters > :first-child {
+  flex: 1;
+  min-width: min(100%, 190px);
+}
+.fields label {
+  display: grid;
+  gap: 6px;
+  font: var(--font-sm);
+  min-width: 0;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 265px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.grid article {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  overflow-wrap: anywhere;
+}
+.grid p {
+  white-space: pre-wrap;
+  font: var(--font-md);
+}
+.media {
+  min-height: 150px;
+}
+.media :is(img, video) {
+  aspect-ratio: 4/3;
+}
+
+.pages {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 0 24px;
+}
+.suggestions {
+  margin-bottom: 24px;
+}
+.suggestions p {
+  font: var(--font-sm);
+  overflow-wrap: anywhere;
+  margin: 10px 0;
+  color: var(--dim);
+}
+.suggestions .row {
+  border-top: 1px solid var(--line);
+}
+.suggestions .row p {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.fields details label {
+  margin-top: 12px;
+}
+.fields small {
+  font: var(--font-sm);
+  color: var(--dim);
+}
+.editor :is(button, label > span),
+.page :is(button, input, .filters > span) {
+  border-radius: 0 !important;
+}

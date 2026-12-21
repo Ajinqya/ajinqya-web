@@ -10,9 +10,11 @@ import s from "./workspace.module.css";
 export function Preview({
   file,
   remove,
+  expanded = false,
 }: {
   file: Attachment | File;
   remove?: () => void;
+  expanded?: boolean;
 }) {
   const [url, setUrl] = useState("");
   const [failed, setFailed] = useState(false);
@@ -37,11 +39,12 @@ export function Preview({
     };
   }, [file]);
   return (
-    <div className={s.preview}>
+    <div className={s.preview} data-expanded={expanded || undefined}>
       {url && file.type.startsWith("image/") && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={url} alt="" />
       )}
+      {expanded && url && file.type.startsWith("video/") && <video controls preload="metadata" src={url} />}
       {url && file.type.startsWith("audio/") && <audio controls src={url} />}
       <a href={url || undefined} download={file.name}>
         {file.name}

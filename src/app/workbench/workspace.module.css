@@ -1294,6 +1294,7 @@
   background: var(--canvas);
   color: var(--foreground);
   border: 1px solid var(--border);
+  --corner-surface: 0px;
   border-radius: var(--corner-surface);
   max-height: 85dvh;
 }
@@ -2467,12 +2468,16 @@ button.pageRow[aria-current]::before {
   position: relative;
   gap: 0;
   overflow: hidden;
-  min-height: 0;
+  /* Siblings yield space first. Only a label wider than its container wraps. */
+  flex-shrink: 0;
+  min-height: var(--action-height);
+  height: fit-content;
   max-width: 100%;
   min-width: 0;
   padding-block: 0;
   padding-inline: var(--action-padding);
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
   border: 1px solid transparent;
   box-shadow: inset 0 0 0 100vmax transparent;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -2480,7 +2485,7 @@ button.pageRow[aria-current]::before {
   transition:
     scale var(--feedback, var(--duration)) var(--motion-ease),
     box-shadow var(--feedback, var(--duration)) var(--ease),
-    height var(--morph),
+    min-height var(--morph),
     padding-inline var(--morph),
     border-radius var(--morph),
     font-size var(--morph),
@@ -2506,10 +2511,9 @@ button.pageRow[aria-current]::before {
 .actionValue {
   display: block;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 .actionLabel[data-resizing] .actionValue {
-  text-overflow: clip;
+  white-space: nowrap;
 }
 .actionIcon {
   display: flex;
@@ -2623,7 +2627,7 @@ button.pageRow[aria-current]::before {
   width: var(--field-size);
   height: var(--field-size);
 }
-.shell .inputField input {
+.shell .inputField :is(input, textarea) {
   flex: 1;
   min-width: 0;
   height: 100%;
@@ -2635,7 +2639,7 @@ button.pageRow[aria-current]::before {
   color: var(--field-value);
   cursor: inherit;
 }
-.inputField input::placeholder {
+.inputField :is(input, textarea)::placeholder {
   opacity: 1;
   color: var(--field-placeholder);
 }
@@ -2645,12 +2649,16 @@ button.pageRow[aria-current]::before {
 .inputField:not([data-disabled], [data-readonly]):is(:focus-within, [data-preview="Active"]) {
   border-color: var(--field-active);
 }
-.inputField:not([data-disabled], [data-readonly]):is(:has(input[data-pointer-focus]:focus), [data-preview="Active"]) {
+.inputField:not([data-disabled], [data-readonly]):is(:has(:is(input, textarea)[data-pointer-focus]:focus), [data-preview="Active"]) {
   --field-shadow: var(--input-active-shadow);
 }
-.inputField:is(:has(input:focus-visible:not([data-pointer-focus])), [data-preview="Focus"]) {
+.inputField:is(:has(:is(input, textarea):focus-visible:not([data-pointer-focus])), [data-preview="Focus"]) {
   outline-color: var(--ring-focus);
 }
+
+.inputField.multiline { height:auto; padding-block:var(--field-pad); width:100%; }
+.shell .multiline textarea { height:auto; min-height:var(--field-height); resize:vertical; width:100%; }
+.popup h2 { color:inherit; }
 .inputField[data-disabled] {
   cursor: default;
 }
@@ -3603,4 +3611,15 @@ button.pageRow[aria-current]::before {
   .shell .conversation .bubble:has(> [data-source]:only-child) {background:transparent;padding:0;}
   .shell .conversation :is(time,h2) {font-size:13px;}
   .actionMenu [role=menuitem] { min-height:44px; font-size:16px; }
+}
+.preview[data-expanded] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
+}
+.preview[data-expanded] :is(img,video) {
+  width: 100%;
+  height: auto;
+  max-height: 40dvh;
+  object-fit: contain;
 }

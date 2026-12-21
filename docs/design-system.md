@@ -207,6 +207,8 @@ Size describes the whole control. Choose the label independently for legibility 
 | md | 28 | 8 | 6 | 16 | text-sm |
 | lg | 32 | 12 | 8 | 20 | text-md |
 
+Buttons keep their label width beside flexible content. Let neighbouring text wrap or move groups of actions onto another line. When a label alone exceeds the available width, it wraps and the control grows past its minimum height.
+
 Labels use medium weight and tight leading. Buttons follow the [control corners](#corner-relationships), with a 150ms transition and a 97% pressed scale. Outline uses `border-neutral-subtle`. Use sm for compact toolbar commands, md for standard actions and lg for prominent standalone actions such as sign-in.
 
 The prototype responds to repeated presses without triggering loading. Toggle Loading to hold both previews in the busy state. Turning it off restores the prior state; choosing another state exits loading. Pick leading and trailing icons independently, or choose None. With an icon selected, clearing the sample label previews an icon-only button. These choices do not change icons on real actions.
@@ -254,6 +256,14 @@ The default is a large outline trigger with a subtle border and square menu. Tri
 Components / Select previews both modes on the composer surface. Rest is interactive. Open keeps both menus visible for tuning. The example value and simulated states are temporary. Save version records the size, trigger variant, optional workspace icons, menu geometry, motion and semantic assignments. Reset size affects local geometry and type only. All three shared heights affect buttons. Small and medium also affect tabs.
 
 Ghost and outline inherit the composer background. Soft has its own fill. Options use the menu fill or a selection overlay with hover on top. A checkmark identifies the current option independently of color. Validate label contrast after blending and respect reduced motion.
+
+### Profile components
+
+Use the shared [Modal](../src/app/workbench/modal.tsx) for dialogs. It uses a native modal, square corners, a named heading, initial field focus and a busy state that prevents dismissal. [File picker](../src/app/workbench/file-picker.tsx) uses Button to trigger the native picker. The parent owns selection, validation and upload.
+
+[Textarea](../src/app/workbench/input.tsx) shares Input typography, spacing, colours and focus states. Set rows for the initial height. [Avatar](../src/app/workbench/controls.tsx) accepts a photo, label, size and radius and falls back to the starter portrait. Sidebar uses its existing layout values. Profile uses a 64px square.
+
+All four have Studio pages. Textarea and Input share a recipe. Modal and File picker expose the shared button controls. Avatar edits the sidebar avatar dimensions. Add a Studio example when introducing a reusable control.
 
 ### Workbench inputs
 

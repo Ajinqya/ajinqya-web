@@ -43,7 +43,7 @@ export function ButtonRules({
       .map((id) => {
         const v = edits?.sizes?.[id] ?? buttonDefaults[id];
         return `${root}[data-size=${id}] {
-        --action-height:${controlHeight(changes, id)}px; height:var(--action-height);
+        --action-height:${controlHeight(changes, id)}px;
         --action-padding:${v.padding}px; --icon-gap:${v.gap}px;
         border-radius:${v.radius}px; font:${textFont(v.text)};
         --glyph:${v.icon}px; --press:${motion.press / 100}; --duration:${motion.duration}ms;

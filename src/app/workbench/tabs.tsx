@@ -54,6 +54,7 @@ export function lineIcons(edits?: LineTabEdits) {
       Tabs: "Lab",
       Select: "chevrons-up-down",
       Input: "Notes",
+      Avatar: "Settings", Modal: "overlapping-squares", "File picker": "plus", Textarea: "Drafts",
       Tooltip: "Attention",
       Toast: "circle-check",
       KBD: "overlapping-squares",

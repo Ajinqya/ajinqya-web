@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { WorkbenchIcon } from "@/components/ui/workbench-icon";
 import { noMatches } from "@/lib/product-copy";
@@ -10,49 +10,8 @@ import { searchEntries, spaceOf } from "./entry-views";
 import type { Entry } from "./store";
 import s from "./workspace.module.css";
 
-export function Dialog({
-  title,
-  children,
-  close,
-  busy = false,
-  className = "",
-}: {
-  title: string;
-  children: ReactNode;
-  close: () => void;
-  busy?: boolean;
-  className?: string;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = ref.current!;
-    dialog.showModal();
-    dialog.querySelector("input")?.focus();
-    return () => dialog.close();
-  }, []);
-  return (
-    <dialog
-      ref={ref}
-      className={`${s.popup} ${className}`}
-      aria-label={title}
-      onCancel={(e) => {
-        e.preventDefault();
-        if (!busy) close();
-      }}
-    >
-      <header>
-        <h2 className="text-balance">{title}</h2>
-        <Button
-          aria-label="Close"
-          disabled={busy}
-          leading={<Icon name="close" />}
-          onClick={close}
-        />
-      </header>
-      {children}
-    </dialog>
-  );
-}
+import { Modal as Dialog } from "./modal";
+export { Modal as Dialog } from "./modal";
 
 function EntryPicker({
   items,
@@ -106,7 +65,7 @@ function EntryPicker({
           if (row instanceof HTMLButtonElement) row.focus();
           else if (event.key === "ArrowUp")
             event.currentTarget.closest("dialog")
-              ?.querySelector("input")
+              ?.querySelector<HTMLElement>("input:not([type=file]), textarea")
               ?.focus();
         }}
       >

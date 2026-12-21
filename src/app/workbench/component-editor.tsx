@@ -1,3 +1,4 @@
+import { AvatarEditor, FilePickerEditor, ModalEditor, TextareaEditor } from "./profile-design";
 import { PropertyActions } from "./studio-properties";
 import { useState } from "react";
 import { workbenchDirection, type Direction } from "@/lib/design-studio";
@@ -20,6 +21,7 @@ import { Tabs } from "./tabs";
 import s from "./workspace.module.css";
 
 const editors = {
+  Avatar: AvatarEditor, Modal: ModalEditor, "File picker": FilePickerEditor, Textarea: TextareaEditor,
   "Navigation item": NavigationItemEditor, "Resize handle": ResizeHandleEditor, "Scroll area": ScrollAreaEditor,
   Accordion: AccordionEditor, "Section navigation": SectionNavigationEditor,
   Button: ButtonEditor, Input: InputEditor, Select: SelectEditor, Menu: MenuEditor,
@@ -45,13 +47,14 @@ export function ComponentEditor({ theme, draft, change, component }: {
   const line = component === "Tabs" && tabStyle === "Line";
   const Editor = line ? LineTabsEditor : editors[component];
   const key = line ? "lineTabs" : ({
+    Avatar:"sidebarLayout", Modal:"button", "File picker":"button", Textarea:"input",
     "Navigation item": "navigationItem", "Resize handle": "resizeHandle", "Scroll area": "scrollArea",
     Accordion: "accordion", "Section navigation": "sectionNavigation",
     Button: "button", Input: "input", Select: "select", Menu: "menu", Tooltip: "tooltip", Toast: "toast", KBD: "kbd",
     "Color Picker": "colorPicker", Slider: "slider", Sidebar: "sidebar", Composer: "composer", Tabs: "tabs",
   } as const)[component];
   const initial = workbenchDirection.changes[key];
-  const customised = component !== "Sidebar" && component !== "Composer" &&
+  const customised = !["Avatar","Modal","File picker","Textarea"].includes(component) && component !== "Sidebar" && component !== "Composer" &&
     JSON.stringify(changes[key]) !== JSON.stringify(initial);
 
   return (

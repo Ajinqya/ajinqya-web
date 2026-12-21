@@ -24,13 +24,13 @@ import {
   MetricFields,
   ColorChoice,
 } from "./component-fields";
-import { Input, inputStates } from "./input";
+import { Input, Textarea, inputStates } from "./input";
 import { IconPicker, type Glyph } from "./icon-picker";
 import s from "./workspace.module.css";
 
 const sides = ["Leading", "Trailing"] as const;
 
-export function InputEditor({ theme }: { theme: Theme }) {
+export function InputEditor({ theme, multiline=false }: { theme: Theme; multiline?:boolean }) {
   const { changes, stage, pair } = theme;
   const edits = changes.input;
   const size = edits?.size ?? defaultInputSize;
@@ -74,7 +74,9 @@ export function InputEditor({ theme }: { theme: Theme }) {
               <div key={mode} style={colors as CSSProperties}>
                 <small>{mode}</small>
                 <label className={s.inputSample}>
-                  <Input
+                  {multiline ? <Textarea changes={changes} preview={state} aria-label={mode+" textarea"}
+                    value={value} onChange={e=>setValue(e.target.value)} placeholder={placeholder}
+                    disabled={state==="Disabled"} readOnly={state==="Read only"}/> : <Input
                     changes={changes}
                     aria-label={mode + " input"}
                     placeholder={placeholder}
@@ -86,7 +88,7 @@ export function InputEditor({ theme }: { theme: Theme }) {
                     preview={state}
                     readOnly={state === "Read only"}
                     disabled={state === "Disabled"}
-                  />
+                  />}
                 </label>
                 <small title={weakest.name}>
                   {weakest.score.toFixed(2)}:1 min
@@ -103,7 +105,7 @@ export function InputEditor({ theme }: { theme: Theme }) {
         />
       </div>
       <Properties>
-        <PropertyGroups labels={["Size & type", "Icons", "Colors", "Active shadow", "Motion"]}>
+        <PropertyGroups labels={["Size & type", ...(multiline?[]:["Icons"]), "Colors", "Active shadow", "Motion"]}>
           {panel => <>
             {panel === "Size & type" && (
               <div className={s.buttonOptions}>

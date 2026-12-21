@@ -4,12 +4,12 @@ export type ComponentName = (typeof componentTabs)[number];
 export const foundations = ["Typography", "Colors", "Space", "Corners", "Icons", "Sounds", "Writing"] as const;
 export const componentGroups = {
   Actions: ["Button"],
-  "Displaying data": ["Accordion", "KBD"],
+  "Displaying data": ["Accordion", "Avatar", "KBD"],
   Feedback: ["Toast"],
-  Form: ["Input", "Select", "Color Picker", "Slider", "Composer"],
+  Form: ["Input", "Textarea", "File picker", "Select", "Color Picker", "Slider", "Composer"],
   Layout: ["Sidebar", "Section navigation", "Resize handle", "Scroll area"],
   Navigation: ["Navigation item", "Tabs"],
-  Overlays: ["Menu", "Tooltip"],
+  Overlays: ["Menu", "Modal", "Tooltip"],
 } as const satisfies Record<string, readonly ComponentName[]>;
 
 export type Destination = (typeof foundations)[number] | ComponentName;

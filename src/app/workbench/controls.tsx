@@ -28,12 +28,12 @@ export function Kbd({ children, className }: { children: string; className?: str
 
 const defaultAvatar = gridAvatarSrc();
 
-export function Avatar({ src, label, className }: {
-  src?: string; label?: string; className?: string;
+export function Avatar({ src, label, className, size, radius }: {
+  src?: string; label?: string; className?: string; size?: number; radius?: number;
 }) {
   const [failed, setFailed] = useState<string>();
   return (
-    <b className={[s.avatar, className].filter(Boolean).join(" ")}
+    <b style={{ "--avatar-size": size === undefined ? undefined : size+"px", "--avatar-radius": radius === undefined ? undefined : radius+"px" } as CSSProperties} className={[s.avatar, className].filter(Boolean).join(" ")}
       role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
       <Image src={src && src !== failed ? src : defaultAvatar} alt="" unoptimized width={256} height={256}
         onError={() => { if (src) setFailed(src); }} />

@@ -1003,6 +1003,7 @@ export function sliderRole(part: SliderPart, c: Changes): Role {
 }
 
 export const componentTabs = [
+  "Avatar", "Modal", "File picker", "Textarea",
   "Button",
   "Tabs",
   "Select",

@@ -6,6 +6,10 @@
 
 ### Added
 
+- **Refine your profile** Review suggestions from Personal notes and keep editable Markdown pages for taste, writing and speaking. <!-- preview: sheets -->
+- **Try the new controls** Open Textarea, File picker, Modal and Avatar in Design System. <!-- preview: avatar -->
+- **Remember why you saved it** Open Profile from your account to collect links, images, videos and thoughts in Memory. Add what caught your eye now or come back later. <!-- preview: avatar -->
+
 - **See what you saved** Stream shows public previews for Instagram, X, YouTube and Pinterest. Tap a related thought below a post to open it. <!-- preview: compare -->
 
 - **Share a link from your iPhone** Use Save to Workbench in the share sheet, add a thought and tap Send. <!-- preview: phone -->
@@ -13,6 +17,8 @@
 - **Clean up Stream** Delete one entry or select several and confirm together. <!-- preview: erase -->
 
 ### Fixed
+
+- **Read the whole button** Long notes leave room for Review. Buttons keep their labels visible in narrow layouts.
 
 - **Share one Reel** Workbench recognizes a Reel shared with a caption, repeated link or extra URL encoding. <!-- preview: phone -->
 

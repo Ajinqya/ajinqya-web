@@ -1,0 +1,50 @@
+import { useEffect, useRef, type ReactNode } from "react";
+import { Icon } from "@/components/ui/icon";
+import { Button } from "./button";
+import s from "./workspace.module.css";
+
+export function Modal({
+  title,
+  children,
+  close,
+  busy = false,
+  className = "",
+}: {
+  title: string;
+  children: ReactNode;
+  close: () => void;
+  busy?: boolean;
+  className?: string;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    dialog
+      .querySelector<HTMLElement>("input:not([type=file]), textarea")
+      ?.focus();
+    return () => dialog.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className={`${s.popup} ${className}`}
+      aria-label={title}
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!busy) close();
+      }}
+    >
+      <header>
+        <h2 className="text-balance">{title}</h2>
+        <Button
+          aria-label="Close"
+          disabled={busy}
+          leading={<Icon name="close" />}
+          onClick={close}
+        />
+      </header>
+      {children}
+    </dialog>
+  );
+}

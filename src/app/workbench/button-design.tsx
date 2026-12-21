@@ -32,7 +32,7 @@ const panels = ["Size & type", "Icons", "Colors", "Motion"] as const;
 const sides = ["Leading", "Trailing"] as const;
 type Side = (typeof sides)[number];
 type Icons = Record<Side, Glyph | null>;
-export function ButtonEditor({ theme }: { theme: Theme }) {
+export function ButtonEditor({ theme, specimen }: { theme: Theme; specimen?: React.ReactNode }) {
   const { changes, pair, stage } = theme;
   const edits = changes.button;
   const [size, setSize] = useState<ControlSize>("md");
@@ -57,6 +57,7 @@ export function ButtonEditor({ theme }: { theme: Theme }) {
     <div className={s.buttonEditor}>
       <ButtonRules changes={changes} sample />
       <div className={s.buttonPreview}>
+        {specimen}
         <div className={s.buttonOptions}>
           <Tabs
             label="Button variant"
