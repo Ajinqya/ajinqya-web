@@ -130,3 +130,38 @@ test("recovery keeps earlier offers through edits, erasure and successive reload
   assert.deepEqual(views.readRecovery(null), []);
   assert.throws(() => views.readRecovery('[{"body":false}]'));
 });
+
+test("note names follow the first nonempty H1 until explicitly renamed", () => {
+  const text = value => ({ type: "text", text: value });
+  const heading = (level, ...content) => ({ type: "heading", attrs: { level }, content });
+  const doc = { type: "doc", content: [
+    { type: "paragraph", content: [text("Introduction")] },
+    heading(2, text("Subtitle")), heading(1),
+    { type: "workbenchColumns", content: [
+      { type: "workbenchColumn", content: [
+        heading(1, text("First "), { ...text("title"), marks: [{ type: "bold" }] }),
+      ] },
+    ] },
+    heading(1, text("Later")),
+  ] };
+  assert.equal(views.noteTitle({ doc }), "First title");
+  assert.equal(views.noteTitle({ doc, draftName: "Manual" }), "Manual");
+  assert.equal(views.noteTitle({ doc: { content: [heading(2, text("Subtitle"))] } }), undefined);
+});
+
+test("header titles stop at a whole word for both the cap and the available width", () => {
+  const prefix = "A title ".repeat(7);
+  assert.equal(views.headerTitle(prefix + "continues here"), prefix.trimEnd() + "…");
+  const fits = text => text.length <= 13;
+  assert.equal(views.headerTitle("Today, we’re writing", fits), "Today, we’re…");
+  assert.equal(views.headerTitle("Today, we’re writing", text => text.length < 13), "Today,…");
+  assert.equal(views.headerTitle("A short note", fits), "A short note");
+});
+
+test("the header includes the ellipsis in its 60-character limit without splitting emoji", () => {
+  const prefix = "a".repeat(58) + "👩🏽‍💻";
+  assert.equal(views.headerTitle(prefix + "b"), prefix + "b");
+  assert.equal(views.headerTitle(prefix + "bc"), prefix + "…");
+  assert.equal(views.headerTitle("a".repeat(60)), "a".repeat(60));
+  assert.equal(views.headerTitle("a".repeat(61)), "a".repeat(59) + "…");
+});

@@ -1,21 +1,54 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
-import { cloud, download, type Attachment } from "./store";
-import { Tooltip } from "./controls";
+import { cloud, download, type Attachment, type ImageLayout } from "./store";
+import { Input } from "./input";
+import { Tooltip, useControlChanges } from "./controls";
 import { Button } from "./button";
 import type { Phase } from "./dictation";
 import { CaptureActions } from "./capture-actions";
 import s from "./workspace.module.css";
 
+// A file keeps its document identity when the upload replaces its local URL.
+const localIds = new WeakMap<File, string>();
+// Keep the already loaded bytes available while the attachment is in use.
+const previews = new WeakMap<Attachment, Blob>();
+export function undoFile(file: Attachment | File) {
+  if (file instanceof File) return file;
+  const blob = previews.get(file);
+  if (!blob) return;
+  const copy = new File([blob], file.name, { type: file.type });
+  localIds.set(copy, mediaId(file));
+  return copy;
+}
+
+export function mediaId(file: File | Attachment) {
+  if (!(file instanceof File)) return file.id ?? file.path;
+  const id = localIds.get(file) ?? crypto.randomUUID();
+  localIds.set(file, id);
+  return id;
+}
+
 export function Preview({
+  layout,
+  arrange,
+  inColumn,
+  beside,
+  adjust,
   file,
   remove,
   expanded = false,
 }: {
   file: Attachment | File;
+  layout?: ImageLayout;
+  inColumn?: boolean;
+  beside?: (left: boolean) => void;
+  arrange?: { label: string; run: () => void };
+  adjust?: (layout: ImageLayout) => void;
   remove?: () => void;
   expanded?: boolean;
 }) {
+  const changes = useControlChanges();
+  const [adjusting, setAdjusting] = useState(false);
   const [url, setUrl] = useState("");
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -25,6 +58,7 @@ export function Preview({
       try {
         const blob = file instanceof File ? file : await download(file);
         if (active) {
+          if (!(file instanceof File)) previews.set(file, blob);
           src = URL.createObjectURL(blob);
           setUrl(src);
         }
@@ -35,9 +69,108 @@ export function Preview({
     void load();
     return () => {
       active = false;
+      if (!(file instanceof File)) previews.delete(file);
       URL.revokeObjectURL(src);
     };
   }, [file]);
+  const type = file.type.split("/")[0];
+  const drag = useRef<{ x: number; width: number; scale: number } | null>(null);
+  const [live, resize] = useState<number>();
+  if (["image", "video", "audio"].includes(type) && (layout || adjust)) {
+    const maximum = 100;
+    const width = inColumn ? 100 : Math.min(maximum, live ?? layout?.width ?? 100);
+    const setWidth = (value: number) => adjust?.({ ...layout, width: Math.max(20, Math.min(maximum, value)) });
+    const align = layout?.align ?? "center";
+    const caption = layout?.caption ?? "";
+    return (
+      <div className={s.figure} contentEditable={false} data-small={width < 45 || undefined}
+        data-resizing={live !== undefined || undefined}>
+        <figure data-writable={beside && width < 100 || undefined}
+          onMouseDown={event => {
+            if (!beside || event.target !== event.currentTarget || event.button !== 0) return;
+            const frame = event.currentTarget.firstElementChild!.getBoundingClientRect();
+            if (event.clientX >= frame.left && event.clientX <= frame.right) return;
+            event.preventDefault();
+            beside(event.clientX < frame.left);
+          }}>
+          <div className={s.mediaFrame} data-align={align} style={{ width: width + "%" }}>
+            {!url ? <span>{file.name}{failed ? " · Unavailable" : ""}</span> :
+              type === "image" ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={url} draggable={false} alt={caption || file.name} />
+              ) : type === "video" ? <video controls src={url} /> : <audio controls src={url} />}
+            <div className={s.figureActions}>
+              {type === "image" && adjust && width < 100 &&
+                (["left", "center", "right"] as const).map(side => {
+                  const label = "Align image " + side;
+                  return <Tooltip key={side} label={label}>
+                    <Button size="sm" aria-label={label} aria-pressed={align === side}
+                      onClick={() => adjust({ ...layout, align: side })}
+                      leading={<Icon name={`align-${side}`} size={14} />} />
+                  </Tooltip>;
+                })}
+              {arrange && <Tooltip label={arrange.label}>
+                <Button size="sm" aria-label={arrange.label} onClick={arrange.run}
+                  leading={<Icon name="split-panel" size={14} />} />
+              </Tooltip>}
+              {adjust && <Tooltip label={caption ? "Edit caption" : "Add caption"}>
+                <Button size="sm" aria-label={caption ? "Edit caption" : "Add caption"}
+                  aria-expanded={adjusting} onClick={() => setAdjusting(!adjusting)}
+                  leading={<Icon name="pencil" size={14} />} />
+              </Tooltip>}
+              {url && <a aria-label="Download attachment" title="Download" href={url} download={file.name}>
+                <Icon name="arrow-down-tray" size={14} />
+              </a>}
+              {remove && <Tooltip label="Delete">
+                <Button size="sm" aria-label="Remove attachment" onClick={remove}
+                  leading={<Icon name="trash-can" size={14} />} />
+              </Tooltip>}
+            </div>
+            {adjust && !inColumn && ["left", "right"].map(side => (
+              <div key={side} role="slider" tabIndex={0} aria-label={"Resize " + type + " from " + side}
+                aria-valuemin={20} aria-valuemax={maximum} aria-valuenow={width} aria-valuetext={width + "%"}
+                data-side={side} className={s.resizeEdge}
+                onKeyDown={e => {
+                  const next = { Home: 20, End: maximum, ArrowLeft: width - 5, ArrowRight: width + 5,
+                    ArrowUp: width + 5, ArrowDown: width - 5 }[e.key];
+                  if (next === undefined) return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setWidth(next);
+                }}
+                onPointerDown={e => {
+                  if (e.button !== 0) return;
+                  e.preventDefault();
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  const size = e.currentTarget.closest("figure")!.clientWidth;
+                  const factor = align === "center" ? 200 : 100;
+                  drag.current = { x: e.clientX, width, scale: (side === "left" ? -factor : factor) / size };
+                  resize(width);
+                }}
+                onPointerMove={e => {
+                  const start = drag.current;
+                  if (start) resize(Math.max(20, Math.min(maximum, Math.round(start.width + (e.clientX - start.x) * start.scale))));
+                }}
+                onPointerUp={() => { if (live !== undefined) setWidth(live); }}
+                onLostPointerCapture={() => { drag.current = null; resize(undefined); }} />
+            ))}
+          </div>
+          {adjusting && adjust ? (
+            <Input changes={changes} autoFocus aria-label="Media caption" placeholder="Add a caption"
+              value={caption} onBlur={() => setAdjusting(false)}
+              onKeyDown={e => {
+                if (e.key === "Enter" || e.key === "Escape") {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setAdjusting(false);
+                }
+              }}
+              onChange={e => adjust({ ...layout, caption: e.target.value })} />
+          ) : caption && <figcaption style={{ textAlign: align }}>{caption}</figcaption>}
+        </figure>
+      </div>
+    );
+  }
   return (
     <div className={s.preview} data-expanded={expanded || undefined}>
       {url && file.type.startsWith("image/") && (
@@ -111,7 +244,7 @@ export function Media({
   error,
   demo,
 }: {
-  add: (files: File[]) => void;
+  add?: (files: File[]) => void;
   work: boolean;
   change?: (work: boolean) => void;
   locked: boolean;

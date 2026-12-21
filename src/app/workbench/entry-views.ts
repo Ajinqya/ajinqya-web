@@ -1,5 +1,51 @@
 import type { Entry, EntryMeta } from "./store";
 
+function firstHeading(node: EntryMeta["doc"]): string | undefined {
+  if (!node) return;
+  if (node.type === "heading" && node.attrs?.level === 1) {
+    return node.content?.map(child => child.type === "hardBreak" ? " " : child.text ?? "")
+      .join("").trim() || undefined;
+  }
+  for (const child of node.content ?? []) {
+    const heading = firstHeading(child);
+    if (heading) return heading;
+  }
+}
+
+// Only explicit names are stored. Derived titles follow edits, reordering and undo.
+export function noteTitle(meta?: EntryMeta) {
+  return meta?.draftName || firstHeading(meta?.doc);
+}
+
+const headerLimit = 60;
+const characters = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
+const words = new Intl.Segmenter(undefined, { granularity: "word" });
+
+export function headerTitle(title = "", fits?: (text: string) => boolean) {
+  if (title.length <= headerLimit && (!fits || fits(title))) return title;
+  const ends = [0];
+  for (const { index, segment } of characters.segment(title)) {
+    ends.push(index + segment.length);
+    if (ends.length > headerLimit + 1) break;
+  }
+  if (ends.length <= headerLimit + 1 && (!fits || fits(title))) return title;
+
+  // Reserve room for the ellipsis, even when the header shrinks on mobile.
+  let low = 0;
+  let high = Math.min(ends.length - 2, headerLimit - 1);
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    if (!fits || fits(title.slice(0, ends[mid]) + "…")) low = mid;
+    else high = mid - 1;
+  }
+  const cut = ends[low];
+  const word = words.segment(title).containing(cut);
+  // Only fall back to a grapheme boundary for a single oversized word.
+  const end = word?.isWordLike && word.index > 0 && word.index < cut ? word.index : cut;
+  return title.slice(0, end).trimEnd() + "…";
+}
+
 export function dictatedText(before: string, text: string, after: string) {
   return (
     (/\S$/.test(before) ? " " : "") +
@@ -88,6 +134,7 @@ export function searchEntries(items: Entry[], query: string) {
   return items.filter((item) =>
     [
       item.body,
+      item.meta?.draftName ?? "",
       ...(item.meta?.files ?? []).map((f) => f.name),
       ...(item.meta?.collections ?? []),
     ].some((value) => value.toLowerCase().includes(term)),
@@ -133,4 +180,9 @@ export function collectionNames(items: Entry[]) {
   return [...new Set(items.flatMap((i) => i.meta?.collections ?? []))].sort(
     (a, b) => a.localeCompare(b),
   );
+}
+
+export function containsMedia(doc: EntryMeta["doc"], id: string): boolean {
+  return !!doc && ((doc.type === "workbenchMedia" && doc.attrs?.id === id) ||
+    !!doc.content?.some(child => containsMedia(child, id)));
 }

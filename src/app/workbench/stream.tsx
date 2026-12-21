@@ -59,7 +59,7 @@ function RichText({ node }: { node: JSONContent }) {
     case "paragraph":
       return <p>{children}</p>;
     case "heading":
-      return <h3>{children}</h3>;
+      return node.attrs?.level === 1 ? <h1>{children}</h1> : <h2>{children}</h2>;
     case "bulletList":
       return <ul>{children}</ul>;
     case "orderedList":

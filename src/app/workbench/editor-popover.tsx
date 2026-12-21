@@ -4,7 +4,11 @@ import { ScrollArea } from "./scroll-area";
 import styles from "./workspace.module.css";
 
 // The top layer keeps the tools inside the composer's theme but outside its scroll clip.
-export function EditorPopover({ editor, children }: { editor: Editor; children: ReactNode }) {
+export function EditorPopover({ editor, children, menuOffset }: {
+  editor: Editor;
+  children: ReactNode;
+  menuOffset?: number;
+}) {
   const panel = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = panel.current!;
@@ -18,10 +22,12 @@ export function EditorPopover({ editor, children }: { editor: Editor; children: 
       const viewport = window.visualViewport;
       const top = viewport?.offsetTop ?? 0;
       const bottom = top + (viewport?.height ?? window.innerHeight);
-      const x = start.top === end.top ? (start.left + end.right) / 2 : start.left;
-      const above = Math.max(bounds.top, start.top) - el.offsetHeight - 6;
-      const below = Math.min(bounds.bottom, end.bottom) + 6;
-      el.style.left = Math.max(8, Math.min(innerWidth - el.offsetWidth - 8, x - el.offsetWidth / 2)) + "px";
+      const gap = menuOffset ?? 6;
+      const center = start.top === end.top ? (start.left + end.right) / 2 : start.left;
+      const left = menuOffset === undefined ? center - el.offsetWidth / 2 : start.left;
+      const above = Math.max(bounds.top, start.top) - el.offsetHeight - gap;
+      const below = Math.min(bounds.bottom, end.bottom) + gap;
+      el.style.left = Math.max(8, Math.min(innerWidth - el.offsetWidth - 8, left)) + "px";
       el.style.top = Math.max(top + 8, Math.min(bottom - el.offsetHeight - 8,
         above >= top + 8 ? above : below)) + "px";
       el.style.visibility = end.bottom < bounds.top || start.top > bounds.bottom ? "hidden" : "visible";
@@ -42,6 +48,10 @@ export function EditorPopover({ editor, children }: { editor: Editor; children: 
       window.visualViewport?.removeEventListener("resize", position);
       el.hidePopover();
     };
-  }, [editor]);
-  return <div ref={panel} popover="manual" className={styles.editorPopover}><ScrollArea>{children}</ScrollArea></div>;
+  }, [editor, menuOffset]);
+  return (
+    <div ref={panel} popover="manual" className={menuOffset === undefined ? styles.editorPopover : styles.commandPopover}>
+      {menuOffset === undefined ? <ScrollArea>{children}</ScrollArea> : children}
+    </div>
+  );
 }

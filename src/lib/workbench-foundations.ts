@@ -1266,6 +1266,7 @@ export function resolveFoundation(
   const extra: Record<string, string> = {
     "--static-white": staticColors["static-white"],
     "--static-black": staticColors["static-black"],
+    "--icon-brand-normal": (semantic ?? defaultSemantic)["--icon-brand-normal"],
   };
   const { rest, hover, dragging } = { ...resizeDefaults, ...changes.resizeHandle };
   for (const mapping of [{ rest, hover, dragging },

@@ -2794,7 +2794,11 @@ test("The public page and workspace consume the shared product theme", () => {
   const style = productTheme("site").style;
   for (const [, name] of css.matchAll(/var\((--[\w-]+)\)/g)) assert.ok(style[name], name);
   const workspace = read("workbench/workspace.module.css");
-  for (const selector of ["bubble", "reader", "popup"]) {
+  for (const selector of ["reader", "reader article"]) {
+    const block = workspace.split("." + selector + " {")[1].split("}")[0];
+    assert.match(block, /border-radius: 0;/);
+  }
+  for (const selector of ["bubble", "popup"]) {
     const block = workspace.split("." + selector + " {")[1].split("}")[0];
     assert.match(block, /border-radius: var\(--corner-surface\)/);
   }

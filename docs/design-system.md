@@ -195,6 +195,12 @@ Use the same size for buttons and segmented tabs that share a row. Tabs share th
 
 Icon-only controls are square. A button uses the full control height for both dimensions. A tab and its selection highlight use the inner height after subtracting both track insets. Center the icon and ignore label padding. If both button icons are configured, the leading icon takes precedence while the label is empty.
 
+### Entry reader
+
+[EntryReader](../src/app/workbench/entry-reader.tsx) presents the same saved entry in a preview or on a page. Pass `openPage` for a modal with Open as page and Close. Omit it for a page with Back. The parent supplies navigation, Edit and optional connections. Drafts hide connections.
+
+The reader uses the composer’s input font and block spacing. Both views use square corners and the same inset on all four sides of the `bg-neutral` article against `bg-neutral-subtle`. Centre the text column within the article. Pages are always editable, with Back and a save status in the header. In a preview, Open as page waits for a click to focus the text. The outlined Edit button focuses it immediately. Keep focus in the editor during autosave. Show Retry if the write fails and Restore last version if the note is empty. Keep the quick-add composer independent unless the user chooses Open as page in the composer. Move that capture into a draft with the cursor where the user was writing. [Reader checks](../tests/entry-reader-flow.mjs) compare the same note while writing, previewing, reading and editing.
+
 ### Workbench buttons
 
 Use Solid for the main command, Soft for a secondary action, Outline for a visible alternative and Ghost for quiet actions. Change these settings in Components / Button. The sample label, icon placement and simulated state are preview choices, not saved defaults.
@@ -313,7 +319,7 @@ Graphite light uses a 2px `border-neutral-subtle` track. The fill and 12px squar
 
 ### Workbench menus
 
-Use Menu for commands and Select for choosing a value. Use it for entry actions in Workbench. Radix handles arrow keys, typeahead, dismissal and focus return.
+Use Menu for commands and Select for choosing a value. Use it for entry actions in Workbench. Radix handles arrow keys, typeahead, dismissal and focus return for triggered menus. The slash menu uses the same Menu surface and rows in an editor popover. The editor keeps focus to filter commands, move the highlight with arrow keys and apply the selected command with Enter.
 
 Menu inherits Select's popup settings until overridden. Graphite light uses square corners, a 3px inset, `bg-neutral` for the fill and `icon-neutral-normal` for icons. The inset is a local exception to the [4px minimum](#spacing-relationships) between the menu edge and its rows. The rows keep their own content padding. Select retains its 4px inset. The 4px trigger offset, 250ms entrance, `border-neutral-subtle` borders and dividers and `text-neutral-normal` labels still follow Select.
 
@@ -337,7 +343,7 @@ Use the composer to capture a thought, attach files or dictate text. Its border,
 
 Send uses the solid inverted button. While unavailable, apply the same disabled overlay as other buttons. Text or an attachment enables Send unless the composer is busy or recording. Keep native disabled behaviour.
 
-Rich text is always available. Selecting text reveals formatting actions near the selection. Toolbar icons use `icon-neutral-normal` at rest and `icon-neutral-strong` when active. Send uses `icon-inverted-strong`. Type `/` at the start of a block or after whitespace to choose a block format. Filter by typing, use arrow keys and Enter, or dismiss with Escape. Do not interpret URL slashes as commands.
+Rich text is always available. Selecting text reveals formatting actions near the selection. Toolbar icons use `icon-neutral-normal` at rest and `icon-neutral-strong` when active. Send uses `icon-inverted-strong`. Type `/` at the start of a block or after whitespace to choose a block format. Use `/h1`, `/h2`, `/divider` or `/media` to insert document blocks. Show media only when a file picker is available. Filter by typing, use arrow keys and Enter, or dismiss with Escape. Do not interpret URL slashes as commands.
 
 In [Components / Composer](http://127.0.0.1:3000/workbench/demo?section=components&component=composer#design-system), Properties edits the same wide and narrow padding as Space (8px for both), and the same 0px outer radius as Corners. Earlier versions keep their own values. Editing either padding shows its matching preview. Reset composer leaves other layout and corner decisions alone.
 

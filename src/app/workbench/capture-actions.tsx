@@ -23,7 +23,7 @@ export function CaptureActions({ add, dictate, work = false, change, locked, sta
         event.target.value = "";
         if (files.length) add(files);
       }} />}
-      <div className={s.capturePrefix}>
+      {(add || change) && <div className={s.capturePrefix}>
         <Tooltip label="Attach files or images">
           <Button variant="outline" aria-label="Attach files or images" data-state={state}
             disabled={!!recording} onClick={() => input.current?.click()} leading={<Icon name="plus" size={16} />} />
@@ -32,7 +32,7 @@ export function CaptureActions({ add, dictate, work = false, change, locked, sta
           value={work ? "Clueso" : "Personal"} layout="Icon only" disabled={locked || !!recording}
           icons={{ Personal: "Home", Clueso: "monitor" }}
           change={value => change(value === "Clueso")} />}
-      </div>
+      </div>}
       <DictationBar start={dictate} state={state} recording={recording} />
     </>
   );

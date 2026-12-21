@@ -2,9 +2,28 @@
 
 [All projects](../changelog.md#projects) · [Workspace guide](../workbench.md)
 
+## 2026-12-22
+
+### Added
+
+- **Navigate a note** Hover over a tick on the left to preview one section at a time. The preview glides between ticks as you move the pointer. Click the tick or its preview to jump to that heading.
+
+### Changed
+
+- **Read long titles** Shortened note titles stop at a word boundary when possible. Hover to see the full title in the page or preview.
+
 ## 2026-12-21
 
 ### Added
+
+- **Find your way back** The outlined Back button names the return destination. The note title and save status are easier to read.
+
+- **Tune note typography** In local development, open Writing layout to adjust the font size and line height of H1, H2 and paragraphs independently.
+
+- **Arrange a note** Align resized images left, center or right. Click or right-click a grip to duplicate, move or delete a block. Use Turn into to switch between headings, paragraphs, lists, quotes and code. Gradient guides show where dragged blocks will land.
+
+- **Open a note as a page** Click anywhere in a note on its page to edit it. Changes save automatically. Type `/` for formatting commands in the Workbench menu. Choose Open as page in the composer to keep writing a draft with its formatting and attachments.
+- **Write longer documents** Insert headings, dividers and media with the slash menu. Stack text and media inside columns, move blocks between them and drag the dividers to resize. New pages fill the writing area and grow as you type. The editable header title follows the first H1 until you rename it. Dictate, Delete and Send stay at the bottom of the page. Drag a paragraph between bullets to add a list item. In local development, adjust the page and text widths separately in Writing layout. Switch workspaces with Cmd or Ctrl + Shift + L.
 
 - **Refine your profile** Review suggestions from Personal notes and keep editable Markdown pages for taste, writing and speaking. <!-- preview: sheets -->
 - **Try the new controls** Open Textarea, File picker, Modal and Avatar in Design System. <!-- preview: avatar -->
@@ -17,6 +36,12 @@
 - **Clean up Stream** Delete one entry or select several and confirm together. <!-- preview: erase -->
 
 ### Fixed
+
+- The writer follows the caret smoothly and keeps list grips clear of markers. Blocks glide into place and images stay at their original size during a drag.
+
+- The block menu opens beside the grip with the Workbench background, border and text colors.
+
+- Undo restores an image, its size, alignment and caption after deletion, even after autosave in the same editing session.
 
 - **Read the whole button** Long notes leave room for Review. Buttons keep their labels visible in narrow layouts.
 

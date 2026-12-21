@@ -12,7 +12,8 @@ export const cloud =
     : null;
 
 export const local = process.env.NODE_ENV === "development" && !url && !key;
-export type Attachment = { path: string; name: string; type: string };
+export type ImageLayout = { align?: "left" | "center" | "right"; caption?: string; width?: number };
+export type Attachment = { id?: string; path: string; name: string; type: string };
 export type EntryMeta = {
   memory?: { title: string; url: string; observation: string; page?: "Taste" | "Writing" | "Speaking"; sourceId?: string };
   links?: string[];
@@ -27,8 +28,11 @@ export type EntryMeta = {
   queued?: boolean;
   source?: string;
   draft?: boolean;
+  draftName?: string;
+  nameOnly?: boolean;
   doc?: JSONContent;
   files?: Attachment[];
+  images?: Record<string, ImageLayout>;
 };
 export type Entry = {
   meta?: EntryMeta;

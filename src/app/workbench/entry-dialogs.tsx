@@ -6,7 +6,7 @@ import { useControlChanges } from "./controls";
 import { ScrollArea } from "./scroll-area";
 import { Input } from "./input";
 import { Button } from "./button";
-import { searchEntries, spaceOf } from "./entry-views";
+import { noteTitle, searchEntries, spaceOf } from "./entry-views";
 import type { Entry } from "./store";
 import s from "./workspace.module.css";
 
@@ -84,7 +84,7 @@ function EntryPicker({
             }
           >
             <WorkbenchIcon name={item.meta?.draft ? "Drafts" : "Stream"} />
-            <span>{item.body.trim().split("\n")[0]}</span>
+            <span>{noteTitle(item.meta) || item.body.trim().split("\n")[0]}</span>
             <small>{spaceOf(item.meta)}</small>
           </button>
         ))}

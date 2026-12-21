@@ -69,6 +69,9 @@ export function Controls({
     </Settings.Provider>
   );
 }
+export function useControlStyle() {
+  return useContext(Settings).style;
+}
 export function useControlChanges() {
   return useContext(Settings).changes;
 }
@@ -87,6 +90,7 @@ export function tooltipStyle(changes: Changes) {
 export function Tooltip({
   label,
   shortcut,
+  container,
   enabled,
   children,
   side = "top",
@@ -94,6 +98,7 @@ export function Tooltip({
 }: {
   label?: string;
   shortcut?: string;
+  container?: HTMLElement | null;
   enabled?: boolean;
   children: ReactElement;
   side?: "top" | "right" | "bottom" | "left";
@@ -112,7 +117,7 @@ export function Tooltip({
       <Tip.Trigger asChild data-state={undefined}>
         {children}
       </Tip.Trigger>
-      <Tip.Portal>
+      <Tip.Portal container={container}>
         <Tip.Content
           side={side}
           sideOffset={r.offset}

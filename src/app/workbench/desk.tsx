@@ -1,10 +1,11 @@
 "use client";
 
+import { EntryReader } from "./entry-reader";
 import { Morning } from "./morning";
 import { classifyCapture, localEmbedding } from "./auto-space";
 import { usePostPreviews } from "./post-preview";
 import { useRelated } from "./use-related";
-import { Connections, type GraphProps } from "./connections";
+import { Connections } from "./connections";
 import { homeTitle, parseShare, suggestedRoots, type Suggestion } from "./thoughts";
 import { useWorkbenchSounds } from "./sounds";
 import { Changelog, useChangelog } from "./changelog";
@@ -15,6 +16,8 @@ import { CollectionDialog, SearchDialog } from "./entry-dialogs";
 import { ContextShare } from "./context-share";
 import {
   collectionNames,
+  containsMedia,
+  noteTitle,
   created,
   filters,
   matches,
@@ -27,7 +30,7 @@ import {
   type Filter,
 } from "./entry-views";
 import dynamic from "next/dynamic";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { WorkbenchIcon } from "@/components/ui/workbench-icon";
 import {
@@ -38,6 +41,8 @@ import {
   removeFiles,
   type Entry,
   type EntryMeta,
+  type Attachment,
+  type ImageLayout,
 } from "./store";
 import { useSyncExternalStore } from "react";
 import {
@@ -46,12 +51,12 @@ import {
   entryFailure,
 } from "@/lib/product-copy";
 import { spaces, SpaceTabs, TabRules } from "./tabs";
-import { Stream, MessageText } from "./stream";
+import { Stream } from "./stream";
 import { SingleSelect } from "./select";
 import { Button, ButtonRules } from "./button";
 import { ComposerRules } from "./composer-design";
 import { useAppearance } from "./appearance";
-import { Media, Preview } from "./media";
+import { Media, mediaId, Preview, undoFile } from "./media";
 import { Menu } from "./menu";
 import { useToast } from "./toast";
 import { useProfilePhoto } from "./profile-photo";
@@ -112,72 +117,26 @@ function glyph(item: Entry): IconName {
         : "archive-box";
 }
 
-function EntryPreview({
-  item,
-  close,
-  edit,
-  graph,
-}: {
-  graph: GraphProps;
-  item: Entry;
-  close: () => void;
-  edit: () => void;
-}) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const node = dialog.current!;
-    node.showModal();
-    return () => node.close();
-  }, []);
-  const files = item.meta?.files ?? [];
-  const label = item.meta?.draft ? "Draft" : "Entry";
-  return (
-    <dialog
-      ref={dialog}
-      className={s.reader}
-      aria-label={label + " preview"}
-      onCancel={close}
-    >
-      <header>
-        <small>
-          {label} · {spaceOf(item.meta)}
-        </small>
-        <Tooltip label="Close preview">
-          <Button aria-label="Close preview" size="sm" onClick={close}
-            leading={<Icon name="x" size={14} />} />
-        </Tooltip>
-        <Button
-          variant="soft"
-          size="sm"
-          leading={<Icon name="pencil" size={14} />}
-          onClick={edit}
-        >
-          Edit
-        </Button>
-      </header>
-      <article>
-        {item.meta?.doc ? (
-          <Editor body={item.body} doc={item.meta.doc} />
-        ) : (
-          item.body !== files.map((file) => file.name).join("\n") && (
-            <MessageText body={item.body} />
-          )
-        )}
-        {files.map((file) => (
-          <Preview key={file.path} file={file} />
-        ))}
-        {!item.meta?.draft && <Connections item={item} {...graph} />}
-      </article>
-    </dialog>
-  );
-}
-
 // Match the breakpoint where the sidebar becomes icon-only navigation.
 const phoneNavigation = "(max-width: 760px)";
 function listenNavigationWidth(update: () => void) {
   const media = matchMedia(phoneNavigation);
   media.addEventListener("change", update);
   return () => media.removeEventListener("change", update);
+}
+
+function entryHash(item: Entry) {
+  return "#entry/" + encodeURIComponent(item.id);
+}
+
+// Keep the unsent capture (including local files) independent of page edits.
+function useEntryFields() {
+  const [body, setBody] = useState("");
+  const [meta, setMeta] = useState<EntryMeta>({});
+  const [files, setFiles] = useState<File[]>([]);
+  const [replyId, setReplyId] = useState<string>();
+  const removed = useRef(new Map<string, { file: File; layout?: ImageLayout }>());
+  return { body, setBody, meta, setMeta, files, setFiles, replyId, setReplyId, removed };
 }
 
 export function Desk({
@@ -196,11 +155,31 @@ export function Desk({
   );
   const feed = useChangelog();
   const changelog = hash === "#changelog" || hash.startsWith("#changelog/");
+  const [editing, setEditing] = useState<Entry | null>(null);
+  const [pageFocus, setPageFocus] = useState<"read" | "edit" | number>("read");
+  const entryPage = !!editing || hash.startsWith("#entry/");
   const profile = hash === "#profile";
-  const tool = profile || changelog || hash === "#design-system";
+  const tool = profile || entryPage || changelog || hash === "#design-system";
   const theme = useAppearance(hash !== "#design-system");
   const [memories, setMemories] = useState(() => initial.filter(item => item.meta?.memory));
   const [items, setItems] = useState(() => initial.filter(item => !item.meta?.memory));
+  const pageItem = editing ?? (entryPage ? items.find(item => entryHash(item) === hash) : null);
+  const [returns, setReturns] = useState<Record<string, string>>({});
+  function openEntryPage(item: Entry) {
+    setReading(null);
+    const target = entryHash(item);
+    if (location.hash === target) return;
+    const previous = items.find(entry => entryHash(entry) === location.hash);
+    const destination = previous
+      ? noteTitle(previous.meta) || previous.body.trim().split("\n")[0] || "note"
+      : view === "Library" && collection ? collection : view;
+    setReturns(current => ({ ...current, [target]: destination }));
+    location.hash = target;
+  }
+  function backFromEntry() {
+    if (returns[hash]) history.back();
+    else location.hash = "";
+  }
   const draftSaved = useRef(false);
   const [space, setSpace] = useState<Space>("All");
   const [collapsed, setCollapsed] = useState(false);
@@ -240,7 +219,6 @@ export function Desk({
       setPage(next);
     }
   }
-  const [editing, setEditing] = useState<Entry | null>(null);
   const [reading, setReading] = useState<Entry | null>(null);
   const [storedSuggestions, setSuggestions] = useState<Suggestion[]>(() => demo
     ? [{a: "5", b: "thought-0", ra: 1, rb: 1, words: ["guitar", "strings"]}]
@@ -263,19 +241,23 @@ export function Desk({
     const a=items.find(i=>i.id===match.a),b=items.find(i=>i.id===match.b);
     return a && b && !a.meta?.hiddenLinks?.includes(b.id) && !b.meta?.hiddenLinks?.includes(a.id);
   }),[items,related.matches,storedSuggestions]);
-  const [body, setBody] = useState("");
-  const [meta, setMeta] = useState<EntryMeta>({});
-  const [files, setFiles] = useState<File[]>([]);
+  const capture = useEntryFields();
+  const pageDraft = useEntryFields();
+  const { body, setBody, meta, setMeta, files, setFiles, replyId, setReplyId, removed } =
+    editing ? pageDraft : capture;
   const [recording, setRecording] = useState(false);
   const sounds = useWorkbenchSounds(recording);
 
-  const [replyId, setReplyId] = useState<string>();
   const replying = items.find((item) => item.id === replyId);
   const [filter, setFilter] = useState<Filter>("All");
   const [search, setSearch] = useState(false);
   const [collection, setCollection] = useState("");
   const [grouping, setGrouping] = useState<Entry | "new" | null>(null);
   const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [finishing, setFinishing] = useState<"done" | "logout" | Entry | null>(null);
+  const writing = useRef(false);
   const { notify, toast } = useToast(theme.components, { composer: !tool });
   const photo = useProfilePhoto(demo, notify);
   const [epoch, setEpoch] = useState(0);
@@ -293,16 +275,20 @@ export function Desk({
     });
     return () => cancelAnimationFrame(frame);
   }, [recoveryKey]);
+  const composerCursor = useRef<(() => number) | null>(null);
+  const insertMedia = useRef<((ids: string[]) => void) | null>(null);
   const insertRich = useRef<((text: string) => void) | null>(null);
   const scroll = useRef<HTMLDivElement>(null);
-  const dirty =
+  const canSend = !!(body.trim() || files.length || meta.files?.length);
+  const hasContent = canSend || !!(editing?.meta?.draft && meta.draftName && (!editing.revision || editing.meta.nameOnly));
+  const dirty = (editing?.revision !== 0 || hasContent) && (
     body !== (editing?.body ?? "") ||
     files.length > 0 ||
     recording ||
     (editing
       ? JSON.stringify(meta) !==
         JSON.stringify({ ...editing.meta, work: !!editing.meta?.work })
-      : !!meta.doc);
+      : !!meta.doc));
   const scoped = useMemo(
     () =>
       items
@@ -312,7 +298,7 @@ export function Desk({
   );
   const roots = useMemo(() => suggestedRoots(scoped, suggestions), [scoped, suggestions]);
   const target = meta.work;
-  const automatic = !replyId && (!editing ? target === undefined : editing.meta?.draft && meta.autoSpace);
+  const automatic = !replyId && (editing ? !!editing.meta?.draft : target === undefined);
   useEffect(() => {
     if (automatic && dirty && !demo) void import("./embedding").then(m=>m.prepareModel()).catch(()=>{});
   }, [automatic, dirty, demo]);
@@ -359,11 +345,15 @@ export function Desk({
   useEffect(() => {
     if (!recovery) return;
     try {
-      if (!dirty) newId.current = undefined;
+      if (!dirty && !editing) newId.current = undefined;
       else if (!editing) newId.current ??= crypto.randomUUID();
-      const text = recoveryText(recovery, dirty ? {
+      const pending = editing && capture.body.trim()
+        ? [{ body: capture.body, doc: capture.meta.doc, work: capture.meta.work,
+            replyId: capture.replyId, newId: newId.current }, ...recovery]
+        : recovery;
+      const text = recoveryText(pending, dirty ? {
         body, doc: meta.doc, work: target, replyId,
-        newId: editing ? undefined : newId.current,
+        newId: editing?.revision === 0 ? editing.id : editing ? undefined : newId.current,
       } : undefined);
       if (text) sessionStorage.setItem(recoveryKey, text);
       else sessionStorage.removeItem(recoveryKey);
@@ -371,7 +361,7 @@ export function Desk({
     } catch {
       setRecoveryError(true);
     }
-  }, [dirty, editing, recovery, recoveryKey, body, meta.doc, target, replyId]);
+  }, [dirty, editing, recovery, recoveryKey, body, meta.doc, target, replyId, capture.body, capture.meta, capture.replyId]);
 
   function removeOffer() {
     setRecovery(previous => previous?.slice(1) ?? null);
@@ -390,7 +380,6 @@ export function Desk({
     setMeta({ doc: saved.doc, work: saved.work });
     removeOffer();
   }
-  const hasContent = !!(body.trim() || files.length || meta.files?.length);
   useEffect(() => {
     if (!hash.startsWith("#capture=") || location.hash !== hash) return;
     const share = parseShare(hash);
@@ -406,24 +395,73 @@ export function Desk({
     setPage("Stream");
     setBody(share.link);
     setEpoch(v => v + 1);
-  }, [hash, hasContent, busy, recording, editing, replyId, notify]);
+  }, [hash, hasContent, busy, recording, editing, replyId, notify, setBody]);
   useEffect(() => {
-    if (!dirty) return;
+    if (!saving && !dirty && !capture.body && !capture.files.length) return;
     function warn(event: BeforeUnloadEvent) {
       event.preventDefault();
     }
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
-  function reset(item: Entry | null = null) {
-    newId.current = undefined;
-    setEditing(item);
-    setBody(item?.body ?? "");
-    setMeta(item?.meta ?? {});
+  }, [saving, dirty, capture.body, capture.files.length]);
+  function reset() {
+    if (!editing) newId.current = undefined;
+    removed.current.clear();
+    setEditing(null);
+    setFinishing(null);
+    setSaveError("");
+    setBody("");
+    setMeta({});
     setFiles([]);
-    setReplyId(item?.meta?.replyTo);
+    setReplyId(undefined);
     setEpoch((v) => v + 1);
   }
+  function finishEditing() {
+    if (!editing || busy || recording) return;
+    if (!dirty && !saving) reset();
+    else setFinishing("done");
+  }
+  const leaveEditor = useEffectEvent(() => {
+    if (!editing || location.hash === entryHash(editing)) return;
+    if (busy || recording || (saving && !hasContent)) {
+      location.hash = entryHash(editing);
+    } else if (dirty && (!hasContent || saveError)) {
+      if (confirm("Discard unsaved changes?")) reset();
+      else location.hash = entryHash(editing);
+    } else finishEditing();
+  });
+  const flushEdit = useEffectEvent(() => {
+    if (!editing || busy || recording || saving || saveError) return;
+    if (dirty && hasContent) void save("autosave");
+    else if (finishing && !dirty) {
+      if (typeof finishing === "object") beginEdit(finishing);
+      else {
+        reset();
+        if (finishing === "logout") onLogout?.();
+      }
+    }
+    else if (finishing) {
+      setFinishing(null);
+      location.hash = entryHash(editing);
+    }
+  });
+  // Only one revision can be in flight. Re-evaluate the live page after it
+  // completes, including edits typed while the previous revision was saving.
+  useEffect(() => {
+    if (!editing || busy || recording || saving || saveError || (!dirty && !finishing)) return;
+    const timer = window.setTimeout(flushEdit, finishing ? 0 : 600);
+    return () => window.clearTimeout(timer);
+  }, [editing, body, meta, files, replyId, dirty, busy, recording, saving, saveError, finishing]);
+  useEffect(() => {
+    const navigate = () => leaveEditor();
+    const hide = () => { if (document.hidden) flushEdit(); };
+    window.addEventListener("hashchange", navigate);
+    document.addEventListener("visibilitychange", hide);
+    return () => {
+      window.removeEventListener("hashchange", navigate);
+      document.removeEventListener("visibilitychange", hide);
+    };
+  }, []);
   function mayLeave() {
     return (
       !busy && !recording && (!dirty || confirm("Discard unsaved changes?"))
@@ -439,6 +477,27 @@ export function Desk({
     setFilter(nextFilter);
     if (next !== "Stream") scroll.current?.scrollTo(0, 0);
   }
+  const switchWorkspace = useEffectEvent((event: KeyboardEvent) => {
+    if (event.code !== "KeyL" || !event.shiftKey || !(event.metaKey || event.ctrlKey) ||
+      event.altKey || event.isComposing || event.repeat || event.defaultPrevented ||
+      document.querySelector("dialog[open]") || (tool && !editing)) return;
+    event.preventDefault();
+    if (busy || recording || editing) return;
+    if (form.current?.contains(event.target as Node)) {
+      if (replyId) {
+        notify("Replies stay in the same workspace");
+        return;
+      }
+      const work = !target;
+      setMeta(prev => ({ ...prev, work, autoSpace: false }));
+      notify(work ? "Saving to Clueso" : "Saving to Personal");
+    } else changeSpace(space === "Clueso" ? "Personal" : "Clueso");
+  });
+  useEffect(() => {
+    const handle = (event: KeyboardEvent) => switchWorkspace(event);
+    window.addEventListener("keydown", handle);
+    return () => window.removeEventListener("keydown", handle);
+  }, []);
   function changeSpace(next: Space) {
     if (busy || recording || next === space) return;
     // Filters only affect reading. Capture follows content or the reply parent.
@@ -463,22 +522,68 @@ export function Desk({
     focusComposer();
   }
   function edit(item: Entry) {
+    if (busy || recording || finishing) return;
     if (editing?.id === item.id) {
-      if (view === "Graph") setView("Library");
       setReading(null);
-      setSearch(false);
-      if (tool) location.hash = "";
-      focusComposer();
       return;
     }
-    if (!mayLeave()) return;
-    setReading(null);
+    if (editing && (dirty || saving)) {
+      if (hasContent && !saveError) {
+        setReading(null);
+        setFinishing(item);
+        return;
+      }
+      if (saving || !mayLeave()) return;
+    }
+    beginEdit(item);
+  }
+  // Direct links, browser history and connected notes enter the same editor.
+  // Leave the keyboard closed until the reader clicks in the document.
+  const enterPage = useEffectEvent(() => {
+    if (!editing && pageItem && location.hash === entryHash(pageItem)) beginEdit(pageItem, "read");
+  });
+  useEffect(() => {
+    if (editing || !pageItem) return;
+    const frame = requestAnimationFrame(() => enterPage());
+    return () => cancelAnimationFrame(frame);
+  }, [editing, pageItem]);
+
+  function expandComposer() {
+    if (editing || busy || recording) return;
+    const draft: Entry = {
+      id: newId.current ?? crypto.randomUUID(),
+      kind: "inbox",
+      revision: 0,
+      updated: new Date().toISOString(),
+      body: "",
+      meta: { draft: true, work: !!target, autoSpace: automatic, replyTo: replyId },
+    };
+    // Move the current capture without posting it or persisting a blank entry.
+    beginEdit(draft, composerCursor.current?.() ?? "edit");
+    pageDraft.setBody(body);
+    pageDraft.setMeta({ ...meta, ...draft.meta });
+    pageDraft.setFiles(files);
+    newId.current = undefined;
+    capture.removed.current.clear();
+    capture.setBody("");
+    capture.setMeta({});
+    capture.setFiles([]);
+    capture.setReplyId(undefined);
+  }
+
+  function beginEdit(item: Entry, focus: typeof pageFocus = "edit") {
+    pageDraft.removed.current.clear();
+    setPageFocus(focus);
+    setSaveError("");
+    setFinishing(null);
     setSearch(false);
-    if (tool) location.hash = "";
-    if (view === "Graph") setView("Library");
-    reset(item);
-    setMeta({ ...item.meta, work: !!item.meta?.work });
-    focusComposer();
+    openEntryPage(item);
+    pageDraft.setBody(item.meta?.nameOnly ? "" : item.body);
+    pageDraft.setMeta({ ...item.meta, work: !!item.meta?.work });
+    pageDraft.setFiles([]);
+    pageDraft.setReplyId(item.meta?.replyTo);
+    setEditing(item.meta?.nameOnly ? { ...item, body: "" } : item);
+    setEpoch(v => v + 1);
   }
   async function persist(entry: Entry, remove = false) {
     if (!demo) await changeEntry(entry, remove);
@@ -523,8 +628,11 @@ export function Desk({
       setBusy(false);
     }
   }
-  async function save(draft = false, remove = false) {
-    if (busy || recording || (!hasContent && !remove)) return;
+  async function save(action: "send" | "draft" | "delete" | "autosave" = "send") {
+    const background = action === "autosave";
+    const draft = background ? !!editing?.meta?.draft : action === "draft";
+    const remove = action === "delete";
+    if (writing.current || busy || recording || (!hasContent && !remove)) return;
     if (
       remove &&
       !confirm(
@@ -534,22 +642,35 @@ export function Desk({
       )
     )
       return;
-    setBusy(true);
+    writing.current = true;
+    if (background) {
+      setSaveError("");
+      setSaving(true);
+    } else setBusy(true);
     try {
+      if (remove && editing?.revision === 0) {
+        reset();
+        backFromEntry();
+        return;
+      }
       const next = await withUploads(remove ? [] : files, demo, async uploaded => {
-        const kept = [...(meta.files ?? []), ...uploaded];
-        const work = automatic && !remove
+        const kept = [...(meta.files ?? []), ...uploaded.map((file, index) => ({
+          ...file, id: mediaId(files[index]),
+        }))];
+        const work = automatic && (!background || editing?.revision === 0) && !remove
           ? await classifyCapture([body, ...kept.map(f => f.name)].join("\n"), items, localEmbedding)
           : !!target;
         const updated = new Date().toISOString();
         const entry: Entry = {
           id: editing?.id ?? (newId.current ??= crypto.randomUUID()),
           kind: editing?.kind ?? "inbox",
-          body: body.trim() ? body : kept.map((f) => f.name).join("\n"),
+          body: body.trim() ? body : kept.map((f) => f.name).join("\n") || meta.draftName || "",
           updated,
           revision: (editing?.revision ?? 0) + 1,
           meta: {
             ...meta,
+            nameOnly: draft && !canSend || undefined,
+            draftName: !draft && editing?.meta?.draft ? undefined : meta.draftName,
             reviewed:false,
             replyTo: replyId,
             files: kept,
@@ -565,41 +686,61 @@ export function Desk({
         await persist(entry, remove);
         return entry;
       });
-      sounds.sound(remove ? "delete" : draft ? "draft" :
-        editing && !editing.meta?.draft ? "edit" : replying ? "reply" : "send");
       const discarded =
         editing?.meta?.files?.filter((f) => remove || !next.meta?.files?.includes(f)) ?? [];
-      reset();
-      if (
-        collection &&
-        (remove
-          ? library.length === 1
-          : !next.meta?.collections?.includes(collection))
-      )
-        setCollection("");
-      if (view === "Library" && !remove && !matches(next, filter))
-        setFilter("All");
-      if (stream && !remove) focusComposer();
-      if (stream && (!editing || editing.meta?.draft) && !draft && !remove) {
-        requestAnimationFrame(() =>
-          document
-            .getElementById("message-" + next.id)
-            ?.scrollIntoView({ block: "nearest" }),
-        );
+      if (background) {
+        // Commit the snapshot without replacing the editor or newer keystrokes.
+        // Attachment-only entries use filenames as their stored fallback text.
+        setEditing({ ...next, body });
+        const committed = (next.meta?.files ?? []).slice(meta.files?.length ?? 0)
+          .filter(file => !removed.current.has(mediaId(file)));
+        setFiles(current => current.filter(file => !committed.some(saved => mediaId(saved) === mediaId(file))));
+        setMeta(current => ({
+          ...next.meta,
+          draftName: current.draftName,
+          doc: current.doc,
+          images: current.images,
+          replyTo: current.replyTo,
+          work: current.autoSpace === meta.autoSpace ? next.meta?.work : current.work,
+          autoSpace: next.meta?.autoSpace,
+          files: [...(current.files ?? []), ...committed],
+        }));
+      } else {
+        sounds.sound(remove ? "delete" : draft ? "draft" :
+          editing && !editing.meta?.draft ? "edit" : replying ? "reply" : "send");
+        reset();
+        if (editing) backFromEntry();
+        if (
+          collection &&
+          (remove
+            ? library.length === 1
+            : !next.meta?.collections?.includes(collection))
+        )
+          setCollection("");
+        if (view === "Library" && !remove && !matches(next, filter))
+          setFilter("All");
+        if (stream && !editing && !remove) focusComposer();
+        if (stream && (!editing || editing.meta?.draft) && !draft && !remove) {
+          requestAnimationFrame(() =>
+            document
+              .getElementById("message-" + next.id)
+              ?.scrollIntoView({ block: "nearest" }),
+          );
+        }
+        if (space !== "All" && !remove && space !== spaceOf(next.meta)) {
+          setSpace(spaceOf(next.meta));
+          setCollection("");
+        }
+        if (remove) notify("Deleted");
+        else if (draft) {
+          const first =
+            !draftSaved.current && !initial.some((i) => i.meta?.draft);
+          notify(first ? "Draft saved in Library" : "Draft saved");
+          draftSaved.current = true;
+        } else if (editing && !editing.meta?.draft) notify("Changes saved");
+        else if (automatic) notify("Saved to " + spaceOf(next.meta));
+        else if (!stream) notify("Sent to Stream");
       }
-      if (space !== "All" && !remove && space !== spaceOf(next.meta)) {
-        setSpace(spaceOf(next.meta));
-        setCollection("");
-      }
-      if (remove) notify("Deleted");
-      else if (draft) {
-        const first =
-          !draftSaved.current && !initial.some((i) => i.meta?.draft);
-        notify(first ? "Draft saved in Library" : "Draft saved");
-        draftSaved.current = true;
-      } else if (editing && !editing.meta?.draft) notify("Changes saved");
-      else if (automatic) notify("Saved to " + spaceOf(next.meta));
-      else if (!stream) notify("Sent to Stream");
       if (demo) discarded.forEach((f) => URL.revokeObjectURL(f.path));
       else
         await removeFiles(discarded).catch(() =>
@@ -611,19 +752,65 @@ export function Desk({
           ),
         );
     } catch (error) {
-      sounds.sound("failure");
-      notify(
-        entryFailure(error, remove ? "delete" : body.trim() ? "text" : "other"),
-        "error",
-      );
+      const message = entryFailure(error, remove ? "delete" : body.trim() ? "text" : "other");
+      if (background && editing) {
+        setSaveError(message);
+        setFinishing(null);
+        if (location.hash !== entryHash(editing)) location.hash = entryHash(editing);
+      } else {
+        sounds.sound("failure");
+        notify(message, "error");
+      }
     } finally {
-      setBusy(false);
+      writing.current = false;
+      if (background) setSaving(false);
+      else setBusy(false);
     }
   }
-  function attach(batch: File[]) {
+  function pickMedia() {
+    const picker = document.createElement("input");
+    picker.type = "file";
+    picker.multiple = true;
+    picker.onchange = () => {
+      if (picker.files?.length) attach(Array.from(picker.files), true);
+    };
+    picker.click();
+  }
+  function attach(batch: File[], atCursor = !!editing) {
     const error = attachmentError(batch);
     if (error) return notify(error, "error");
     setFiles((prev) => [...prev, ...batch]);
+    if (atCursor) insertMedia.current?.(batch.map(mediaId));
+  }
+  function adjustImage(id: string, layout: ImageLayout) {
+    setMeta(prev => ({ ...prev, images: { ...prev.images, [id]: layout } }));
+  }
+  // ProseMirror history stores IDs. Retain deleted bytes only for this editing
+  // session, separately from the files that autosave persists and cleans up.
+  function changeDocument(text: string, doc?: EntryMeta["doc"]) {
+    setBody(text);
+    for (const file of [...(meta.files ?? []), ...files]) {
+      const id = mediaId(file);
+      if (!containsMedia(meta.doc, id) || containsMedia(doc, id)) continue;
+      const copy = undoFile(file);
+      if (copy) removed.current.set(id, { file: copy, layout: meta.images?.[id] });
+      removeAttachment(file);
+    }
+    for (const [id, saved] of removed.current) {
+      if (!containsMedia(doc, id)) continue;
+      removed.current.delete(id);
+      setFiles(prev => [...prev, saved.file]);
+      if (saved.layout) adjustImage(id, saved.layout);
+    }
+    setMeta(prev => ({ ...prev, doc }));
+  }
+  function removeAttachment(file: Attachment | File) {
+    setFiles(prev => prev.filter(other => other !== file));
+    setMeta(prev => {
+      const images = { ...prev.images };
+      delete images[mediaId(file)];
+      return { ...prev, images, files: prev.files?.filter(other => other !== file) };
+    });
   }
   async function deleteThoughts(rows: Entry[]) {
     if(!rows.length || busy || recording || rows.some(i=>i.id===editing?.id||i.id===replyId))return;
@@ -660,7 +847,7 @@ export function Desk({
 
     return (
       <Menu
-        label={"Actions for " + i.body.trim().split("\n")[0].slice(0, 60)}
+        label={"Actions for " + (noteTitle(i.meta) || i.body.trim().split("\n")[0]).slice(0, 60)}
         changes={theme.components}
         style={theme.style}
         actions={[
@@ -742,7 +929,7 @@ export function Desk({
                 onClick={() => setReading(i)}
               >
                 <Icon name={glyph(i)} size={16} />
-                <span>{i.body.trim().split("\n")[0]}</span>
+                <span>{noteTitle(i.meta) || i.body.trim().split("\n")[0]}</span>
                 <small>
                   {i.meta?.draft
                     ? "Draft"
@@ -810,17 +997,11 @@ export function Desk({
     (item) => !collection || item.meta?.collections?.includes(collection),
   );
   const results = library.filter((item) => matches(item, filter));
-  const placeholder = replying
+  const placeholder = editing ? "Write a note…" : replying
     ? "Write a reply…"
     : stream
       ? "Write a message…"
       : "What’s on your mind?";
-  const sendLabel =
-    editing && !editing.meta?.draft
-      ? "Save changes"
-      : replying
-        ? "Send reply"
-        : "Send";
   const selectionTools = selection && stream ? (
     <div className={s.bulk}>
       <Button size="sm" disabled={busy} onClick={() => select(null)}>Cancel</Button>
@@ -830,142 +1011,141 @@ export function Desk({
       </Button>
     </div>
   ) : null;
-  const composerPanel = (
-    <div className={s.bottom} style={view === "Graph" ? { display: "none" } : undefined}>
-      {!tool && toast}
-      <form
-        ref={form}
-        data-dirty={dirty || recording}
-        className={s.compose}
-        onSubmit={(e) => {
+  const sendLabel = replying ? "Send reply" : "Send";
+  const actions = (
+    <div className={s.tools} data-dictating={recording}>
+      <Media
+        add={editing ? undefined : attach}
+        insert={text => insertRich.current?.(text)}
+        work={!!target}
+        locked={busy || !!replying}
+        change={!editing && target !== undefined && !replying ? work => setMeta(prev => ({ ...prev, work, autoSpace: false })) : undefined}
+        active={recording}
+        setActive={setRecording}
+        demo={demo}
+        error={(message) => {
+          notify(message, "error");
+          focusComposer();
+        }}
+      />
+      <div className={s.submission}>
+        {!editing && !recording && (
+          <Tooltip label="Open as page">
+            <Button size="md" aria-label="Open as page" onClick={expandComposer}
+              leading={<Icon name="arrow-up-right" size={16} />} />
+          </Tooltip>
+        )}
+        {editing && !recording && (
+          <Tooltip label="Delete">
+            <Button
+              size="md"
+              aria-label="Delete"
+              disabled={saving || (!editing.revision && !hasContent)}
+              onClick={() => save("delete")}
+              leading={<Icon name="trash-can" size={16} />}
+            />
+          </Tooltip>
+        )}
+        {!editing && !recording && hasContent && (
+          <Tooltip label="Save draft">
+            <Button
+              size="md"
+              aria-label="Save draft"
+              leading={<Icon name="clock" size={16} />}
+              onClick={() => save("draft")}
+            />
+          </Tooltip>
+        )}
+        {(!editing || (editing.meta?.draft && !recording)) && (
+          <Tooltip label={editing && !replying ? "Send to Stream" : sendLabel}>
+            <Button
+              type={editing ? "button" : "submit"}
+              onClick={editing ? () => save() : undefined}
+              variant="solid"
+              size="md"
+              leading={<Icon name="arrow-up" size={16} />}
+              className={s.primary}
+              disabled={!canSend || recording || (!!editing && saving)}
+              aria-label={sendLabel}
+            />
+          </Tooltip>
+        )}
+      </div>
+    </div>
+  );
+  const entryForm = (
+    <form
+      ref={form}
+      data-dirty={dirty || recording}
+      className={editing ? s.inlineEdit : s.compose}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!editing) void save();
+        else if (dirty && !saving) void save("autosave");
+      }}
+      onPaste={(e) => {
+        if (e.clipboardData.files.length) {
           e.preventDefault();
-          void save();
-        }}
-        onPaste={(e) => {
-          if (e.clipboardData.files.length) {
-            e.preventDefault();
-            attach(Array.from(e.clipboardData.files));
-          }
-        }}
-      >
-        <fieldset disabled={busy} inert={busy}>
-          {replying && (
-            <div className={s.replying}>
-              <Icon name="arrow-turn-left" size={16} />
-              <span>{replying.body}</span>
-              <Button
-                size="sm"
-                aria-label="Cancel reply"
-                leading={<Icon name="x" size={16} />}
-                onClick={() => {
-                  setReplyId(undefined);
-                  setMeta(prev => ({ ...prev, replyTo: undefined, work: editing ? prev.work : undefined }));
-                  focusComposer();
-                }}
-              />
-            </div>
-          )}
-          {editing && (
-            <small className={s.editLabel}>
-              {editing.meta?.draft ? "Editing draft" : "Editing message"}
-            </small>
-          )}
-          <Editor
-            key={epoch}
-            insertRef={insertRich}
-            placeholder={placeholder}
-            disabled={busy}
-            autofocus={!phone}
-            quickSend={!phone && stream && !editing}
-            body={body}
-            doc={meta.doc}
-            change={(text, doc) => {
-              setBody(text);
-              setMeta(prev => ({ ...prev, doc }));
-            }}
-          />
-          {meta.files?.map((file) => (
-            <Preview
-              key={file.path}
-              file={file}
-              remove={() =>
-                setMeta({
-                  ...meta,
-                  files: meta.files?.filter((f) => f !== file),
-                })
-              }
-            />
-          ))}
-          {files.map((file, index) => (
-            <Preview
-              key={index + file.name + file.lastModified}
-              file={file}
-              remove={() => setFiles(files.filter((f) => f !== file))}
-            />
-          ))}
-          <div className={s.tools} data-dictating={recording}>
-            <Media
-              add={attach}
-              insert={text => insertRich.current?.(text)}
-              work={!!target}
-              locked={busy || !!replying}
-              change={editing && !replying ? work => setMeta(prev => ({ ...prev, work, autoSpace: false })) : undefined}
-              active={recording}
-              setActive={setRecording}
-              demo={demo}
-              error={(message) => {
-                notify(message, "error");
+          attach(Array.from(e.clipboardData.files));
+        }
+      }}
+    >
+      <fieldset disabled={busy} inert={busy}>
+        {replying && (
+          <div className={s.replying}>
+            <Icon name="arrow-turn-left" size={16} />
+            <span>{replying.body}</span>
+            <Button
+              size="sm"
+              aria-label="Cancel reply"
+              leading={<Icon name="x" size={16} />}
+              onClick={() => {
+                setReplyId(undefined);
+                setMeta(prev => ({ ...prev, replyTo: undefined, work: editing ? prev.work : undefined }));
                 focusComposer();
               }}
             />
-            <div className={s.submission}>
-              {editing && !recording && (
-                <Tooltip label="Delete">
-                  <Button
-                    size="md"
-                    aria-label="Delete"
-                    onClick={() => save(false, true)}
-                    leading={<Icon name="trash-can" size={16} />}
-                  />
-                </Tooltip>
-              )}
-              {editing && !recording && (
-                <Tooltip label="Cancel">
-                  <Button
-                    size="md"
-                    aria-label="Cancel"
-                    onClick={() => {
-                      if (mayLeave()) reset();
-                    }}
-                    leading={<Icon name="x" size={16} />}
-                  />
-                </Tooltip>
-              )}
-              {!recording && hasContent && (!editing || editing.meta?.draft) && (
-                <Tooltip label="Save draft">
-                  <Button
-                    size="md"
-                    aria-label="Save draft"
-                    leading={<Icon name="clock" size={16} />}
-                    onClick={() => save(true)}
-                  />
-                </Tooltip>
-              )}
-              <Tooltip label={sendLabel}>
-                <Button
-                  type="submit"
-                  variant="solid"
-                  size="md"
-                  leading={<Icon name="arrow-up" size={16} />}
-                  className={s.primary}
-                  disabled={!hasContent || recording}
-                  aria-label={sendLabel}
-                />
-              </Tooltip>
-            </div>
           </div>
-        </fieldset>
-      </form>
+        )}
+        <Editor
+          key={epoch}
+          inline={!!editing}
+          autofocus={editing ? pageFocus !== "read" : !phone}
+          cursorRef={editing ? undefined : composerCursor}
+          initialCursor={editing && typeof pageFocus === "number" ? pageFocus : undefined}
+          insertRef={insertRich}
+          mediaRef={insertMedia}
+          pickMedia={pickMedia}
+          media={{
+            files: [...(meta.files ?? []), ...files],
+            images: meta.images,
+            adjust: adjustImage,
+            removable: true,
+          }}
+          placeholder={placeholder}
+          disabled={busy}
+          quickSend={!phone && stream && !editing}
+          body={body}
+          doc={meta.doc}
+          change={changeDocument}
+        />
+        {[...(meta.files ?? []), ...files].map(file => {
+          const id = mediaId(file);
+          if (containsMedia(meta.doc, id)) return null;
+          return (
+            <Preview key={id} file={file} layout={meta.images?.[id]}
+              adjust={layout => adjustImage(id, layout)}
+              remove={saving ? undefined : () => removeAttachment(file)} />
+          );
+        })}
+        {!editing && actions}
+      </fieldset>
+    </form>
+  );
+  const composerPanel = (
+    <div className={s.bottom} style={view === "Graph" ? { display: "none" } : undefined}>
+      {!tool && toast}
+      {entryForm}
       <ScrollArea className={s.feedback}>
         <div role="status">
           {recoveryError && <span>Couldn’t update recovery. Copy your text before reloading</span>}
@@ -980,11 +1160,59 @@ export function Desk({
               </Button>
             </>
           )}
-          {busy ? "Saving…" : dirty && editing ? "Unsaved changes" : ""}
+          {busy && "Saving…"}
         </div>
       </ScrollArea>
     </div>
   );
+  function reader(item: Entry, modal: boolean) {
+    return (
+      <EntryReader
+        key={item.id}
+        item={item}
+        destination={returns[hash] ?? page}
+        close={modal ? () => setReading(null) : backFromEntry}
+        openPage={modal ? () => openEntryPage(item) : undefined}
+        edit={() => edit(item)}
+        editor={!modal && editing ? {
+          form: entryForm,
+          actions: <fieldset disabled={busy} inert={busy}>{actions}</fieldset>,
+          name: noteTitle(meta) || (item.meta?.draft ? undefined : body.trim().split("\n")[0]),
+          override: meta.draftName,
+          rename: draftName => setMeta(prev => ({ ...prev, draftName })),
+          retry: () => save("autosave"),
+          restore: () => beginEdit(editing),
+          locked: busy || recording || !!finishing || (saving && !hasContent),
+          error: saveError,
+          empty: !hasContent,
+          saving: saving || dirty,
+        } : undefined}
+      >
+        <Connections
+          item={item}
+          entries={items}
+          suggestions={suggestions}
+          changes={theme.components}
+          open={modal ? setReading : openEntryPage}
+          editingId={modal || dirty || saving ? editing?.id : undefined}
+          saveLink={async next => {
+            const currentPage = !modal && item.id === next.id;
+            if (currentPage) setBusy(true);
+            try {
+              await persist(next);
+              if (currentPage) {
+                setEditing(next);
+                pageDraft.setMeta({ ...next.meta, work: !!next.meta?.work });
+              }
+            } finally {
+              if (currentPage) setBusy(false);
+            }
+            if (modal && item.id === next.id) setReading(next);
+          }}
+        />
+      </EntryReader>
+    );
+  }
   return (
     <Controls changes={theme.components} style={theme.style}>
       <main ref={shell} className={s.shell} data-collapsed={collapsed} style={theme.style}
@@ -1031,11 +1259,26 @@ export function Desk({
           collections={names}
           collection={collection}
           create={() => setGrouping("new")}
-          onLogout={onLogout}
+          onLogout={onLogout && (() => {
+            if (busy || recording) return;
+            if (editing && (dirty || saving) && hasContent && !saveError) setFinishing("logout");
+            else if (!editing || (!saving && mayLeave())) onLogout();
+          })}
         />
         {!tool && <title>{demo ? "Workbench demo" : "Workbench"}</title>}
         {photo.picker}
-        {tool && (
+        {entryPage ? (
+          <>
+            <title>{pageItem?.meta?.draft ? "Draft · Workbench" : "Entry · Workbench"}</title>
+            {toast}
+            {pageItem ? editing && reader(pageItem, false) : (
+              <div className={s.tool}>
+                <p>This entry is unavailable</p>
+                <Button variant="outline" onClick={backFromEntry}>Back to {returns[hash] ?? page}</Button>
+              </div>
+            )}
+          </>
+        ) : tool && (
           <div className={s.tool}>
             {toast}
             {profile ? <Profile notes={items} entries={memories} photo={photo.src} demo={demo} persist={persist} notify={notify} /> :
@@ -1166,7 +1409,7 @@ export function Desk({
               )}
             </div>
           </ScrollArea>}
-          {composerPanel}
+          {!editing && composerPanel}
         </div>
         {search && (
           <SearchDialog
@@ -1205,22 +1448,7 @@ export function Desk({
             }}
           />
         )}
-        {reading && (
-          <EntryPreview
-            key={reading.id}
-            graph={{
-              entries: items, suggestions, changes: theme.components, open: setReading,
-              editingId: editing?.id,
-              saveLink: async next => {
-                await persist(next);
-                if (reading.id === next.id) setReading(next);
-              },
-            }}
-            item={reading}
-            close={() => setReading(null)}
-            edit={() => edit(reading)}
-          />
-        )}
+        {reading && reader(reading, true)}
       </main>
     </Controls>
   );

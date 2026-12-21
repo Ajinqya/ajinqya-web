@@ -1,6 +1,8 @@
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import {
   Fragment,
+  useLayoutEffect,
+  useRef,
   useState,
   type CSSProperties,
   type ReactElement,
@@ -13,9 +15,9 @@ import {
   textFont,
   type Changes,
 } from "@/lib/workbench-foundations";
-import { glyph, type Glyph } from "./icon-picker";
+import { type Glyph } from "./icon-picker";
 import { Button } from "./button";
-import { Kbd, Tooltip } from "./controls";
+import { Kbd, Tooltip, useControlStyle } from "./controls";
 import s from "./workspace.module.css";
 import { ScrollArea } from "./scroll-area";
 
@@ -25,8 +27,8 @@ export type MenuAction = {
   icon?: Glyph | null;
   separate?: boolean;
   disabled?: boolean;
-  run: () => void;
-};
+  selected?: boolean;
+} & ({ run: () => void; submenu?: never } | { submenu: MenuAction[]; run?: never });
 
 export const menuStates = [
   "Open",
@@ -39,23 +41,36 @@ export const menuStates = [
 export function Menu({
   label,
   trigger: customTrigger,
+  controlled,
+  align = "end",
   actions,
   changes,
   style,
+  inline,
   preview = "Live",
   showTrigger = true,
 }: {
   label: string;
   trigger?: ReactElement;
+  align?: "start" | "end";
+  controlled?: { open: boolean; setOpen: (open: boolean) => void; afterSelect?: () => void };
   actions: MenuAction[];
   changes: Changes;
-  style: CSSProperties;
+  style?: CSSProperties;
+  // In an editor the caret owns focus, filtering and keyboard navigation.
+  inline?: { active: number; highlight: (index: number) => void };
   preview?: (typeof menuStates)[number];
   showTrigger?: boolean;
 }) {
   const r = menuRecipe(changes);
+  const theme = useControlStyle();
   const [open, setOpen] = useState(false);
   const live = preview === "Live";
+  const picked = useRef(false);
+  const activeRow = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    activeRow.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [inline?.active, actions.length]);
   const paint = {
     ...style,
     ...Object.fromEntries(
@@ -74,25 +89,44 @@ export function Menu({
     padding: r.surface.inset,
     borderRadius: r.surface.radius,
   } as CSSProperties;
-  const hasIcons = r.icons && actions.some((item) => item.icon);
-  const rows = (popup: boolean) =>
-    actions.map(({ label, icon, shortcut, separate, disabled, run }, index) => {
+  const popupStyle = style ? paint : { ...theme, ...paint };
+  function rows(popup: boolean, items = actions): ReactElement[] {
+    const hasIcons = r.icons && items.some((item) => item.icon);
+    return items.map(({ label, icon, shortcut, separate, disabled, run, submenu, selected }, index) => {
       const content = (
         <>
-          {hasIcons && <span aria-hidden="true">{icon && glyph(icon)}</span>}
+          {hasIcons && <span aria-hidden="true">{icon && <Icon name={icon} size={r.icon} />}</span>}
           {label}
           {shortcut && <Kbd>{shortcut}</Kbd>}
+          {(submenu || selected) && <span aria-hidden="true" style={{ marginLeft: "auto" }}>
+            <Icon name={submenu ? "chevron-right" : "check"} />
+          </span>}
         </>
       );
       const unavailable = disabled || (index === 0 && preview === "Disabled");
       return (
         <Fragment key={label}>
           {separate && <div className={s.menuDivider} role="separator" />}
-          {popup ? (
+          {popup && submenu ? (
+            <Dropdown.Sub>
+              <Dropdown.SubTrigger className={s.command} disabled={unavailable} textValue={label}>
+                {content}
+              </Dropdown.SubTrigger>
+              <Dropdown.Portal>
+                <Dropdown.SubContent className={s.actionMenu} style={popupStyle}
+                  sideOffset={r.surface.offset} collisionPadding={8} aria-label={label}>
+                  <ScrollArea className={s.optionScroll}>{rows(true, submenu)}</ScrollArea>
+                </Dropdown.SubContent>
+              </Dropdown.Portal>
+            </Dropdown.Sub>
+          ) : popup ? (
             <Dropdown.Item
               textValue={label}
               disabled={unavailable}
-              onSelect={run}
+              onSelect={() => {
+                picked.current = true;
+                run?.();
+              }}
               className={s.command}
             >
               {content}
@@ -102,7 +136,14 @@ export function Menu({
               type="button"
               disabled={unavailable}
               className={s.command}
-              data-preview={index === 0 ? preview : undefined}
+              ref={inline?.active === index ? activeRow : undefined}
+              tabIndex={inline ? -1 : undefined}
+              data-highlighted={inline?.active === index || undefined}
+              onMouseDown={inline ? event => event.preventDefault() : undefined}
+              onPointerMove={inline ? event => {
+                if (event.pointerType !== "touch") inline.highlight(index);
+              } : undefined}
+              data-preview={!inline && index === 0 ? preview : undefined}
               onClick={run}
             >
               {content}
@@ -111,9 +152,18 @@ export function Menu({
         </Fragment>
       );
     });
+  }
+  if (inline) {
+    return (
+      <div className={s.actionMenu} role="group" aria-label={label} style={paint} data-state="open">
+        <ScrollArea className={s.optionScroll}>{rows(false)}</ScrollArea>
+        <span className="sr-only" role="status">{actions[inline.active]?.label}</span>
+      </div>
+    );
+  }
   const more = <Icon name="ellipsis" size={16} />;
   const trigger = (
-    <Dropdown.Root modal={false} open={open} onOpenChange={setOpen}>
+    <Dropdown.Root modal={false} open={controlled?.open ?? open} onOpenChange={controlled?.setOpen ?? setOpen}>
       <Tooltip label={customTrigger ? undefined : label}>
         <Dropdown.Trigger asChild>
           {customTrigger ?? (
@@ -125,9 +175,16 @@ export function Menu({
         <Dropdown.Content
           className={s.actionMenu}
           aria-label={label}
-          style={paint}
+          style={popupStyle}
+          onCloseAutoFocus={event => {
+            if (picked.current && controlled?.afterSelect) {
+              event.preventDefault();
+              controlled.afterSelect();
+            }
+            picked.current = false;
+          }}
           sideOffset={r.surface.offset}
-          align="end"
+          align={align}
           collisionPadding={8}
         >
           <ScrollArea className={s.optionScroll}>{rows(true)}</ScrollArea>

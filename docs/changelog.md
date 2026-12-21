@@ -8,6 +8,8 @@ This is the Workbench-wide log. Use the project histories for changes someone wo
 
 ## 2026-12-21
 
+- The [Workbench editor](changes/workbench.md) now uses the shared [Menu](changes/design-system.md) for slash commands.
+
 - Added [post previews](workbench.md#post-previews), caption matching and a phone layout for [Workbench](changes/workbench.md).
 
 - Browser tabs now identify the active [Workbench preview](changes/workbench.md), Changelog and Illustration lab.

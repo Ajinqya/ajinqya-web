@@ -12,7 +12,7 @@ export async function checkComposer(page) {
     assert.deepEqual(await box.evaluate(node => {
       const s = getComputedStyle(node);
       return [s.padding, s.borderRadius, ...Array.from(node.querySelectorAll("button"), b => b.ariaLabel)];
-    }), ["8px", "0px", "Attach files or images", "Personal", "Clueso", "Dictate", "Send"]);
+    }), ["8px", "0px", "Attach files or images", "Personal", "Clueso", "Dictate", "Open as page", "Send"]);
     const surface = () => box.evaluate(el => {
       const style = getComputedStyle(el);
       return [style.backgroundColor, style.borderColor, style.color, style.boxShadow];

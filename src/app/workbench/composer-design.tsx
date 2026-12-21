@@ -45,11 +45,11 @@ export function ComposerRules({
     changes.composerText?.controls ?? composerText.controls,
   );
   const control = root + " ." + s.toolbar + " button." + s.action;
-  const send = root + " ." + s.primary;
+  const send = (sample || scope ? root : ":is(" + root + ", ." + s.shell + " ." + s.writerBar + ")") + " ." + s.primary;
   return (
     <style>{`
     ${root} {background:${ref("background")};border-color:${ref("border")};color:${ref("input")}}
-    ${root} :is(textarea,[contenteditable]) {font:${input};color:inherit}
+    ${root} :is(textarea,[contenteditable=true]) {font:${input};color:inherit}
     ${root} textarea::placeholder,${root} [contenteditable]::before {color:${ref("placeholder")};opacity:1}
     ${root} .${s.tools} {background:${ref("background")}}
     ${root} .${s.toolbar} {border-color:${ref("border")}}
@@ -142,6 +142,8 @@ function ComposerPreview({ state, setState }: { state: string; setState: (state:
             done: () => fixed ? setState("Processing") : setVoice("Processing"),
           } : undefined} />
         <div className={s.submission} inert>
+          {!phase && <Button data-state={state} aria-label="Open as page"
+            leading={<Icon name="arrow-up-right" size={16} />} />}
           {!empty && !phase && <Button data-state={state} aria-label="Save draft"
             leading={<Icon name="clock" size={16} />} />}
           <Button aria-label="Send" variant="solid" className={s.primary} leading={<Icon name="arrow-up" size={16} />}
