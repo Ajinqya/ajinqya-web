@@ -9,21 +9,51 @@ export function homeTitle(hour: number) {
   );
 }
 
-export function sharedLink(hash: string) {
-  if (!hash.startsWith("#capture=") || hash.length > 12000) return;
-  try {
-    const text = decodeURIComponent(hash.slice(9)).trim();
-    const url = new URL(text);
-    if (
-      /^https?:\/\//i.test(text) &&
-      !url.username &&
-      !url.password &&
-      !/\s/.test(text)
-    )
-      return text;
-  } catch {
-    return;
+type Share = { link: string } | { error: "missing" | "multiple" };
+
+export function parseShare(hash: string): Share {
+  const missing = { error: "missing" } as const;
+  if (!hash.startsWith("#capture=") || hash.length > 12000) return missing;
+  let text = hash.slice(9).trim();
+  // Decode only the transport wrapper. Escapes inside the URL belong to the post.
+  for (let i = 0; i < 3 && !/https?:\/\//i.test(text); i++) {
+    try {
+      const decoded = decodeURIComponent(text);
+      if (decoded === text) break;
+      text = decoded.trim();
+    } catch {
+      return missing;
+    }
   }
+
+  // A share sheet can supply a caption and more than one representation of a Reel.
+  const links = new Map<string, string>();
+  const candidates =
+    text.match(/https?:\/\/[^\s<>"\u200b\u200e\u200f]+/gi) ?? [];
+  for (const candidate of candidates) {
+    try {
+      const url = new URL(candidate);
+      if (url.username || url.password || candidate.includes("\\"))
+        return missing;
+      const reel =
+        /^(?:www\.|m\.)?instagram\.com$/i.test(url.host) &&
+        /^\/reels?\/([\w-]+)\/?$/.exec(url.pathname);
+      if (!reel && candidates.length === 1 && candidate !== text)
+        return missing;
+      const key = reel ? "reel:" + reel[1] : url.href;
+      if (!links.has(key)) links.set(key, candidate);
+    } catch {
+      return missing;
+    }
+  }
+  if (links.size > 1) return { error: "multiple" };
+  const link = links.values().next().value;
+  return link ? { link } : missing;
+}
+
+export function sharedLink(hash: string) {
+  const result = parseShare(hash);
+  return "link" in result ? result.link : undefined;
 }
 
 export type Suggestion = {

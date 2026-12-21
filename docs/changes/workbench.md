@@ -12,6 +12,8 @@
 
 ### Fixed
 
+- **Share one Reel** Workbench recognizes a Reel shared with a caption, repeated link or extra URL encoding. <!-- preview: phone -->
+
 - **Account stays in view** Changelog, Design System and Account stay at the bottom of the sidebar. On shorter screens you can scroll through collections and feature previews without losing those controls. <!-- preview: navigation -->
 
 ### Changed

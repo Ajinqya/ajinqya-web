@@ -4,6 +4,7 @@ import {
   homeTitle,
   connections,
   sharedLink,
+  parseShare,
   suggestedRoots,
 } from "../src/app/workbench/thoughts.ts";
 
@@ -73,4 +74,35 @@ test("Home only offers current, unlinked Personal pairs, once per recent note", 
   ])
     assert.deepEqual(suggestedRoots([{ ...a, ...change }, b], [pair]), []);
   assert.deepEqual(suggestedRoots([a], [pair]), []);
+});
+
+test("one Instagram Reel survives captions, repeated links and Shortcut encoding", () => {
+  const reel = "https://www.instagram.com/reel/Ab-c_D/?igsh=abc%3D%3D";
+  for (const input of [
+    reel,
+    "Watch this\n" + reel,
+    reel + "\n" + reel,
+    reel + "\nhttps://instagram.com/reels/Ab-c_D/",
+  ]) {
+    let payload = input;
+    for (let i = 0; i <= 3; i++) {
+      assert.equal(sharedLink("#capture=" + payload), reel);
+      payload = encodeURIComponent(payload);
+    }
+  }
+  assert.deepEqual(
+    parseShare(
+      "#capture=" +
+        encodeURIComponent(reel + "\nhttps://instagram.com/reel/Other/"),
+    ),
+    { error: "multiple" },
+  );
+  for (const input of [
+    "",
+    "No link",
+    "%",
+    "https://user:pass@instagram.com/reel/abc",
+    "https://instagram.com.example.org/reel/abc caption",
+  ])
+    assert.deepEqual(parseShare("#capture=" + input), { error: "missing" });
 });

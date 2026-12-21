@@ -4,7 +4,7 @@ import { Morning } from "./morning";
 import { classifyCapture, localEmbedding } from "./auto-space";
 import { useRelated } from "./use-related";
 import { Connections, type GraphProps } from "./connections";
-import { homeTitle, sharedLink, suggestedRoots, type Suggestion } from "./thoughts";
+import { homeTitle, parseShare, suggestedRoots, type Suggestion } from "./thoughts";
 import { useWorkbenchSounds } from "./sounds";
 import { Changelog, useChangelog } from "./changelog";
 import { Sidebar, type View } from "./sidebar";
@@ -364,13 +364,17 @@ export function Desk({
   const hasContent = !!(body.trim() || files.length || meta.files?.length);
   useEffect(() => {
     if (!hash.startsWith("#capture=") || location.hash !== hash) return;
-    const link = sharedLink(hash);
+    const share = parseShare(hash);
     history.replaceState(history.state, "", location.pathname + location.search);
-    if (!link || hasContent || busy || recording || editing || replyId) {
-      notify(link ? "Finish this message, then share the link again" : "Share one web link at a time", "error");
+    if ("error" in share) {
+      notify(share.error === "multiple" ? "Share one web link at a time" : "Couldn’t read the link. Copy it and paste it here.", "error");
       return;
     }
-    setBody(link);
+    if (hasContent || busy || recording || editing || replyId) {
+      notify("Finish this message, then share the link again", "error");
+      return;
+    }
+    setBody(share.link);
     setEpoch(v => v + 1);
   }, [hash, hasContent, busy, recording, editing, replyId, notify]);
   useEffect(() => {
