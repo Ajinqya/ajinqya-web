@@ -15,7 +15,7 @@ async function asset(file: string) {
 async function load() {
   env.wasm.numThreads = 1;
   env.wasm.wasmPaths = {
-    wasm: new URL("/api/semantic-runtime", location.origin).href,
+    wasm: new URL("/workbench-runtime.wasm", location.origin).href,
   };
   const [tokens, config, weights] = await Promise.all([
     asset("tokenizer.json").then((r) => r.json()),

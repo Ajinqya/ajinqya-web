@@ -147,3 +147,6 @@ dist
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
+
+# Local inference runtime copied from the locked dependency
+/public/workbench-runtime.wasm

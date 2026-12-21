@@ -5,6 +5,9 @@
   "scripts": {
     "discord:watch": "node --env-file=.env.local scripts/discord-watch.mjs",
     "spotify:connect": "node --env-file=.env.local scripts/spotify-connect.mjs",
+    "prepare:runtime": "node -e \"require('node:fs').copyFileSync('node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm','public/workbench-runtime.wasm')\"",
+    "predev": "npm run prepare:runtime",
+    "prebuild": "npm run prepare:runtime",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",

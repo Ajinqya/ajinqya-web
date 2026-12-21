@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { sharedLink } from "./thoughts";
 import { Desk } from "./desk";
 import { disconnectContext } from "./context-share";
 import { useAppearance } from "./appearance";
@@ -36,9 +37,13 @@ export function Workspace() {
         }
         const items = await listEntries();
         if (attempt === version) {
-          if (sessionStorage.getItem("workbench:return-to-graph")) {
-            sessionStorage.removeItem("workbench:return-to-graph");
-            if (!location.hash) location.hash = "graph";
+          try {
+            const destination = sessionStorage.getItem("workbench:after-login");
+            sessionStorage.removeItem("workbench:after-login");
+            if (destination && !location.hash && (destination === "#graph" || sharedLink(destination)))
+              history.replaceState(history.state, "", destination);
+          } catch {
+            // Storage restrictions should never block sign-in.
           }
           setState("Ready");
           setEntries(items);
@@ -66,8 +71,14 @@ export function Workspace() {
 
   async function login() {
     if (!cloud) return;
-    if (location.hash === "#graph") sessionStorage.setItem("workbench:return-to-graph", "1");
-    else sessionStorage.removeItem("workbench:return-to-graph");
+    try {
+      const hash = location.hash;
+      if (hash === "#graph" || sharedLink(hash))
+        sessionStorage.setItem("workbench:after-login", hash);
+      else sessionStorage.removeItem("workbench:after-login");
+    } catch {
+      // The user can share again once signed in.
+    }
     const { error } = await cloud.auth.signInWithOAuth({
       provider: "google",
       options: {
@@ -86,6 +97,7 @@ export function Workspace() {
       return;
     try {
       sessionStorage.removeItem("workbench:recovery");
+      sessionStorage.removeItem("workbench:after-login");
     } catch {}
     await disconnectContext().catch(() => window.alert(
       "Couldn't confirm that sharing stopped. Stop the local dev server to disconnect",

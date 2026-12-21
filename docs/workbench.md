@@ -122,7 +122,7 @@ Select a node to see its neighbors in a floating panel on the right. Follow a ne
 
 ### iPhone capture
 
-After deployment, sign into Workbench in your default browser. Install Save to Workbench or build it in Shortcuts. Receive one URL from the share sheet, URL Encode the shortcut input, append the encoded result to `https://ajinqya.com/workbench#capture=` and open that URL. Share a public web link from X or Instagram, add your observation if you like, and tap Send. If asked to sign in, share again afterwards.
+After deployment, sign into Workbench in your default browser. Install Save to Workbench or build it in Shortcuts. Receive one URL from the share sheet, URL Encode the shortcut input, append the encoded result to `https://ajinqya.com/workbench#capture=` and open that URL. Share a public web link from X or Instagram, add your observation if you like, and tap Send. The shared link follows sign-in in the same browser tab when session storage is available. If the composer opens empty, share again.
 
 This passes a link, without fetching the post or uploading its media. The browser can retain URLs in history. Avoid sensitive links. Use Attach for screenshots.
 

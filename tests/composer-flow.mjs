@@ -12,7 +12,7 @@ export async function checkComposer(page) {
     assert.deepEqual(await box.evaluate(node => {
       const s = getComputedStyle(node);
       return [s.padding, s.borderRadius, ...Array.from(node.querySelectorAll("button"), b => b.ariaLabel)];
-    }), ["8px", "0px", "Attach files or images", "Personal", "Work", "Dictate", "Send"]);
+    }), ["8px", "0px", "Attach files or images", "Personal", "Clueso", "Dictate", "Send"]);
     const surface = () => box.evaluate(el => {
       const style = getComputedStyle(el);
       return [style.backgroundColor, style.borderColor, style.color, style.boxShadow];
@@ -24,7 +24,8 @@ export async function checkComposer(page) {
     const send = box.locator('button[aria-label="Send"]');
     const fill = () => send.evaluate(async el => {
       await Promise.all(el.getAnimations().map(a => a.finished.catch(() => {})));
-      return getComputedStyle(el).backgroundColor;
+      // Disabled buttons paint an overlay over the unchanged solid fill.
+      return [getComputedStyle(el).backgroundColor, getComputedStyle(el, "::after").backgroundColor];
     });
     const emptyFill = await fill();
     const track = box.getByRole("group", { name: "Save to workspace" });
@@ -44,8 +45,8 @@ export async function checkComposer(page) {
       return { full: opacity === 1, inverted: getComputedStyle(icon).color === expected };
     });
     assert.deepEqual(await arrow(), { full: true, inverted: true });
-    await button(box, "Work").click();
-    assert.equal(await button(box, "Work").getAttribute("aria-pressed"), "true");
+    await button(box, "Clueso").click();
+    assert.equal(await button(box, "Clueso").getAttribute("aria-pressed"), "true");
     await editor.click();
     await page.keyboard.type("Selected words");
     await page.keyboard.press("Shift+Home");
@@ -57,7 +58,8 @@ export async function checkComposer(page) {
     await editor.locator("a strong").waitFor();
     assert.ok(await send.isEnabled());
     const enabledFill = await fill();
-    assert.notEqual(enabledFill, emptyFill);
+    assert.equal(enabledFill[0], emptyFill[0]);
+    assert.notEqual(enabledFill[1], emptyFill[1]);
     assert.deepEqual(await arrow(), { full: true, inverted: true });
     const mic = await button(box, "Dictate").elementHandle();
     const before = await mic.boundingBox();
@@ -67,8 +69,8 @@ export async function checkComposer(page) {
     await voice.waitFor();
     assert.equal(await mic.getAttribute("aria-label"), "Stop and transcribe");
     assert.ok(await send.isDisabled());
-    assert.ok(await button(box, "Work").isDisabled());
-    assert.equal(await fill(), emptyFill);
+    assert.ok(await button(box, "Clueso").isDisabled());
+    assert.deepEqual(await fill(), emptyFill);
     assert.deepEqual(await arrow(), { full: true, inverted: true });
     await voice.evaluate(el => Promise.all(el.getAnimations({ subtree: true })
       .filter(animation => animation.animationName).map(animation => animation.finished.catch(() => {}))));
@@ -85,9 +87,9 @@ export async function checkComposer(page) {
     await button(voice, "Cancel dictation").click();
     assert.equal(await mic.getAttribute("aria-label"), "Dictate");
     assert.ok(await send.isEnabled());
-    assert.equal(await fill(), enabledFill);
+    assert.deepEqual(await fill(), enabledFill);
     assert.equal(await editor.locator("strong").innerText(), "Selected words");
-    assert.equal(await button(box, "Work").getAttribute("aria-pressed"), "true");
+    assert.equal(await button(box, "Clueso").getAttribute("aria-pressed"), "true");
   }
 
   await page.setViewportSize({ width: 320, height: 680 });
