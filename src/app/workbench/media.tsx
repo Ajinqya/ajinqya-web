@@ -45,6 +45,7 @@ export function Preview({
   file,
   remove,
   expanded = false,
+  imagePreview,
 }: {
   file: Attachment | File;
   layout?: ImageLayout;
@@ -54,6 +55,7 @@ export function Preview({
   adjust?: (layout: ImageLayout) => void;
   remove?: () => void;
   expanded?: boolean;
+  imagePreview?: (url: string) => React.ReactNode;
 }) {
   const changes = useControlChanges();
   const [adjusting, setAdjusting] = useState(false);
@@ -187,10 +189,10 @@ export function Preview({
   }
   return (
     <div className={s.preview} data-expanded={expanded || undefined}>
-      {url && file.type.startsWith("image/") && (
+      {url && file.type.startsWith("image/") && (imagePreview ? imagePreview(url) : (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={url} alt="" />
-      )}
+      ))}
       {expanded && url && file.type.startsWith("video/") && <video controls preload="metadata" src={url} />}
       {url && file.type.startsWith("audio/") && <audio controls src={url} />}
       <a href={url || undefined} download={file.name}>

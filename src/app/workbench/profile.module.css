@@ -93,7 +93,7 @@
 .media {
   min-height: 150px;
 }
-.media :is(img, video) {
+.media video {
   aspect-ratio: 4/3;
 }
 
@@ -131,4 +131,86 @@
 .editor :is(button, label > span),
 .page :is(button, input, .filters > span) {
   border-radius: 0 !important;
+}
+.heading,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.heading {
+  justify-content: space-between;
+  margin-bottom: var(--space-5);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+.heading h1 {
+  margin-bottom: 4px;
+}
+.skipped {
+  max-height: 34dvh;
+  overflow: auto;
+}
+.media:has(> button) {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+  background: var(--bg-neutral-subtle);
+}
+.grid article {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.page > a {
+  font: var(--font-sm);
+  text-decoration: underline;
+}
+@media (max-width: 560px) {
+  .heading {
+    gap: 16px;
+  }
+  .filters > :first-child {
+    flex-basis: 100%;
+  }
+}
+
+.artwork {
+  display: block;
+  position: relative;
+  justify-self: center;
+  max-width: 100%;
+  overflow: hidden;
+}
+:is(.editor, .media) [data-expanded] .artwork img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 40dvh;
+  border-radius: 0;
+}
+.artwork button.mark {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  cursor: crosshair;
+  outline-offset: -3px;
+}
+.point {
+  position: absolute;
+  width: 15px;
+  height: 15px;
+  border: 2px solid var(--static-white);
+  background: var(--static-black);
+  box-shadow: 0 0 0 1px var(--static-black);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }

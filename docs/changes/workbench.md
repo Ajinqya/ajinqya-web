@@ -6,6 +6,8 @@
 
 ### Added
 
+- **Keep your favourite references in Taste** Collect images, videos, typefaces, songs, films and articles. Import a folder, add why you like each reference and find the ones you want to revisit. Your Taste Markdown stays in Profile. <!-- preview: sheets -->
+
 - **Recover deleted entries** Confirm before deleting one entry or a selection. Open Archive to restore notes, drafts and memories with their attachments for 30 days.
 
 - **Navigate a note** Hover over a tick on the left to preview one section at a time. The preview glides between ticks as you move the pointer. Click the tick or its preview to jump to that heading.

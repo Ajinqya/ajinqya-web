@@ -212,7 +212,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
 }
-.side nav button,
+.side nav :is(a, button),
 .side footer :is(a, button),
 .collections > button {
   justify-content: start;
@@ -221,7 +221,7 @@
   min-height: var(--sidebar-height);
   border-radius: var(--sidebar-radius);
 }
-.side nav button + button {
+.side nav :is(a, button) + :is(a, button) {
   margin-top: var(--sidebar-spacing);
 }
 .side :is(nav, footer) :is(a, button) {
@@ -2014,7 +2014,7 @@ section.reader:has(.writerDock) > .pageScroll::before {
   .shell > .side :is(header, .collectionReveal, kbd, span, .sidebarDivider) {
     display: none;
   }
-  .shell > .side nav button,
+  .shell > .side nav :is(a, button),
   .shell > .side footer :is(a, button) {
     flex: none;
     inline-size: var(--sidebar-height);

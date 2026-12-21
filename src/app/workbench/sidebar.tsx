@@ -55,9 +55,10 @@ export function Sidebar({
 }) {
   const designActive = hash === "#design-system";
   const changelog = hash === "#changelog" || hash.startsWith("#changelog/");
+  const taste = hash === "#taste";
   const profile = hash === "#profile";
   const archive = hash === "#archive";
-  const tool = archive || profile || designActive || changelog;
+  const tool = taste || archive || profile || designActive || changelog;
   const { sidebarLayout, sidebarOptions } = theme.components;
   const { leadingIcon, buttonIcon, toggleIcon } = { ...sidebarDefaults, ...sidebarLayout };
   const collapseIcon = isGlyph(sidebarOptions?.collapse) ? sidebarOptions.collapse : "Sidebar";
@@ -114,12 +115,13 @@ export function Sidebar({
           ]}
         />);
   if (phoneControls) {
-    const current = archive ? "Archive" : profile ? "Profile" : designActive ? "Design System" : changelog ? "Changelog" : view;
+    const current = taste ? "Taste" : archive ? "Archive" : profile ? "Profile" : designActive ? "Design System" : changelog ? "Changelog" : view;
     return <header className={s.phoneBar}>
       <Menu label="Navigation" changes={theme.components} style={theme.style}
         trigger={<button aria-label={current + ", navigation"} className={s.phoneTitle}>{current}<Icon name="chevron-right" size={16}/></button>}
         actions={[
           ...(Object.keys(destinations) as View[]).map(key=>({label:key,run:()=>go(key)})),
+          {label:"Taste",run:()=>{location.hash="taste"}},
           ...(selectMessages ? [{label:"Select messages",separate:true,run:selectMessages}] : []),
           {label:"Archive",run:()=>{location.hash="archive"}},
           {label:"Profile",run:()=>{location.hash="profile"}},
@@ -189,6 +191,12 @@ export function Sidebar({
             </Tooltip>
           </Fragment>
         ))}
+        <Tooltip label="Taste" enabled={collapsed} side="right">
+          <a href="#taste" aria-label="Taste" aria-current={taste ? "page" : undefined}>
+            <Icon name="swatches" size={leadingIcon} />
+            <span>Taste</span>
+          </a>
+        </Tooltip>
       </nav>
       <section className={s.collectionReveal} aria-label="Collections" inert={collapsed}>
         <div className={s.collections}>

@@ -10,6 +10,7 @@ import { Connections } from "./connections";
 import { homeTitle, parseShare, suggestedRoots, type Suggestion } from "./thoughts";
 import { useWorkbenchSounds } from "./sounds";
 import { Changelog, useChangelog } from "./changelog";
+import { Taste } from "./taste";
 import { Profile } from "./profile";
 import { Sidebar, type View } from "./sidebar";
 import { AskWorkbench } from "./ask";
@@ -193,7 +194,8 @@ export function Desk({
     }, 60000);
     return () => clearInterval(timer);
   }, [demoArchive]);
-  const tool = archive || profile || entryPage || changelog || hash === "#design-system";
+  const taste = hash === "#taste";
+  const tool = taste || archive || profile || entryPage || changelog || hash === "#design-system";
   const theme = useAppearance(hash !== "#design-system");
   const [memories, setMemories] = useState(() => initial.filter(item => item.meta?.memory));
   const [items, setItems] = useState(() => initial.filter(item => !item.meta?.memory));
@@ -875,7 +877,7 @@ export function Desk({
       const update = item.meta?.memory ? setMemories : setItems;
       update(prev => [item, ...prev.filter(i => i.id !== item.id)]);
       if (demo) setDemoArchive(prev => prev.filter(i => i.id !== item.id));
-      notify(item.meta?.memory ? "Memory restored" : item.meta?.draft ? "Draft restored" : "Entry restored");
+      notify(item.meta?.memory ? "Reference restored" : item.meta?.draft ? "Draft restored" : "Entry restored");
       return true;
     } catch {
       notify("Couldn’t restore this entry. Reload to check Archive", "error");
@@ -1333,7 +1335,8 @@ export function Desk({
           <div className={s.tool}>
             {toast}
             {archive ? <Archive demoRows={demo ? demoArchive : undefined} restore={restoreArchived} busy={busy} /> :
-            profile ? <Profile requestDelete={(item, after) => setDeletion({ rows: [item], after })} notes={items} entries={memories} photo={photo.src} demo={demo} persist={persist} notify={notify} /> :
+            profile ? <Profile entries={memories} photo={photo.src} demo={demo} persist={persist} notify={notify} /> :
+            taste ? <Taste requestDelete={(item, after) => setDeletion({ rows: [item], after })} notes={items} entries={memories} demo={demo} persist={persist} notify={notify} /> :
               changelog ? <Changelog key={hash} feed={feed} target={hash.slice("#changelog/".length)} /> : <SystemTool theme={theme} sounds={sounds} />}
           </div>
         )}

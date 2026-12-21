@@ -19,8 +19,8 @@ export function suggestions(notes: Entry[], memories: Entry[]) {
         !meta?.work &&
         !meta?.replyTo &&
         body.trim() &&
-        (meta?.collections?.some((name) => name.toLowerCase() === "memory") ||
-          /(?:^|\s)#memory\b|\bi (?:really )?(?:love|like|prefer|dislike|hate|don't like|don’t like)\b/i.test(
+        (meta?.collections?.some((name) => ["memory","taste"].includes(name.toLowerCase())) ||
+          /(?:^|\s)#(?:memory|taste)\b|\bi (?:really )?(?:love|like|prefer|dislike|hate|don't like|don’t like)\b/i.test(
             body,
           )),
     )

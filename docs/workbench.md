@@ -13,19 +13,19 @@ Development without credentials stores entries in this browser on this origin on
 5. Save and retrieve a test note in a second browser. Verify a signed-out browser and a different account cannot read or write rows. Check sign-out. Notes refresh on reload; concurrent edits require manual reconciliation.
 6. Set the same two public variables on Vercel before building. Register the exact preview callback in Supabase and test before changing Framer DNS. Review dependency advisories and existing lab routes before launch. The public activity integrations have separate configuration.
 
-## Profile and Memory
+## Taste and Profile
 
-Open Account → [Profile](/workbench#profile) and choose Add memory. Save a web link, a thought, or one image or video up to 20 MB. Add a title and what you like whenever you want. Board links open on Pinterest. Workbench does not import pins or copy linked pages.
+Open [Taste](/workbench#taste) from the sidebar or phone navigation. Add a reference by title, link, image or video. Choose a category, write what you like now or use Missing notes to come back later. Separate collection names with commas. Search matches titles, observations, links, filenames, categories and collections. Board links open on Pinterest. Workbench does not copy linked pages or import pins.
 
-The first field accepts a thought or a single web address. Expand Link, title and collections to pair a note with its source. Separate collection names with commas. Search matches titles, observations, addresses, filenames and collections. Edit a memory to change its collections, replace the file or delete the whole memory.
+Import folder previews the file count and size before saving. Each image or video up to 20 MB becomes a reference in a collection named for its containing folder. Hidden paths are ignored. A repeated import skips matches on collection folder, filename, size and modification time. This is a quick repeat check, not a comparison of file contents. Import saves one file at a time. After a failure, reload and select the folder again. Videos only download on request.
 
-**From your notes** automatically shows top-level, sent Personal notes in the Memory collection, notes with `#memory` and common phrases such as “I prefer” or “I love”. These are local text matches. Review and save a copy of the text and first link. Attachments stay with the original. Later edits are independent. Deleting the copy makes the source eligible again.
+**From your notes** shows sent, top-level Personal notes in the Taste or Memory collection, notes with `#taste` or `#memory` and common phrases such as “I prefer” or “I love”. Review and save a copy of the text and first link. Attachments stay with the original. Later edits are independent. Deleting the copy makes the source eligible again.
 
-**Taste, Writing and Speaking** are editable Markdown pages. Save keeps one revision-checked entry per page. Download .md exports the current text, including unsaved edits. They start blank. Existing design rules, reviewed copy examples and Voice takes stay in their respective projects. Nothing here automatically updates a skill or shares your preferences with a model.
+Open Account → [Profile](/workbench#profile) for your evolving self-description. **Taste, Writing and Speaking** are editable Markdown pages. Save keeps one revision-checked entry per page. Download .md exports the current text, including unsaved edits. They start blank. Existing design rules, reviewed copy examples and Voice takes stay in their respective projects. Nothing here automatically updates a skill or shares your preferences with a model.
 
 **Across devices**, sign in to the same hosted Workbench account and check that Profile shows Supabase. Reload to see changes made elsewhere. If a save conflicts, copy your edits before reloading. This browser only means the preview stores data on that origin. There is no automatic upload of local entries.
 
-Memory uses the same owner account, entries table and private bucket as other captures. Apply the media setup below before using it. The Profile view reads the reference from entry metadata. The required body contains only “Memory” so scheduled note processing does not index the observation. The current client excludes memories from ordinary entries, global search and collection sharing. This is a view boundary within the same account. Only use test content in local preview.
+Memory uses the same owner account, entries table and private bucket as other captures. Apply the media setup below before using it. Taste reads previous references from the same metadata without migrating or rewriting them. Only records with a page name appear in Profile. The required body contains only “Memory” so scheduled note processing does not index the observation. The current client excludes memories from ordinary entries, global search and collection sharing. This is a view boundary within the same account. Only use test content in local preview.
 
 ## Changelog
 

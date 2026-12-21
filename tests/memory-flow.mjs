@@ -3,9 +3,16 @@ import assert from "node:assert/strict";
 // Run in a fresh browser context on a local development preview without credentials.
 export async function checkMemory(page) {
   const button = (name) => page.getByRole("button", { name, exact: true });
-  await button("Account").click();
-  await page.getByText("Profile", { exact: true }).first().click();
-  await button("Add memory").click();
+  async function navigate(name) {
+    const phone = page.getByRole("button", { name: /, navigation$/ });
+    if (page.viewportSize().width < 700) {
+      await phone.click();
+      await page.getByRole("menuitem", { name, exact: true }).click();
+    } else await page.getByRole("link", { name, exact: true }).click();
+  }
+  await page.getByRole("button", { name: "Account" }).waitFor();
+  await navigate("Taste");
+  await button("Add reference").click();
   const dialog = page.locator("dialog[open]");
   assert.ok(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth));
   assert.equal(
@@ -14,7 +21,7 @@ export async function checkMemory(page) {
   );
   const details = dialog.locator('details[data-level="section"]');
   const toggle = details.locator("summary");
-  assert.equal(await toggle.innerText(), "Link, title and collections");
+  assert.equal(await toggle.innerText(), "Link and collections");
   assert.equal(await details.evaluate((el) => el.open), false);
   await toggle.press("Enter");
   await dialog.getByLabel("Link", { exact: true }).fill("javascript:alert(1)");
@@ -46,13 +53,17 @@ export async function checkMemory(page) {
   await page.reload();
   await card.locator("img").evaluate((img) => img.decode());
   await card.getByText("Print · Paper").waitFor();
-  await card.getByText("Edit").click();
+  await card.getByText("Add why").click();
+  const mark = dialog.getByRole("button", { name: "Mark a spot on the image" });
+  await mark.press("Enter");
+  await mark.press("ArrowRight");
   await dialog.locator("textarea").fill("Love the margins");
   await button("Save").click();
   await card.getByText("Love the margins").waitFor();
-  await page.getByLabel("Filter memories").click();
+  await card.getByLabel("Marked at 52% across, 50% down").waitFor();
+  await page.getByLabel("Filter references").click();
   await page.getByRole("option", { name: "Paper" }).click();
-  const search = page.getByLabel("Search memories");
+  const search = page.getByLabel("Search references");
   await search.fill("unrelated");
   assert.equal(await card.count(), 0);
   await search.fill("MARGINS");
@@ -66,21 +77,28 @@ export async function checkMemory(page) {
   await dialog.getByRole("button", { name: "Close" }).click();
   await card.getByText("Edit").click();
   await button("Delete").click();
-  const deletion = page.getByRole("dialog", { name: "Delete this memory?" });
+  const deletion = page.getByRole("dialog", { name: "Delete this reference?" });
   await deletion.getByText(/attachments/).waitFor();
-  await deletion.getByRole("button", {name: "Delete", exact:true}).click();
+  await deletion.getByRole("button", { name: "Delete", exact: true }).click();
   await page.getByText("What caught your eye?").waitFor();
   await page.reload();
   await page.getByText("What caught your eye?").waitFor();
 
-  await page.getByRole("link", {name:"Archive"}).click();
-  await page.getByRole("article").filter({hasText:"Quiet references"}).getByRole("button",{name:"Restore"}).click();
+  await navigate("Archive");
+  await page
+    .getByRole("article")
+    .filter({ hasText: "Quiet references" })
+    .getByRole("button", { name: "Restore" })
+    .click();
   await page.getByText("No deleted entries").waitFor();
-  await button("Account").click();
-  await page.getByText("Profile", { exact: true }).first().click();
-  await card.locator("img").evaluate(img => img.decode());
+  await navigate("Taste");
+  await card.locator("img").evaluate((img) => img.decode());
   await card.getByText("Love the margins").waitFor();
 
+  await button("Account").click();
+  await page.getByText("Profile", { exact: true }).first().click();
+  await button("Writing").waitFor();
+  assert.equal(await card.count(), 0);
   for (const pageName of ["Taste", "Writing", "Speaking"]) {
     await button(pageName).click();
     const text = "## " + pageName + "\n- Example";
@@ -92,7 +110,8 @@ export async function checkMemory(page) {
     assert.equal(await dialog.locator("textarea").inputValue(), text);
     await button("Close").click();
   }
-  await button("Add memory").click();
+  await page.getByText("Browse my references", { exact: false }).click();
+  await button("Add reference").click();
   await dialog.locator("textarea").fill("https://example.org/board");
   await button("Save").click();
   await page
@@ -151,5 +170,5 @@ export async function checkReviewWidth(page) {
     singleLine: true,
   });
   await review.click();
-  await page.getByRole("dialog", { name: "Add memory" }).waitFor();
+  await page.getByRole("dialog", { name: "Add reference" }).waitFor();
 }

@@ -40,7 +40,7 @@ export function Workspace() {
           try {
             const destination = sessionStorage.getItem("workbench:after-login");
             sessionStorage.removeItem("workbench:after-login");
-            if (destination && !location.hash && (destination === "#graph" || destination === "#profile" || sharedLink(destination)))
+            if (destination && !location.hash && (destination === "#graph" || destination === "#taste" || destination === "#profile" || sharedLink(destination)))
               history.replaceState(history.state, "", destination);
           } catch {
             // Storage restrictions should never block sign-in.
@@ -73,7 +73,7 @@ export function Workspace() {
     if (!cloud) return;
     try {
       const hash = location.hash;
-      if (hash === "#graph" || hash === "#profile" || sharedLink(hash))
+      if (hash === "#graph" || hash === "#taste" || hash === "#profile" || sharedLink(hash))
         sessionStorage.setItem("workbench:after-login", hash);
       else sessionStorage.removeItem("workbench:after-login");
     } catch {

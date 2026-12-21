@@ -20,7 +20,7 @@ export function DeleteDialog({ rows, busy, close, confirm, attachments }: {
   attachments?: boolean;
 }) {
   const single = rows.length === 1;
-  const subject = single ? rows[0].meta?.memory ? "memory" : rows[0].meta?.draft ? "draft" : "entry" : "entries";
+  const subject = single ? rows[0].meta?.memory ? "reference" : rows[0].meta?.draft ? "draft" : "entry" : "entries";
   const files = attachments ?? rows.some(row => row.meta?.files?.length);
   return <Modal title={single ? "Delete this " + subject + "?" : "Delete " + rows.length + " entries?"}
     close={close} busy={busy} className={s.deleteDialog}>
@@ -65,7 +65,7 @@ export function Archive({ demoRows, restore, busy }: {
             return <article key={row.id}>
               <div>
                 <h2>{label(item)}</h2>
-                <p>{item.meta?.memory ? "Memory" : item.meta?.draft ? "Draft" : "Entry"} · Permanently deleted on {expiry}</p>
+                <p>{item.meta?.memory ? "Taste" : item.meta?.draft ? "Draft" : "Entry"} · Permanently deleted on {expiry}</p>
               </div>
               <Button variant="outline" disabled={busy} onClick={async () => {
                 if (await restore(row)) setRows(previous => previous?.filter(entry => entry.id !== row.id));
