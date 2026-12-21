@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Icon } from "@/components/ui/icon";
 import { objectName } from "@/lib/icon-drawings";
 import { collectionDivider, sidebarDefaults, sidebarDividers, type SidebarBoundary } from "@/lib/workbench-foundations";
@@ -18,6 +18,8 @@ export type View = keyof typeof destinations;
 
 export function Sidebar({
   view,
+  phoneControls,
+  selectMessages,
   hash,
   collapsed,
   toggle,
@@ -34,6 +36,8 @@ export function Sidebar({
   preview,
 }: {
   view: View;
+  phoneControls?: ReactNode;
+  selectMessages?: () => void;
   hash: string;
   collapsed: boolean;
   toggle: () => void;
@@ -71,12 +75,57 @@ export function Sidebar({
   const account = (
     <button ref={photo?.account} aria-label="Account" className={s.account}>
       <Avatar src={photo?.src} />
-      <span>Ajinkya</span>
-      <span className={s.accountSettings}>
+      {!phoneControls && <span>Ajinkya</span>}
+      {!phoneControls && <span className={s.accountSettings}>
         <Icon name="chevrons-up-down" size={buttonIcon} />
-      </span>
+      </span>}
     </button>
   );
+  const accountMenu = (<Menu
+          label="Account"
+          changes={theme.components}
+          style={theme.style}
+          trigger={account}
+          actions={[
+            ...(photo?.actions ?? []),
+            {
+              label: "ajinqya.com",
+              icon: "External",
+              disabled: !!preview,
+              run: () => window.open("/", "_blank", "noopener,noreferrer"),
+            },
+            ...(sounds ? [{
+              label: sounds.enabled ? "Turn off UI sounds" : "Turn on UI sounds",
+              run: sounds.toggle,
+            }] : []),
+            ...(onLogout
+              ? [
+                  {
+                    label: "Sign out",
+                    icon: "SignOut" as const,
+                    separate: true,
+                    run: onLogout,
+                  },
+                ]
+              : []),
+          ]}
+        />);
+  if (phoneControls) {
+    const current = designActive ? "Design System" : changelog ? "Changelog" : view;
+    return <header className={s.phoneBar}>
+      <Menu label="Navigation" changes={theme.components} style={theme.style}
+        trigger={<button aria-label={current + ", navigation"} className={s.phoneTitle}>{current}<Icon name="chevron-right" size={16}/></button>}
+        actions={[
+          ...(Object.keys(destinations) as View[]).map(key=>({label:key,run:()=>go(key)})),
+          ...(selectMessages ? [{label:"Select messages",separate:true,run:selectMessages}] : []),
+          {label:"Changelog",separate:true,run:()=>{location.hash="changelog"}},
+          {label:"Design System",run:()=>{location.hash="design-system"}},
+        ]} />
+      {!tool && phoneControls}
+      <button aria-label="Search" onClick={search}><Icon name="Search" size={20}/></button>
+      {accountMenu}
+    </header>;
+  }
   return (
     <aside className={s.side} data-compact={collapsed || undefined}
       aria-label={preview ? preview.mode + " sidebar preview" : undefined}>
@@ -184,35 +233,7 @@ export function Sidebar({
           )}
         </Tooltip>
         {divider("account")}
-        <Menu
-          label="Account"
-          changes={theme.components}
-          style={theme.style}
-          trigger={account}
-          actions={[
-            ...(photo?.actions ?? []),
-            {
-              label: "ajinqya.com",
-              icon: "External",
-              disabled: !!preview,
-              run: () => window.open("/", "_blank", "noopener,noreferrer"),
-            },
-            ...(sounds ? [{
-              label: sounds.enabled ? "Turn off UI sounds" : "Turn on UI sounds",
-              run: sounds.toggle,
-            }] : []),
-            ...(onLogout
-              ? [
-                  {
-                    label: "Sign out",
-                    icon: "SignOut" as const,
-                    separate: true,
-                    run: onLogout,
-                  },
-                ]
-              : []),
-          ]}
-        />
+        {accountMenu}
       </footer>
     </aside>
   );

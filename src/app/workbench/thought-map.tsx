@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
+import type { PostPreview } from "@/lib/social-post";
 import type { GraphProps } from "./connections";
 import { Button } from "./button";
 import { Input } from "./input";
@@ -18,11 +19,13 @@ const spaceName = (v: Vertex) => (v.entry?.meta?.work ? "Clueso" : "Personal");
 
 export default function ThoughtMap({
   entries,
+  previews,
   scan,
   suggestions,
   changes,
   open,
 }: Pick<GraphProps, "entries" | "suggestions" | "changes" | "open"> & {
+  previews: Map<string,PostPreview|null|undefined>;
   scan?: { status: string; retry: () => void };
 }) {
   const stage = useRef<HTMLDivElement>(null);
@@ -46,8 +49,8 @@ export default function ThoughtMap({
     return () => observer.disconnect();
   }, []);
   const graph = useMemo(
-    () => thoughtGraph(entries, suggestions),
-    [entries, suggestions],
+    () => thoughtGraph(entries, suggestions, previews),
+    [entries, suggestions, previews],
   );
   const { width, height } = size;
   const stretch = width < 600 ? 1.3 : 2.05;

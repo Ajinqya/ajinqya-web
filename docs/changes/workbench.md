@@ -6,6 +6,8 @@
 
 ### Added
 
+- **See what you saved** Stream shows public previews for Instagram, X, YouTube and Pinterest. Tap a related thought below a post to open it. <!-- preview: compare -->
+
 - **Share a link from your iPhone** Use Save to Workbench in the share sheet, add a thought and tap Send. <!-- preview: phone -->
 - **Find related thoughts** Open Graph to explore suggestions, follow replies and link notes. Home shows related passages and a morning review of unfinished Personal entries. <!-- preview: compare -->
 - **Clean up Stream** Delete one entry or select several and confirm together. <!-- preview: erase -->
@@ -17,6 +19,8 @@
 - **Account stays in view** Changelog, Design System and Account stay at the bottom of the sidebar. On shorter screens you can scroll through collections and feature previews without losing those controls. <!-- preview: navigation -->
 
 ### Changed
+
+- **Write on your phone** Tap the page name to switch views. The composer has larger controls and follows the keyboard. Return adds a line and Send saves your message. Links use the brand colour. <!-- preview: phone -->
 
 - **Capture without picking a workspace** Workbench sorts new entries into Personal or Clueso on your device. Edit an entry to correct a guess. Replies follow the original entry. <!-- preview: reply -->
 

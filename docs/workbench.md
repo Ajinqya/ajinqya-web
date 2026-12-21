@@ -39,7 +39,7 @@ The same composer stays pinned below Home, Stream and Library. Brief confirmatio
 
 Stream is a conversation with yourself. Sent messages appear oldest first, grouped by local day and by pauses of five minutes or more. Changing workspace or replying starts a new group. Replies store the original entry ID, not a copy of its text. A quote jumps back to the original when available.
 
-Use the plus to attach files. Workbench sorts new entries into Personal or Clueso when you send or save a draft. The workspace tabs filter the view. Edit a saved entry to correct the destination. Select text to format it or type `/` for block commands. In Stream, Enter sends plain quick messages and Shift+Enter adds a line. Rich content, editing and Home keep Enter for paragraphs. Cmd/Ctrl+Enter submits. Save draft keeps unfinished messages in Library until sent.
+Use the plus to attach files. Workbench sorts new entries into Personal or Clueso when you send or save a draft. The workspace tabs filter the view. Edit a saved entry to correct the destination. Select text to format it or type `/` for block commands. In Stream on desktop, Enter sends plain quick messages and Shift+Enter adds a line. On phones Return adds a line. Tap Send to save. Tap the current page name to switch views or select messages. Use the adjacent menu to filter by workspace. Rich content, editing and Home keep Enter for paragraphs. Cmd/Ctrl+Enter submits. Save draft keeps unfinished messages in Library until sent.
 
 Library includes links attached to formatted text as well as visible URLs. Replies inherit the parent workspace. Existing entries retain their workspace on edit. Automatic drafts are classified again when sent.
 
@@ -122,9 +122,17 @@ Select a node to see its neighbors in a floating panel on the right. Follow a ne
 
 ### iPhone capture
 
-After deployment, sign into Workbench in your default browser. Install Save to Workbench or build it in Shortcuts. Receive one URL from the share sheet, URL Encode the shortcut input, append the encoded result to `https://ajinqya.com/workbench#capture=` and open that URL. Share a public web link from X or Instagram, add your observation if you like, and tap Send. The shared link follows sign-in in the same browser tab when session storage is available. If the composer opens empty, share again.
+Sign into Workbench in your default browser. Install Save to Workbench or build it in Shortcuts. Receive one URL from the share sheet, URL Encode the shortcut input, append the encoded result to `https://ajinqya.com/workbench#capture=` and open that URL. Share a public web link, add your observation if you like, and tap Send. The shared link follows sign-in in the same browser tab when session storage is available. If the composer opens empty, share again.
 
-This passes a link, without fetching the post or uploading its media. The browser can retain URLs in history. Avoid sensitive links. Use Attach for screenshots.
+Shared links open in the Stream composer. Nothing is saved until you send.
+
+### Post previews
+
+When Workbench opens or a saved entry changes, the browser checks the first link in each non-draft entry. For Instagram posts and Reels, X posts, YouTube videos and Shorts, and Pinterest Pins, the owner-only preview endpoint requests public details from the original platform using the post identifier. This includes shared short links. Workbench does not send the surrounding note or workspace name. The browser loads available thumbnail images from the platform’s image host without sending a referrer. Private posts and unavailable media may show only a link. Previews stay in memory and refresh on reload.
+
+The browser uses available captions and titles to suggest matches between saved Personal thoughts. The original note stays unchanged. Tap a related excerpt in Stream to open that thought. Use Graph to explore other matches. Video audio and frames are not analyzed.
+
+The browser can retain URLs in history. Avoid sensitive links. Use Attach for screenshots.
 
 ### Morning review
 

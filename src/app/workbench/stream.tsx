@@ -1,3 +1,6 @@
+import { PostCard } from "./post-preview";
+import type { PostPreview } from "@/lib/social-post";
+import type { Suggestion } from "./thoughts";
 import { Fragment, useMemo, type ReactNode } from "react";
 import type { JSONContent } from "@tiptap/react";
 import { Icon } from "@/components/ui/icon";
@@ -110,6 +113,7 @@ function RichText({ node }: { node: JSONContent }) {
 }
 
 function Message({
+  card,
   item,
   parent,
   reply,
@@ -117,6 +121,7 @@ function Message({
   actions,
   disabled,
 }: {
+  card: ReactNode;
   item: Entry;
   parent?: Entry;
   reply: () => void;
@@ -125,7 +130,7 @@ function Message({
   disabled: boolean;
 }) {
   const files = item.meta?.files ?? [];
-  const text = item.body !== files.map((file) => file.name).join("\n");
+  const text = !(card && /^https?:\/\/\S+$/i.test(item.body.trim())) && item.body !== files.map((file) => file.name).join("\n");
   const long = item.body.length > 520 || item.body.split("\n").length > 8;
   return (
     <article className={s.message} id={"message-" + item.id} tabIndex={-1}>
@@ -156,6 +161,7 @@ function Message({
             />
           )
         )}
+        {card}
         {files.map((file) => (
           <button className={s.fileLink} key={file.path} onClick={open}>
             <Icon name="paperclip" size={16} />
@@ -184,6 +190,7 @@ function Message({
 }
 
 export function Stream({
+  previews, suggestions,
   items,
   showSpace,
   disabled,
@@ -191,6 +198,8 @@ export function Stream({
   open,
   actions,
 }: {
+  previews: Map<string,PostPreview|null|undefined>;
+  suggestions: Suggestion[];
   items: Entry[];
   showSpace: boolean;
   disabled: boolean;
@@ -221,6 +230,7 @@ export function Stream({
                   {cluster.map((item) => (
                     <Message
                       key={item.id}
+                      card={previews.has(item.id) ? <PostCard entry={item} preview={previews.get(item.id)} matches={suggestions} open={id=>open(byId.get(id)??item)} /> : null}
                       item={item}
                       disabled={disabled}
                       parent={byId.get(item.meta?.replyTo ?? "")}

@@ -1,0 +1,98 @@
+.card {
+  width: min(360px, 100%);
+  max-width: 100%;
+  background: var(--canvas);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.card:not(:first-child) {
+  margin-top: 8px;
+}
+.card[data-source] a.link {
+  display: flex;
+  align-items: flex-start;
+  color: var(--foreground);
+  text-decoration: none;
+  gap: 12px;
+  padding: 12px;
+}
+.link img {
+  width: 29%;
+  aspect-ratio: 4/5;
+  object-fit: cover;
+  flex: none;
+}
+.copy {
+  min-width: 0;
+  flex: 1;
+}
+.head {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font: var(--font-sm);
+  color: var(--text-brand-normal);
+  margin-bottom: 6px;
+}
+.head svg {
+  margin-left: auto;
+  flex: none;
+}
+.caption {
+  white-space: pre-line;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.card button.related {
+  display: flex;
+  width: 100%;
+  gap: 8px;
+  padding: 10px 12px;
+  text-align: left;
+  align-items: flex-start;
+  border-top: 1px solid var(--border);
+  color: var(--secondary-ink);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.related svg {
+  flex: none;
+  margin-top: 2px;
+}
+.related span {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.related strong {
+  display: block;
+  color: var(--foreground);
+  font-weight: 500;
+}
+@media (max-width: 760px) {
+  .card[data-source] a.link {
+    flex-direction: column;
+  }
+  .link img {
+    width: 100%;
+    aspect-ratio: 5/3;
+    object-position: center 36%;
+  }
+  .caption {
+    font-size: 16px;
+  }
+  .head,
+  .card button.related {
+    font-size: 14px;
+  }
+}
+
+.card[data-source="YouTube"] .link img {
+  aspect-ratio: 16/9;
+}
+.card[data-source="Pinterest"] .link img {
+  aspect-ratio: auto;
+  max-height: 320px;
+  object-fit: contain;
+}

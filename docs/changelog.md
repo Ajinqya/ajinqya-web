@@ -8,6 +8,8 @@ This is the Workbench-wide log. Use the project histories for changes someone wo
 
 ## 2026-12-21
 
+- Added [post previews](workbench.md#post-previews), caption matching and a phone layout for [Workbench](changes/workbench.md).
+
 - Browser tabs now identify the active [Workbench preview](changes/workbench.md), Changelog and Illustration lab.
 
 - Shared web motion now covers [Workbench controls](changes/design-system.md) and [homepage links](changes/site.md).

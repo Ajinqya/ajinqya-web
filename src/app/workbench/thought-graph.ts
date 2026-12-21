@@ -11,7 +11,11 @@ export type Vertex = {
 };
 export type Edge = { from: Vertex; to: Vertex; suggested: boolean };
 
-export function thoughtGraph(entries: Entry[], suggestions: Suggestion[]) {
+export function thoughtGraph(
+  entries: Entry[],
+  suggestions: Suggestion[],
+  previews?: ReadonlyMap<string, { caption: string } | null | undefined>,
+) {
   const nodes = new Map<string, Vertex>();
   const edges: Edge[] = [];
   function add(id: string, label: string, entry?: Entry) {
@@ -39,8 +43,12 @@ export function thoughtGraph(entries: Entry[], suggestions: Suggestion[]) {
   const saved = entries
     .filter((e) => !e.meta?.draft)
     .sort((a, b) => a.id.localeCompare(b.id));
-  for (const entry of saved)
-    add(entry.id, entry.body.trim().split("\n")[0] || "Attachment", entry);
+  for (const entry of saved) {
+    const first = entry.body.trim().split("\n")[0];
+    const caption = previews?.get(entry.id)?.caption;
+    const label = caption && /^https?:\/\/\S+$/.test(first) ? caption : first;
+    add(entry.id, label || "Attachment", entry);
+  }
   for (const entry of saved) {
     const from = nodes.get(entry.id)!;
     if (entry.meta?.replyTo)

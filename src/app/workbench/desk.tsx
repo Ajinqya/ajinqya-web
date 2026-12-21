@@ -2,6 +2,7 @@
 
 import { Morning } from "./morning";
 import { classifyCapture, localEmbedding } from "./auto-space";
+import { usePostPreviews } from "./post-preview";
 import { useRelated } from "./use-related";
 import { Connections, type GraphProps } from "./connections";
 import { homeTitle, parseShare, suggestedRoots, type Suggestion } from "./thoughts";
@@ -205,6 +206,26 @@ export function Desk({
     () => matchMedia(phoneNavigation).matches,
     () => false,
   );
+  const shell = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const viewport = window.visualViewport;
+    const element = shell.current;
+    if (!phone || !viewport || !element) return;
+    function fit() {
+      if (!element || !viewport || viewport.scale !== 1) return;
+      element.style.setProperty("--phone-height", viewport.height + "px");
+      element.style.setProperty("--phone-top", viewport.offsetTop + "px");
+    }
+    fit();
+    viewport.addEventListener("resize", fit);
+    viewport.addEventListener("scroll", fit);
+    return () => {
+      viewport.removeEventListener("resize", fit);
+      viewport.removeEventListener("scroll", fit);
+      element.style.removeProperty("--phone-height");
+      element.style.removeProperty("--phone-top");
+    };
+  }, [phone]);
   const [selection,select]=useState<string[]|null>(null);
   const [page, setPage] = useState<View>("Home");
   const view = hash === "#graph" ? "Graph" : page;
@@ -229,7 +250,12 @@ export function Desk({
     });
     return () => { active = false; };
   }, [demo]);
-  const related=useRelated(items,demo);
+  const previews = usePostPreviews(items, demo);
+  const comparisonItems = useMemo(() => items.map(item => {
+    const caption = previews.get(item.id)?.caption;
+    return caption ? { ...item, body: item.body + "\n" + caption } : item;
+  }), [items, previews]);
+  const related=useRelated(comparisonItems,demo);
   const suggestions=useMemo(()=>[...related.matches,...storedSuggestions].filter(match=>{
     const a=items.find(i=>i.id===match.a),b=items.find(i=>i.id===match.b);
     return a && b && !a.meta?.hiddenLinks?.includes(b.id) && !b.meta?.hiddenLinks?.includes(a.id);
@@ -374,6 +400,7 @@ export function Desk({
       notify("Finish this message, then share the link again", "error");
       return;
     }
+    setPage("Stream");
     setBody(share.link);
     setEpoch(v => v + 1);
   }, [hash, hasContent, busy, recording, editing, replyId, notify]);
@@ -633,6 +660,7 @@ export function Desk({
         changes={theme.components}
         style={theme.style}
         actions={[
+          ...(phone && stream ? [{ label:"Reply",run:()=>reply(i),disabled:busy||recording }] : []),
           ...(stream
             ? [
                 {
@@ -789,6 +817,15 @@ export function Desk({
       : replying
         ? "Send reply"
         : "Send";
+  const selectionTools = selection && stream ? (
+    <div className={s.bulk}>
+      <Button size="sm" disabled={busy} onClick={() => select(null)}>Cancel</Button>
+      <Button size="sm" variant="outline" disabled={!selection.length || busy}
+        onClick={() => deleteThoughts(scoped.filter(i => !i.meta?.draft && selection.includes(i.id)))}>
+        Delete {selection.length || ""}
+      </Button>
+    </div>
+  ) : null;
   const composerPanel = (
     <div className={s.bottom} style={view === "Graph" ? { display: "none" } : undefined}>
       {!tool && toast}
@@ -834,7 +871,8 @@ export function Desk({
             insertRef={insertRich}
             placeholder={placeholder}
             disabled={busy}
-            quickSend={stream && !editing}
+            autofocus={!phone}
+            quickSend={!phone && stream && !editing}
             body={body}
             doc={meta.doc}
             change={(text, doc) => {
@@ -945,7 +983,7 @@ export function Desk({
   );
   return (
     <Controls changes={theme.components} style={theme.style}>
-      <main className={s.shell} data-collapsed={collapsed} style={theme.style}
+      <main ref={shell} className={s.shell} data-collapsed={collapsed} style={theme.style}
         onPointerDownCapture={event => {
           // Browsers match :focus-visible on clicked text fields too. Remember
           // how editing started, including clicks on labels and field padding.
@@ -971,6 +1009,14 @@ export function Desk({
           theme={theme}
           hash={hash}
           view={view}
+          phoneControls={phone && (selectionTools ?? (
+            <Menu label="Workspace" changes={theme.components} style={theme.style}
+              trigger={<button className={s.phoneSpace} aria-label={"Workspace, " + space}>
+                {space}<Icon name="chevron-right" size={14} />
+              </button>}
+              actions={spaces.map(label => ({ label, run: () => changeSpace(label) }))} />
+          ))}
+          selectMessages={stream && !tool && !busy && !recording && !editing && !replyId ? () => select([]) : undefined}
           collapsed={collapsed || phone}
           toggle={() => {
             sounds.sound(collapsed ? "expand" : "collapse");
@@ -992,18 +1038,12 @@ export function Desk({
           </div>
         )}
         <div className={s.canvas} hidden={tool} data-stream={stream}>
-          <header className={s.top}>
+          {!phone && <header className={s.top}>
             <span>
               {view}
               {demo ? " · Demo" : local ? " · Local preview" : ""}
             </span>
-            {stream && selection ? <div className={s.bulk}>
-              <Button size="sm" disabled={busy} onClick={()=>select(null)}>Cancel</Button>
-              <Button size="sm" variant="outline" disabled={!selection.length||busy}
-                onClick={()=>deleteThoughts(scoped.filter(i=>!i.meta?.draft&&selection.includes(i.id)))}>
-                Delete {selection.length||""}
-              </Button>
-            </div>:<div className={s.bulk}>
+            {selectionTools ?? <div className={s.bulk}>
             {stream&&<Button size="sm" disabled={busy||recording||!!editing||!!replyId} onClick={()=>select([])}>Select</Button>}
             <SpaceTabs
               label="Workspace"
@@ -1011,9 +1051,9 @@ export function Desk({
               value={space}
               change={changeSpace}
             /></div>}
-          </header>
+          </header>}
           {view === "Graph" ? (
-            <ThoughtMap scan={space==="Clueso"?undefined:related} key={space} entries={scoped} suggestions={suggestions}
+            <ThoughtMap scan={space==="Clueso"?undefined:related} key={space} entries={scoped} previews={previews} suggestions={suggestions}
               changes={theme.components} open={setReading} />
           ) : <ScrollArea className={s.scroll} viewport={scroll}>
             {theme.trial && (
@@ -1062,6 +1102,8 @@ export function Desk({
                 </>
               ) : stream ? (
                 <Stream
+                  previews={previews}
+                  suggestions={suggestions}
                   items={scoped}
                   showSpace={space === "All"}
                   disabled={busy || recording || !!selection}

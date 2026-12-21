@@ -809,6 +809,9 @@
   min-height: 100%;
   padding-block: var(--space-6);
 }
+/* The Stream scroll observer keeps the newest message in view while
+   thumbnails load. Browser scroll anchoring can fight that adjustment. */
+.canvas[data-stream=true] .pageViewport { overflow-anchor: none; }
 .conversation {
   margin-top: auto;
 }
@@ -1554,9 +1557,7 @@
   }
 }
 @media (max-height: 520px) {
-  .top {
-    display: none;
-  }
+  .canvas .top { min-height: 40px; height:40px; }
   .compose {
     max-height: 48dvh;
   }
@@ -3537,3 +3538,69 @@ button.pageRow[aria-current]::before {
 .shell .pair button {width:100%;text-align:left;justify-content:flex-start;gap:12px;padding:6px 8px;color:var(--foreground);border-radius:0;font:var(--font-md)}
 .pair button svg {flex:none}
 .pair span {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+
+:where(.shell) { --text-brand-normal: var(--text-accent-normal); }
+.shell .bubble a, .shell .reader article a, .shell .bottom .compose .rich a {
+  color: var(--text-brand-normal);
+}
+.phoneBar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.shell .phoneBar button {
+  min-height: 44px;
+  min-width: 44px;
+  justify-content: center;
+  gap: 5px;
+  font-size: 16px;
+}
+.shell .phoneBar .phoneTitle {
+  margin-right: auto;
+  padding-inline: 6px;
+  font-size: 18px;
+  font-weight: 600;
+}
+.phoneBar :is(.phoneTitle,.phoneSpace) svg { transform:rotate(90deg); }
+.shell .phoneBar .phoneSpace { color:var(--secondary-ink); padding-inline:6px; }
+.shell .phoneBar .account { width:44px; padding:0; }
+.phoneBar .bulk { flex-wrap: nowrap; gap:0; }
+.phoneBar:has(.bulk) > button:not(.phoneTitle) {display:none}
+@media (max-width:760px) {
+  .shell:not(.login) {
+    position:fixed;
+    inset:var(--phone-top,0px) 0 auto;
+    height:var(--phone-height,100dvh);
+    width:100%;
+  }
+  .shell .canvas { grid-template-rows:minmax(0,1fr) auto; grid-template-columns:minmax(0,1fr); }
+  .shell .canvas .bottom { width:calc(100% - 24px); margin-top:4px; padding-bottom:max(10px,env(safe-area-inset-bottom)); }
+  .shell .canvas .bottom .compose {padding:8px; max-height:calc(var(--phone-height,100dvh) * .64);}
+  .shell .canvas .bottom .compose .rich [contenteditable],
+  .shell .canvas :is(input,textarea) {
+    font-size:16px;
+    line-height:1.45;
+  }
+  .shell .canvas .bottom .rich [contenteditable] {
+    min-height:40px; max-height:calc(var(--phone-height,100dvh) * .3);
+    padding:7px 6px; word-break:break-word;
+  }
+  .shell .canvas .tools { margin-top:4px; gap:6px; flex-wrap:wrap; }
+  .shell .canvas .tools button.action { min-width:44px; min-height:44px; }
+  .shell .canvas .tools button.action svg { width:20px; height:20px; }
+  .shell .canvas .tools .submission { flex-wrap:wrap; }
+  .shell .canvas .content { width:calc(100% - 24px); }
+  .canvas[data-stream=true] .scroll .pageViewport > div { display:flex !important; flex-direction:column; width:100%; }
+  .shell .conversation .bubble { max-width:calc(100% - 48px); }
+  .shell .conversation .bubble :is(p,.rich) { font-size:16px; line-height:1.45; }
+  .shell .conversation .messageActions { flex-direction:column; gap:0; padding:0; }
+  .shell .conversation .messageActions button.action {width:44px;height:44px;}
+  .shell .conversation .messageActions button[aria-label="Reply"] {display:none;}
+  .shell .phoneBar .phoneTitle { color:var(--foreground); }
+  .shell .conversation .bubble:has(> [data-source]:only-child) {background:transparent;padding:0;}
+  .shell .conversation :is(time,h2) {font-size:13px;}
+  .actionMenu [role=menuitem] { min-height:44px; font-size:16px; }
+}

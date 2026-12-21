@@ -38,7 +38,11 @@ export function parseShare(hash: string): Share {
       const reel =
         /^(?:www\.|m\.)?instagram\.com$/i.test(url.host) &&
         /^\/reels?\/([\w-]+)\/?$/.exec(url.pathname);
-      if (!reel && candidates.length === 1 && candidate !== text)
+      const social =
+        /^(?:www\.|m\.|mobile\.)?(?:x\.com|twitter\.com|youtube\.com|youtu\.be|pin\.it|pinterest\.com|instagram\.com)$/i.test(
+          url.host,
+        );
+      if (!social && candidates.length === 1 && candidate !== text)
         return missing;
       const key = reel ? "reel:" + reel[1] : url.href;
       if (!links.has(key)) links.set(key, candidate);
