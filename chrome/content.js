@@ -167,7 +167,10 @@ if (!globalThis.workbenchInstalled) {
       .sendMessage({ action, id: item.id, url: item.url, note: text })
       .catch(() => false);
     busy = false;
-    if (!id) {
+    if (id === "sign-in") {
+      show("Sign in at ajinqya.com/workbench, then try again", action === "save" ? undefined : item, editing);
+      if (editing) note.focus();
+    } else if (!id) {
       show("Check Workbench and try again", action === "save" ? undefined : item, editing);
       if (editing) note.focus();
     } else if (action === "undo") {

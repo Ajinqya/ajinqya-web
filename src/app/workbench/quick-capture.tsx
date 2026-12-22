@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { browserReference, referenceLink } from "@/lib/social-post";
-import { archiveEntries, changeEntry, type Entry } from "./store";
+import { announceCapture, archiveEntries, changeEntry, type Entry } from "./store";
 import { sharedEntry } from "./taste-model";
 
 type Request = { url: string; action: "save" | "update" | "undo"; id?: string; note?: string };
@@ -22,6 +22,7 @@ export function QuickCapture() {
         if (action === "undo" && previous) {
           await archiveEntries([previous], false);
           recent.delete(previous.id);
+          announceCapture(previous);
           return previous.id;
         }
         if (action !== "save" && action !== "update") return false;
@@ -42,6 +43,7 @@ export function QuickCapture() {
           : entry;
         await changeEntry(next);
         recent.set(next.id, next);
+        announceCapture(next);
         if (recent.size > 200) recent.delete(recent.keys().next().value!);
         return next.id;
       } catch {

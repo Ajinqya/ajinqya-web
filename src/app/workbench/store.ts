@@ -160,6 +160,29 @@ export async function withUploads(
   }
 }
 
+// A Chrome window signals only an ID. The receiving desk reads the committed row
+// from its own storage, so no private note content travels on the channel.
+export function announceCapture(entry: Entry) {
+  try {
+    const channel = new BroadcastChannel("workbench:chrome");
+    channel.postMessage(entry.id);
+    channel.close();
+  } catch {
+    // A notification failure must not turn a successful write into a retry.
+  }
+}
+
+export async function readCapture(id: string): Promise<Entry | null> {
+  if (local) {
+    const row = JSON.parse(localStorage.getItem(prefix + id) ?? "null");
+    return row && !row.deleted_at ? row : null;
+  }
+  if (!cloud) throw Error("Storage unavailable");
+  const { data, error } = await cloud.from("entries").select("*").eq("id", id).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
 export async function listEntries(): Promise<Entry[]> {
   if (local) {
     return localEntries().filter((e): e is Entry => !("deleted_at" in e));

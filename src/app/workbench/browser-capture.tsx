@@ -15,7 +15,7 @@ import { lookupPost } from "./post-preview";
 import { ScrollArea } from "./scroll-area";
 import { hasTasteTag, toggleTasteTag } from "./memory";
 import { useSaveCapture } from "./shared-capture";
-import { changeEntry } from "./store";
+import { announceCapture, changeEntry } from "./store";
 import s from "./browser-capture.module.css";
 import w from "./workspace.module.css";
 
@@ -97,7 +97,7 @@ function CaptureForm({ reference }: { reference: BrowserReference }) {
   const [preview, show] = useState<PostPreview | null>();
   const [broken, setBroken] = useState(false);
   const [done, complete] = useState(false);
-  const { save, busy, error } = useSaveCapture(changeEntry, () => complete(true));
+  const { save, busy, error } = useSaveCapture(changeEntry, entry => { announceCapture(entry); complete(true); });
   const url = timed ? referenceLink(reference) : reference.url;
   const dirty = !done && (!!busy || !!note || tagged || !!groups.length);
 

@@ -30,7 +30,13 @@ export function Workspace() {
       try {
         if (!local) {
           if (!cloud) return setState("Sign-in isn’t configured yet.");
-          if (!signedIn) return setState(signedOut);
+          if (!signedIn) {
+            const origin = location.ancestorOrigins?.[0];
+            if (location.search === browserCaptureSearch && location.hash === "#quick" &&
+                origin?.startsWith("chrome-extension://"))
+              parent.postMessage("workbench-sign-in", origin);
+            return setState(signedOut);
+          }
           const { data, error } = await cloud.rpc("is_workbench_owner");
           if (attempt !== version) return;
           if (error) throw error;

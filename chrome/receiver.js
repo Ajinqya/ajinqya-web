@@ -9,12 +9,16 @@ function openFrame(workbench) {
       if (
         event.source !== frame.contentWindow ||
         event.origin !== origin ||
-        event.data !== "workbench-ready"
+        !["workbench-ready", "workbench-sign-in"].includes(event.data)
       )
         return;
       clearTimeout(timeout);
       window.removeEventListener("message", loaded);
-      resolve(frame.contentWindow);
+      if (event.data === "workbench-sign-in") {
+        frame.remove();
+        ready = undefined;
+        resolve(null);
+      } else resolve(frame.contentWindow);
     }
     const timeout = setTimeout(() => {
       window.removeEventListener("message", loaded);
@@ -31,9 +35,12 @@ chrome.runtime.onMessage.addListener(({ target, workbench, message }, sender, re
   ready ??= openFrame(workbench);
   ready.then(
     (frame) => {
+      if (!frame) return reply("sign-in");
       const channel = new MessageChannel();
       const timeout = setTimeout(() => {
         channel.port1.close();
+        ready = undefined;
+        document.querySelector("iframe")?.remove();
         reply(false);
       }, 15000);
       channel.port1.onmessage = (event) => {

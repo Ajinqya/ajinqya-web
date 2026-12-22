@@ -1,5 +1,6 @@
 "use client";
 
+import { readCapture } from "./store";
 import { Archive, DeleteDialog } from "./archive";
 import { EntryReader } from "./entry-reader";
 import { Morning } from "./morning";
@@ -200,6 +201,31 @@ export function Desk({
   const theme = useAppearance(hash !== "#design-system");
   const [memories, setMemories] = useState(() => initial.filter(item => item.meta?.memory));
   const [items, setItems] = useState(() => initial.filter(item => !item.meta?.memory));
+  useEffect(() => {
+    if (demo || typeof BroadcastChannel === "undefined") return;
+    const channel = new BroadcastChannel("workbench:chrome");
+    const pending = new Map<string, Promise<Entry | null>>();
+    channel.onmessage = async ({data: id}) => {
+      if (typeof id !== "string" || !/^[a-f0-9-]{36}$/i.test(id)) return;
+      const read = readCapture(id);
+      pending.set(id, read);
+      try {
+        const row = await read;
+        if (pending.get(id) !== read || (row && (row.meta?.source !== "Chrome" || row.meta.work))) return;
+        setItems(previous => {
+          const old = previous.find(item => item.id === id);
+          if (old && (old.meta?.source !== "Chrome" || (row && old.revision >= row.revision))) return previous;
+          const rest = previous.filter(item => item.id !== id);
+          return row ? [row, ...rest] : rest;
+        });
+      } catch {
+        // The next normal workspace load will pick up the committed change.
+      } finally {
+        if (pending.get(id) === read) pending.delete(id);
+      }
+    };
+    return () => { pending.clear(); channel.close(); };
+  }, [demo]);
   const pageItem = editing ?? (entryPage ? items.find(item => entryHash(item) === hash) : null);
   const [returns, setReturns] = useState<Record<string, string>>({});
   function openEntryPage(item: Entry) {
