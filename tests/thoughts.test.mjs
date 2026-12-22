@@ -106,3 +106,22 @@ test("one Instagram Reel survives captions, repeated links and Shortcut encoding
   ])
     assert.deepEqual(parseShare("#capture=" + input), { error: "missing" });
 });
+
+test("iPhone shares keep one link separate from the app caption", () => {
+  for (const url of [
+    "https://open.spotify.com/track/test?si=abc%2Fxyz",
+    "https://spotify.link/test",
+    "https://pin.it/aBc123",
+    "https://in.pinterest.com/pin/123456/",
+    "https://www.instagram.com/reel/abc/",
+    "https://x.com/example/status/123",
+    "https://t.co/test",
+    "https://youtu.be/abc?t=40",
+    "https://music.youtube.com/watch?v=abc",
+  ]) {
+    for (const value of [url, "Check this out\n" + url, url + "\n" + url]) {
+      assert.equal(sharedLink("#capture=" + encodeURIComponent(value)), url);
+    }
+  }
+  assert.equal(sharedLink("#capture=Caption https://spotify.com.example.org/track/abc"), undefined);
+});

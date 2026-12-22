@@ -6,6 +6,8 @@
 
 ### Changed
 
+- **Share to Taste from iPhone** Choose Save to Workbench, add what you like about the link and save it to Taste or send it to your Personal Stream.
+
 - **Write in Profile** Edit Taste, Writing and Speaking with the note editor or Markdown. Find Taste by its tongue icon in the sidebar.
 - **Browse Taste** Scan a masonry grid, filter by note status and sort by date or title. Read or write why you saved a reference inline. Open the thumbnail for a larger view, Edit and Delete. See the [shared labels](design-system.md).
 

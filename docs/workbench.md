@@ -154,9 +154,9 @@ Select a node to see its neighbors in a floating panel on the right. Follow a ne
 
 ### iPhone capture
 
-Sign into Workbench in your default browser. Install Save to Workbench or build it in Shortcuts. Receive one URL from the share sheet, URL Encode the shortcut input, append the encoded result to `https://ajinqya.com/workbench#capture=` and open that URL. Share a public web link, add your observation if you like, and tap Send. The shared link follows sign-in in the same browser tab when session storage is available. If the composer opens empty, share again.
+Sign into Workbench in your default browser. Install Save to Workbench or build it in Shortcuts. Receive one URL from the share sheet, URL Encode the shortcut input, append the encoded result to `https://ajinqya.com/workbench#capture=` and open that URL. The existing shortcut works without reinstalling. Sign in in the same tab to keep the shared link. If the link is missing, share again.
 
-Shared links open in the Stream composer. Nothing is saved until you send.
+Check the suggested category and optionally add why you like the reference and a title. Save to Taste stores the link and observation together in your private library. Send to Stream creates a Personal message instead. Closing the dialog saves nothing. The shortcut shares a link, leaving the original media with the source app.
 
 ### Post previews
 

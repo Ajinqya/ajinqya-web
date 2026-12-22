@@ -10,6 +10,7 @@ import { Connections } from "./connections";
 import { homeTitle, parseShare, suggestedRoots, type Suggestion } from "./thoughts";
 import { useWorkbenchSounds } from "./sounds";
 import { Changelog, useChangelog } from "./changelog";
+import { SharedCapture } from "./shared-capture";
 import { Taste } from "./taste";
 import { Profile } from "./profile";
 import { Sidebar, type View } from "./sidebar";
@@ -245,6 +246,7 @@ export function Desk({
     };
   }, [phone]);
   const [selection,select]=useState<string[]|null>(null);
+  const [shared, setShared] = useState<string>();
   const [page, setPage] = useState<View>("Home");
   const view = hash === "#graph" ? "Graph" : page;
   function setView(next: View) {
@@ -424,14 +426,12 @@ export function Desk({
       notify(share.error === "multiple" ? "Share one web link at a time" : "Couldn’t read the link. Copy it and paste it here.", "error");
       return;
     }
-    if (hasContent || busy || recording || editing || replyId) {
+    if (shared || hasContent || busy || recording || editing || replyId) {
       notify("Finish this message, then share the link again", "error");
       return;
     }
-    setPage("Stream");
-    setBody(share.link);
-    setEpoch(v => v + 1);
-  }, [hash, hasContent, busy, recording, editing, replyId, notify, setBody]);
+    setShared(share.link);
+  }, [hash, shared, hasContent, busy, recording, editing, replyId, notify]);
   useEffect(() => {
     if (!saving && !dirty && !capture.body && !capture.files.length) return;
     function warn(event: BeforeUnloadEvent) {
@@ -1316,6 +1316,19 @@ export function Desk({
         />
         {!tool && <title>{demo ? "Workbench demo" : "Workbench"}</title>}
         {photo.picker}
+        {shared && <SharedCapture url={shared} close={() => setShared(undefined)} persist={persist}
+          saved={entry => {
+            setShared(undefined);
+            if (entry.meta?.memory) {
+              location.hash = "taste";
+              notify("Saved to Taste");
+            } else {
+              setSpace("Personal");
+              go("Stream");
+              notify("Sent to Stream");
+              requestAnimationFrame(() => document.getElementById("message-" + entry.id)?.scrollIntoView({ block: "nearest" }));
+            }
+          }} />}
         {deletion && <DeleteDialog
           rows={deletion.page && editing && hasContent ? [{ ...editing, body, meta }] : deletion.rows}
           attachments={deletion.page ? !!(files.length || meta.files?.length || editing?.meta?.files?.length) : undefined}

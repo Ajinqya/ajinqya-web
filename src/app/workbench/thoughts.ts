@@ -39,7 +39,7 @@ export function parseShare(hash: string): Share {
         /^(?:www\.|m\.)?instagram\.com$/i.test(url.host) &&
         /^\/reels?\/([\w-]+)\/?$/.exec(url.pathname);
       const social =
-        /^(?:www\.|m\.|mobile\.)?(?:x\.com|twitter\.com|youtube\.com|youtu\.be|pin\.it|pinterest\.com|instagram\.com)$/i.test(
+        /^(?:(?:www\.|m\.|mobile\.)?(?:x\.com|twitter\.com|youtube\.com|youtu\.be|pin\.it|instagram\.com)|(?:[a-z]{2,3}\.)?pinterest\.(?:com|co\.uk|com\.au|com\.mx|com\.br|[a-z]{2})|music\.youtube\.com|(?:open\.)?spotify\.com|spotify\.link|spotify\.app\.link|t\.co)$/i.test(
           url.host,
         );
       if (!social && candidates.length === 1 && candidate !== text)

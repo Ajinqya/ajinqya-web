@@ -4,6 +4,7 @@ import {
   inferKind,
   kindOf,
   planImport,
+  sharedEntry,
 } from "../src/app/workbench/taste-model.ts";
 import { suggestions } from "../src/app/workbench/memory.ts";
 
@@ -94,4 +95,22 @@ test("Taste sorts by capture, edit or visible title and keeps filenames private"
     ["Recently updated", [0, 1, 2]],
     ["Title A–Z", [1, 0, 2]],
   ]) assert.deepEqual([...entries].sort(compareReferences(order)), indexes.map(i => entries[i]));
+});
+
+test("shortcut writes either a private reference or a Personal Stream message", () => {
+  const share = { id: "test", url: "https://spotify.link/song", note: "  The bridge  ", title: "  Track  ", category: "Other" };
+  assert.equal(inferKind(share.url), "Song");
+  assert.equal(inferKind("https://instagram.com/reel/abc/"), "Video");
+  assert.equal(inferKind("https://in.pinterest.com/pin/12345"), "Visual");
+  const entry = sharedEntry({ ...share, destination: "Taste" });
+  assert.equal(entry.body, "Memory");
+  assert.equal(entry.meta.work, false);
+  assert.deepEqual(entry.meta.memory, { category: "Other", title: "Track", url: share.url, observation: "The bridge" });
+  const plain = sharedEntry({...share, destination: "Taste", title: "", note: " "});
+  assert.equal(plain.meta.memory.observation, "");
+  const stream = sharedEntry({ ...share, destination: "Stream" });
+  assert.equal(stream.kind, "inbox");
+  assert.equal(stream.meta.work, false);
+  assert.equal(stream.meta.memory, undefined);
+  assert.equal(stream.body, "Track\n" + share.url + "\nThe bridge");
 });

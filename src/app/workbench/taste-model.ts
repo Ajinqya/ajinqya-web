@@ -23,9 +23,23 @@ export function inferKind(url: string, type?: string): Kind {
   if (type?.startsWith("image/")) return "Visual";
   if (URL.canParse(url)) {
     const host = new URL(url).hostname;
-    if (/(^|\.)(spotify\.com|music\.apple\.com)$/.test(host)) return "Song";
+    if (
+      /(^|\.)(spotify\.com|spotify\.link|spotify\.app\.link|music\.apple\.com)$/.test(
+        host,
+      )
+    )
+      return "Song";
     if (/(^|\.)(youtube\.com|youtu\.be)$/.test(host)) return "Video";
-    if (/(^|\.)(pinterest\.com|pin\.it|instagram\.com)$/.test(host))
+    if (
+      /(^|\.)instagram\.com$/.test(host) &&
+      /^\/(?:share\/|[\w.]+\/)?reels?\//i.test(new URL(url).pathname)
+    )
+      return "Video";
+    if (
+      /(^|\.)(pinterest\.(?:com|co\.uk|com\.au|com\.mx|com\.br|[a-z]{2})|pin\.it|instagram\.com)$/.test(
+        host,
+      )
+    )
       return "Visual";
   }
   return "Other";
@@ -92,5 +106,41 @@ export function compareReferences(order: (typeof orders)[number]) {
       return byTitle.compare(referenceTitle(a), referenceTitle(b)) || -created;
     if (order === "Recently updated") return b.updated.localeCompare(a.updated);
     return order === "Oldest first" ? created : -created;
+  };
+}
+
+export function sharedEntry({
+  id,
+  url,
+  title,
+  note,
+  category,
+  destination,
+}: {
+  id: string;
+  url: string;
+  title: string;
+  note: string;
+  category: Kind;
+  destination: "Taste" | "Stream";
+}): Entry {
+  const updated = new Date().toISOString();
+  const base = { id, updated, revision: 1 };
+  const meta = { created: updated, work: false };
+  if (destination === "Stream")
+    return {
+      ...base,
+      kind: "inbox",
+      body: [title.trim(), url, note.trim()].filter(Boolean).join("\n"),
+      meta: { ...meta, reviewed: false },
+    };
+  return {
+    ...base,
+    kind: "note",
+    body: "Memory",
+    meta: {
+      ...meta,
+      memory: { title: title.trim(), url, observation: note.trim(), category },
+    },
   };
 }
