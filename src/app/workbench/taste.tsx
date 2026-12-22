@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useId, useEffect, useRef, useState } from "react";
 import { entryFailure } from "@/lib/product-copy";
 import { useControlChanges } from "./controls";
 import { Button } from "./button";
-import { Accordion, AccordionGroup } from "./accordion";
+import { Accordion, AccordionGroup, AccordionPanel } from "./accordion";
 import { FilePicker } from "./file-picker";
 import { SingleSelect } from "./select";
 import { suggestions } from "./memory";
@@ -60,12 +60,27 @@ function referenceImage(
   name: string,
   point?: Point,
   mark?: (point: Point) => void,
+  focused = false,
 ) {
   const position = point ?? { x: 0.5, y: 0.5 };
   return (
     <span className={s.artwork}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={url} alt={name} />
+      <img
+        src={url}
+        alt={name}
+        onLoad={
+          focused
+            ? (event) => {
+                const img = event.currentTarget;
+                if (img.naturalHeight)
+                  img.style.width =
+                    Math.floor((68 * img.naturalWidth) / img.naturalHeight) +
+                    "dvh";
+              }
+            : undefined
+        }
+      />
       {point && (
         <span
           role="img"
@@ -357,27 +372,28 @@ function ReferenceEditor({
   );
 }
 
-// Avoid downloading the full archive when Taste opens.
-function AttachmentPreview({
+// Only images close to the viewport need a preview. Load videos on demand in the dialog.
+function Thumbnail({
   file,
   point,
+  open,
+  title,
 }: {
   file: Attachment;
   point?: Point;
+  open: () => void;
+  title: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
-  const [play, request] = useState(false);
   const video = file.type.startsWith("video/");
   useEffect(() => {
+    if (video) return;
     const observer = new IntersectionObserver(
       ([item]) => {
         if (item.isIntersecting) {
           setVisible(true);
-          if (!video) observer.disconnect();
-        } else if (video) {
-          setVisible(false);
-          request(false);
+          observer.disconnect();
         }
       },
       { rootMargin: "400px" },
@@ -386,21 +402,112 @@ function AttachmentPreview({
     return () => observer.disconnect();
   }, [video]);
   return (
-    <div className={s.media} ref={ref}>
-      {video && !play ? (
-        <Button variant="outline" onClick={() => request(true)}>
-          Load video
-        </Button>
-      ) : (
-        visible && (
-          <Preview
-            file={file}
-            hideFilename
-            expanded
-            imagePreview={(url) => referenceImage(url, "Reference", point)}
-          />
-        )
+    <div className={s.thumbnail} ref={ref}>
+      {visible && !video && (
+        <Preview
+          file={file}
+          hideFilename
+          expanded
+          imagePreview={(url) => referenceImage(url, title, point)}
+        />
       )}
+      <button type="button" aria-label={"Open " + title} onClick={open}>
+        {video && <span>▶ View video</span>}
+      </button>
+    </div>
+  );
+}
+
+function Why({
+  item,
+  persist,
+  notify,
+}: { item: Entry } & Pick<StorageProps, "persist" | "notify">) {
+  const id = useId();
+  const changes = useControlChanges();
+  const [open, toggle] = useState(false);
+  const [draft, write] = useState("");
+  const [busy, saving] = useState(false);
+  const [error, fail] = useState("");
+  const trigger = useRef<HTMLButtonElement>(null);
+  const memory = item.meta!.memory!;
+  const hasNote = !!memory.observation.trim();
+  async function save() {
+    if (busy || hasNote || !draft.trim()) return;
+    saving(true);
+    fail("");
+    try {
+      await persist({
+        ...item,
+        revision: item.revision + 1,
+        updated: new Date().toISOString(),
+        meta: { ...item.meta, memory: { ...memory, observation: draft } },
+      });
+      write("");
+      toggle(false);
+      trigger.current?.focus({ preventScroll: true });
+      notify("Saved to Taste");
+    } catch (e) {
+      fail(entryFailure(e, "text"));
+    } finally {
+      saving(false);
+    }
+  }
+  return (
+    <div>
+      <div className={s.row}>
+        <Tag>{kindOf(item)}</Tag>
+        <Button
+          ref={trigger}
+          size="sm"
+          variant="outline"
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={() => {
+            toggle(!open);
+            if (!open && !hasNote)
+              requestAnimationFrame(() =>
+                document
+                  .getElementById(id)
+                  ?.querySelector("textarea")
+                  ?.focus({ preventScroll: true }),
+              );
+          }}
+        >
+          {open ? "Hide why" : hasNote ? "Read why" : "Write why"}
+        </Button>
+      </div>
+      <AccordionPanel id={id} open={open}>
+        {hasNote ? (
+          <p className={s.reason}>{memory.observation}</p>
+        ) : (
+          <form
+            className={s.inlineWhy}
+            onSubmit={(e) => {
+              e.preventDefault();
+              void save();
+            }}
+          >
+            <Textarea
+              changes={changes}
+              aria-label="What do you like about it?"
+              placeholder="What do you like about it?"
+              value={draft}
+              disabled={busy}
+              onChange={(e) => write(e.target.value)}
+            />
+            {error && <p role="alert">{error}</p>}
+            <Button
+              size="sm"
+              type="submit"
+              variant="solid"
+              disabled={busy || !draft.trim()}
+            >
+              {busy ? "Saving…" : "Save"}
+            </Button>
+          </form>
+        )}
+      </AccordionPanel>
     </div>
   );
 }
@@ -592,14 +699,16 @@ export function Taste({
               {!results.length && <p>Try another word or clear your filters</p>}
               <Masonry>
                 {results.map((item) => {
-                  const { url, observation, point } = item.meta!.memory!;
+                  const { url, point } = item.meta!.memory!;
                   const file = item.meta?.files?.[0];
                   const title = referenceTitle(item);
-                  const hasNote = !!observation.trim();
+
                   return (
                     <article className={s.card} key={item.id}>
                       {file && (
-                        <AttachmentPreview
+                        <Thumbnail
+                          open={() => read(item.id)}
+                          title={title}
                           key={file.path}
                           file={file}
                           point={point}
@@ -607,30 +716,33 @@ export function Taste({
                       )}
                       <div className={s.caption}>
                         <h3>
-                          {sourceName(url) ? (
-                            <a
-                              href={url}
-                              target="_blank"
-                              rel="noopener noreferrer"
+                          {!file ? (
+                            <button
+                              className={s.titleButton}
+                              onClick={() => read(item.id)}
                             >
-                              {title} ↗
-                            </a>
+                              {title}
+                            </button>
                           ) : (
                             title
                           )}
+                          {sourceName(url) && (
+                            <a
+                              href={url}
+                              aria-label={"Visit " + sourceName(url)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              {" "}
+                              ↗
+                            </a>
+                          )}
                         </h3>
-                        <div className={s.row}>
-                          <Tag>{kindOf(item)}</Tag>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() =>
-                              hasNote ? read(item.id) : edit(item)
-                            }
-                          >
-                            {hasNote ? "Read why" : "Write why"}
-                          </Button>
-                        </div>
+                        <Why
+                          item={item}
+                          persist={storage.persist}
+                          notify={storage.notify}
+                        />
                       </div>
                     </article>
                   );
@@ -642,17 +754,29 @@ export function Taste({
       </ScrollArea>
       {selected && memory && (
         <Dialog
-          className={s.editor}
+          className={s.focusView}
           title={referenceTitle(selected)}
           close={() => read(undefined)}
         >
           {selected.meta?.files?.[0] && (
-            <AttachmentPreview
+            <Preview
               file={selected.meta.files[0]}
-              point={memory.point}
+              expanded
+              hideFilename
+              imagePreview={(url) =>
+                referenceImage(
+                  url,
+                  referenceTitle(selected),
+                  memory.point,
+                  undefined,
+                  true,
+                )
+              }
             />
           )}
-          <p className={s.reason}>{memory.observation}</p>
+          {memory.observation.trim() && (
+            <p className={s.reason}>{memory.observation}</p>
+          )}
           {sourceName(memory.url) && (
             <a href={memory.url} target="_blank" rel="noopener noreferrer">
               {sourceName(memory.url)} ↗
@@ -660,6 +784,13 @@ export function Taste({
           )}
           <div className={s.row}>
             <small>{selected.meta?.collections?.join(" · ")}</small>
+            <Button
+              onClick={() =>
+                storage.requestDelete(selected, () => read(undefined))
+              }
+            >
+              Delete
+            </Button>
             <Button
               variant="outline"
               onClick={() => {

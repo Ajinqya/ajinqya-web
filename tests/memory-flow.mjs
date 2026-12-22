@@ -54,16 +54,21 @@ export async function checkMemory(page) {
   await card.locator("img").evaluate((img) => img.decode());
   assert.doesNotMatch(await card.innerText(), /sample.png|Print · Paper/);
   await card.getByText("Write why").click();
+  assert.equal(await dialog.count(), 0);
+  await card.locator("textarea").fill("Love the margins");
+  await card.getByRole("button", { name: "Save", exact: true }).click();
+  await card.getByRole("button", { name: "Read why" }).click();
+  assert.equal(await dialog.count(), 0);
+  await card.getByText("Love the margins").waitFor();
+  await card.getByRole("button", { name: "Hide why" }).click();
+  await card.getByRole("button", { name: "Open Quiet references" }).click();
+  await dialog.getByText("Love the margins").waitFor();
+  await dialog.getByText("Print · Paper").waitFor();
+  await dialog.getByText("Edit").click();
   const mark = dialog.getByRole("button", { name: "Mark a spot on the image" });
   await mark.press("Enter");
   await mark.press("ArrowRight");
-  await dialog.locator("textarea").fill("Love the margins");
   await button("Save").click();
-  assert.doesNotMatch(await card.innerText(), /Love the margins/);
-  await card.getByText("Read why").click();
-  await dialog.getByText("Love the margins").waitFor();
-  await dialog.getByText("Print · Paper").waitFor();
-  await dialog.getByRole("button", { name: "Close" }).click();
   await card.getByLabel("Marked at 52% across, 50% down").waitFor();
   await page.getByLabel("Filter references").click();
   await page.getByRole("option", { name: "Paper" }).click();
@@ -79,8 +84,7 @@ export async function checkMemory(page) {
   await dialog.locator("input").fill("Quiet references");
   assert.equal(await dialog.getByText("Quiet references").count(), 0);
   await dialog.getByRole("button", { name: "Close" }).click();
-  await card.getByText("Read why").click();
-  await dialog.getByText("Edit").click();
+  await card.getByRole("button", { name: "Open Quiet references" }).click();
   await button("Delete").click();
   const deletion = page.getByRole("dialog", { name: "Delete this reference?" });
   await deletion.getByText(/attachments/).waitFor();
@@ -98,11 +102,9 @@ export async function checkMemory(page) {
   await page.getByText("No deleted entries").waitFor();
   await navigate("Taste");
   await card.locator("img").evaluate((img) => img.decode());
-  assert.doesNotMatch(await card.innerText(), /Love the margins/);
-  await card.getByText("Read why").click();
-  await dialog.getByText("Love the margins").waitFor();
-  await dialog.getByText("Print · Paper").waitFor();
-  await dialog.getByRole("button", { name: "Close" }).click();
+  await card.getByRole("button", { name: "Read why" }).click();
+  await card.getByText("Love the margins").waitFor();
+  assert.equal(await dialog.count(), 0);
 
   await button("Account").click();
   await page.getByText("Profile", { exact: true }).first().click();
@@ -117,8 +119,14 @@ export async function checkMemory(page) {
     await dialog.waitFor({ state: "hidden" });
     await page.reload();
     await button(pageName).click();
-    assert.equal(await dialog.locator("[contenteditable] h2").innerText(), pageName);
-    assert.equal(await dialog.locator("[contenteditable] li").innerText(), "Example");
+    assert.equal(
+      await dialog.locator("[contenteditable] h2").innerText(),
+      pageName,
+    );
+    assert.equal(
+      await dialog.locator("[contenteditable] li").innerText(),
+      "Example",
+    );
     await button("Markdown").click();
     assert.equal(await dialog.locator("textarea").inputValue(), text);
     await button("Close").click();

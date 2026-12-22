@@ -40,3 +40,12 @@ export function Accordion({ label, level, children, defaultOpen, icon, iconSize,
     </details>
   );
 }
+
+// For disclosures with a separate trigger, including actions in a card footer.
+export function AccordionPanel({ id, open, children }: { id: string; open: boolean; children: ReactNode }) {
+  return (
+    <div data-disclosure="" id={id} className={s.accordionPanel} data-open={open} inert={!open}>
+      <div>{children}</div>
+    </div>
+  );
+}

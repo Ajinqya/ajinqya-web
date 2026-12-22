@@ -12,16 +12,23 @@ export function Masonry({ children }: { children: ReactNode }) {
       const columns = style.gridTemplateColumns.split(" ").length;
       const gap = parseFloat(style.columnGap);
       const heights = Array<number>(columns).fill(0);
-      const sizes = cards.map((card) =>
-        Math.ceil(card.getBoundingClientRect().height),
-      );
+      // Assign by collapsed height so opening a note never moves other cards sideways.
+      const collapsed = Array<number>(columns).fill(0);
+      const sizes = cards.map((card) => {
+        const height = card.getBoundingClientRect().height;
+        const panel =
+          card.querySelector("[data-disclosure]")?.getBoundingClientRect()
+            .height ?? 0;
+        return { height: Math.ceil(height), base: Math.ceil(height - panel) };
+      });
       cards.forEach((card, i) => {
-        const top = Math.min(...heights);
-        const column = heights.indexOf(top);
+        const column = collapsed.indexOf(Math.min(...collapsed));
+        const top = heights[column];
+        collapsed[column] += sizes[i].base + gap;
         card.style.gridColumn = String(column + 1);
         card.style.gridRow =
-          String(top + 1) + " / span " + Math.max(1, sizes[i]);
-        heights[column] += sizes[i] + gap;
+          String(top + 1) + " / span " + Math.max(1, sizes[i].height);
+        heights[column] += sizes[i].height + gap;
       });
     }
     // Clear stale explicit columns before measuring a narrower grid.

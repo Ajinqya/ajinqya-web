@@ -4143,3 +4143,15 @@ button.pageRow[aria-current]::before {
 .archive > p { margin-bottom:var(--space-4); }
 .archive article { display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); padding:var(--space-4) 0; border-top:1px solid var(--border); }
 .archive article > div { min-width:0; }
+
+.accordionPanel {
+  display: grid;
+  grid-template-rows: 0fr;
+}
+.accordionPanel[data-open="true"] { grid-template-rows: 1fr; }
+.accordionPanel > div { min-height: 0; overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .accordionPanel {
+    transition: grid-template-rows var(--accordion-section-duration, 240ms) var(--accordion-section-easing, ease);
+  }
+}
