@@ -1,3 +1,5 @@
+import { Accordion, AccordionGroup } from "./accordion";
+import { LinkImage, useSharedPreview } from "./taste-previews";
 import { useRef, useState } from "react";
 import { entryFailure } from "@/lib/product-copy";
 import { Button } from "./button";
@@ -48,6 +50,7 @@ export function SharedCapture({
   close: () => void;
   saved: (entry: Entry) => void;
 }) {
+  const preview = useSharedPreview(url);
   const changes = useControlChanges();
   const [category, choose] = useState<Kind>(() => inferKind(url));
   const [title, name] = useState("");
@@ -82,7 +85,8 @@ export function SharedCapture({
             target="_blank"
             rel="noopener noreferrer"
           >
-            {url}
+            <LinkImage src={preview?.image} title="" />
+            {title.trim() || preview?.title || url}
           </a>
           <div className={s.row}>
             <span>Category</span>
@@ -104,15 +108,19 @@ export function SharedCapture({
               rows={3}
             />
           </label>
-          <label>
-            Title
-            <Input
-              changes={changes}
-              value={title}
-              onChange={(e) => name(e.target.value)}
-              placeholder="Optional"
-            />
-          </label>
+          <AccordionGroup changes={changes}>
+            <Accordion label="Edit title" defaultOpen={false}>
+              <label>
+                Title
+                <Input
+                  changes={changes}
+                  value={title}
+                  onChange={(e) => name(e.target.value)}
+                  placeholder={preview?.title || "Optional"}
+                />
+              </label>
+            </Accordion>
+          </AccordionGroup>
           {error && <p role="alert">{error}</p>}
           <div className={s.shareActions}>
             <Button type="submit" variant="solid">

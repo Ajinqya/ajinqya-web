@@ -325,3 +325,19 @@ dialog.document {
 .shareActions > button {
   flex: 1 0 auto;
 }
+.linkImage {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+.focusView .linkImage {
+  max-height: 60dvh;
+}
+.sharedLink .linkImage {
+  float: left;
+  width: 48px;
+  height: 48px;
+  margin-inline-end: var(--space-2);
+  object-fit: cover;
+}

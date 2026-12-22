@@ -19,6 +19,10 @@ Open [Taste](/workbench#taste) from the sidebar or phone navigation. Add a refer
 
 Import folder previews the file count and size before saving. Each image or video up to 20 MB becomes a reference in a collection named for its containing folder. Hidden paths are ignored. A repeated import skips matches on collection folder, filename, size and modification time. This is a quick repeat check, not a comparison of file contents. Import saves one file at a time. After a failure, reload and select the folder again. Videos only download on request.
 
+Share a link and add what you like. Use Edit title to give it your own name. Taste looks up public titles and thumbnails in the background, including for existing links when you open the grid. A private page or a site that blocks previews may show just the domain. Your title and uploaded files take precedence.
+
+Apply [the preview cache](workbench-taste-previews.sql) after the entries setup. The owner-only cache stores titles and image URLs separately from observations. Taste checks for updates after a day and retries a broken thumbnail once per visit. Workbench requests the public page or provider metadata with the link alone. Your browser loads the image from its host.
+
 Taste places the next reference in the shortest column. Choose newest first, oldest first, recently updated or title order. Filter by note status, category or collection. Category counts reflect the other filters. Read why expands the observation in place. Write why opens an inline note field. Open the thumbnail (or title for a reference without media) to inspect, edit or delete the reference. Filenames stay off the cards.
 
 For a design session with authorised private access, read the signed-in owner's active Profile entry with `meta.memory.page` equal to `Taste`. The Markdown is in `meta.memory.observation`. Use the same owner's active references without a page for supporting observations. Treat the page timestamp as a starting point for review. Save approved edits through Profile with its revision check. There is no background rewrite.

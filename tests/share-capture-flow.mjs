@@ -25,6 +25,7 @@ export async function checkShareCapture(page, origin) {
   await dialog.getByLabel("Category").click();
   await page.getByRole("option", { name: "Other" }).click();
   await dialog.locator("textarea").fill("The last chord");
+  await dialog.getByText("Edit title").click();
   await dialog.getByLabel("Title").fill("Finale");
   await dialog.getByRole("button", { name: "Save to Taste" }).click();
   await page.waitForURL("**#taste");

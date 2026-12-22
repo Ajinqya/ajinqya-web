@@ -82,10 +82,11 @@ export const orders = [
   "Recently updated",
   "Title A–Z",
 ] as const;
-export function referenceTitle(item: Entry) {
+export function referenceTitle(item: Entry, generated?: string) {
   const memory = item.meta!.memory!;
   const title = memory.title.trim();
   if (title && title !== item.meta?.files?.[0]?.name) return title;
+  if (generated) return generated;
   if (URL.canParse(memory.url)) {
     const host = new URL(memory.url).hostname.replace(/^www\./, "");
     if (host) return host;
@@ -93,7 +94,10 @@ export function referenceTitle(item: Entry) {
   return item.meta?.collections?.[0] || "Untitled";
 }
 
-export function compareReferences(order: (typeof orders)[number]) {
+export function compareReferences(
+  order: (typeof orders)[number],
+  titleOf = referenceTitle,
+) {
   const byTitle = new Intl.Collator("en", {
     numeric: true,
     sensitivity: "base",
@@ -103,7 +107,7 @@ export function compareReferences(order: (typeof orders)[number]) {
       b.meta?.created ?? b.updated,
     );
     if (order === "Title A–Z")
-      return byTitle.compare(referenceTitle(a), referenceTitle(b)) || -created;
+      return byTitle.compare(titleOf(a), titleOf(b)) || -created;
     if (order === "Recently updated") return b.updated.localeCompare(a.updated);
     return order === "Oldest first" ? created : -created;
   };

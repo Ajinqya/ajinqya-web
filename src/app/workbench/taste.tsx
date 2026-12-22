@@ -1,3 +1,4 @@
+import { LinkImage, useTastePreviews } from "./taste-previews";
 import { useId, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { entryFailure } from "@/lib/product-copy";
@@ -516,6 +517,9 @@ export function Taste({
   ...storage
 }: StorageProps & { entries: Entry[]; notes: Entry[] }) {
   const entries = all.filter((item) => !item.meta?.memory?.page);
+  const { values, refresh } = useTastePreviews(entries, storage.demo);
+  const titleOf = (item: Entry) =>
+    referenceTitle(item, values.get(item.meta!.memory!.url)?.title);
   const [kind, setKind] = useState<Kind | "All">("All");
   const [status, setStatus] = useState<
     "All notes" | "Missing notes" | "With notes"
@@ -541,7 +545,7 @@ export function Taste({
       (!current || item.meta?.collections?.includes(current)) &&
       [
         kindOf(item),
-        item.meta?.memory?.title,
+        titleOf(item),
         item.meta?.memory?.url,
         item.meta?.memory?.observation,
         item.meta?.files?.[0]?.name,
@@ -556,7 +560,7 @@ export function Taste({
     totals.set(kindOf(item), (totals.get(kindOf(item)) ?? 0) + 1);
   const results = matches
     .filter((item) => kind === "All" || kindOf(item) === kind)
-    .sort(compareReferences(order));
+    .sort(compareReferences(order, titleOf));
   const viewport = useRef<HTMLDivElement>(null);
   return (
     <>
@@ -699,10 +703,18 @@ export function Taste({
                 {results.map((item) => {
                   const { url, point } = item.meta!.memory!;
                   const file = item.meta?.files?.[0];
-                  const title = referenceTitle(item);
+                  const title = titleOf(item);
 
                   return (
                     <article className={s.card} key={item.id}>
+                      {!file && (
+                        <LinkImage
+                          src={values.get(url)?.image}
+                          title={title}
+                          open={() => read(item.id)}
+                          refresh={() => refresh(item)}
+                        />
+                      )}
                       {file && (
                         <Thumbnail
                           open={() => read(item.id)}
@@ -753,9 +765,16 @@ export function Taste({
       {selected && memory && (
         <Dialog
           className={s.focusView}
-          title={referenceTitle(selected)}
+          title={titleOf(selected)}
           close={() => read(undefined)}
         >
+          {!selected.meta?.files?.[0] && (
+            <LinkImage
+              src={values.get(memory.url)?.image}
+              title={titleOf(selected)}
+              refresh={() => refresh(selected)}
+            />
+          )}
           {selected.meta?.files?.[0] && (
             <Preview
               file={selected.meta.files[0]}
@@ -764,7 +783,7 @@ export function Taste({
               imagePreview={(url) =>
                 referenceImage(
                   url,
-                  referenceTitle(selected),
+                  titleOf(selected),
                   memory.point,
                   undefined,
                   true,

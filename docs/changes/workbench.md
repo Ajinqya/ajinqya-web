@@ -7,6 +7,7 @@
 ### Added
 
 - **Save to Stream from Chrome** Hover over an X post, Pin or YouTube video and click Save to keep it in your Personal Stream. Type or dictate a thought inline or tag it #taste to review later. No Workbench tab needs to stay open. See [Chrome setup](../workbench.md#chrome-capture). <!-- preview: chrome-capture -->
+- **Save a link and write why** Taste finds the title and cover when the page shares them. You can save straight away and change the title later. <!-- preview: taste-preview -->
 
 ### Fixed
 

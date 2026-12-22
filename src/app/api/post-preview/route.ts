@@ -1,3 +1,4 @@
+import { pageUrl, readPage, previewTitle } from "@/lib/taste-preview";
 import { ownerContext } from "@/lib/owner-context";
 import { socialPost } from "@/lib/social-post";
 import { instagramPreview, readX, readEmbed } from "@/lib/read-post";
@@ -41,6 +42,23 @@ async function pinDestination(short: string, signal: AbortSignal) {
   return destination.url;
 }
 
+async function readSocial(
+  post: NonNullable<ReturnType<typeof socialPost>>,
+  signal: AbortSignal,
+) {
+  return post.source === "X"
+    ? await readX(post.id, signal)
+    : post.source === "Instagram"
+      ? await instagram(post.url, signal)
+      : await readEmbed(
+          post.source,
+          post.source === "Pinterest" && post.short
+            ? await pinDestination(post.short, signal)
+            : post.url,
+          signal,
+        );
+}
+
 export async function POST(request: Request) {
   try {
     if (
@@ -52,23 +70,32 @@ export async function POST(request: Request) {
     }
     const value = await request.text();
     const post = value.length <= 512 && socialPost(value);
-    if (!post) return empty(400);
+    const taste = request.headers.get("x-workbench-preview") === "taste";
     const signal = AbortSignal.any([
       request.signal,
       AbortSignal.timeout(10000),
     ]);
-    const result =
-      post.source === "X"
-        ? await readX(post.id, signal)
-        : post.source === "Instagram"
-          ? await instagram(post.url, signal)
-          : await readEmbed(
-              post.source,
-              post.source === "Pinterest" && post.short
-                ? await pinDestination(post.short, signal)
-                : post.url,
-              signal,
-            );
+    if (taste) {
+      const url = pageUrl(post ? post.url : value);
+      if (!url) return empty(400);
+      const social = post
+        ? await readSocial(post, signal).catch(() => undefined)
+        : undefined;
+      const page =
+        (!social?.caption || !social?.image) &&
+        (!post || post.source === "Pinterest" || post.source === "YouTube")
+          ? await readPage(url, signal).catch(() => undefined)
+          : undefined;
+      const title = previewTitle(
+        social?.caption || page?.caption || social?.author || "",
+      );
+      const image = social?.image || page?.image;
+      return title || image
+        ? Response.json({ title, image }, { headers })
+        : empty(404);
+    }
+    if (!post) return empty(400);
+    const result = await readSocial(post, signal);
     return result && (result.caption || result.image)
       ? Response.json(result, { headers })
       : empty(404);

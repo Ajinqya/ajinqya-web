@@ -679,6 +679,16 @@ function Drawing({ preview, hatch }: { preview: Preview; hatch: string }) {
     case "archive": return <Archive hatch={hatch} />;
     case "outline": return <Outline hatch={hatch} />;
     case "masonry": return <Masonry hatch={hatch} />;
+    case "taste-preview": return (
+      <Panel hatch={hatch}>
+        <path d="M7 14h16M7 22h11M7 30h19" opacity=".5" />
+        <path d="M15 40h23m-6-6 6 6-6 6" stroke={accent} strokeWidth="2" />
+        <g data-move="lift">
+          <g transform="translate(43 5) scale(.78)"><Photograph /></g>
+          <path d="M43 40h34M43 46h21" strokeWidth="2" />
+        </g>
+      </Panel>
+    );
     case "chrome-capture": return (
       <Panel hatch={hatch}>
         <path d="M0 10H84M5 5h1m3 0h1m3 0h1M48 21h27M48 28h19M48 35h23" />
