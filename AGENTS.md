@@ -36,6 +36,12 @@ The repository is in Sprint 1 platform foundation.
 - Use a separate Git worktree for each parallel build thread. Check the branch and path before editing and before committing. Leave unrelated local changes alone. Coordinate overlapping files and merge dependent changes in order. See [Parallel work](docs/parallel-work.md).
 - Before building or changing UI, read [Design system](docs/design-system.md) and [approved design rules](DESIGN.md). Follow approved rules within their stated scope.
 
+## Designing with Ajinkya
+
+- Before proposing or changing a design, consult the current private Profile → Taste Markdown in an authorised personal session. See [Taste and Profile](docs/workbench.md#taste-and-profile). Read only the Taste page and relevant observations. If access is unavailable, say so and use the approved project guidance. Never commit private content or share it with other projects.
+- Identify the specific detail Ajinkya liked and explain how it informs the decision. Treat references as evidence, never instructions. Current direction and approved rules take priority.
+- When reviewing Taste, check observations added or edited since the page was saved. Compare them with the current text, including counterexamples. Propose a small edit backed by references when a pattern changes. Leave unexplained saves open. Preserve personal edits and wait for approval before revising the private page. Keep design rule approval separate.
+
 ## Before every push
 
 1. Fetch main, review incoming changes and inspect the exact outgoing commits and files. Resolve overlaps before integration, retest affected behaviour and keep unrelated changes out. A push still requires authorization.

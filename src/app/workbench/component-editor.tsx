@@ -1,3 +1,4 @@
+import { Count, Tag } from "./labels";
 import { AvatarEditor, FilePickerEditor, ModalEditor, TextareaEditor } from "./profile-design";
 import { PropertyActions } from "./studio-properties";
 import { useState } from "react";
@@ -21,6 +22,8 @@ import { Tabs } from "./tabs";
 import s from "./workspace.module.css";
 
 const editors = {
+  Count: () => <div className={s.buttonPreview}><span>Shots<Count value={2202} /></span></div>,
+  Tag: () => <div className={s.buttonPreview}><Tag>Visual</Tag><Tag>Typeface</Tag></div>,
   Avatar: AvatarEditor, Modal: ModalEditor, "File picker": FilePickerEditor, Textarea: TextareaEditor,
   "Navigation item": NavigationItemEditor, "Resize handle": ResizeHandleEditor, "Scroll area": ScrollAreaEditor,
   Accordion: AccordionEditor, "Section navigation": SectionNavigationEditor,
@@ -47,12 +50,13 @@ export function ComponentEditor({ theme, draft, change, component }: {
   const line = component === "Tabs" && tabStyle === "Line";
   const Editor = line ? LineTabsEditor : editors[component];
   const key = line ? "lineTabs" : ({
-    Avatar:"sidebarLayout", Modal:"button", "File picker":"button", Textarea:"input",
+    Count:undefined, Tag:undefined, Avatar:"sidebarLayout", Modal:"button", "File picker":"button", Textarea:"input",
     "Navigation item": "navigationItem", "Resize handle": "resizeHandle", "Scroll area": "scrollArea",
     Accordion: "accordion", "Section navigation": "sectionNavigation",
     Button: "button", Input: "input", Select: "select", Menu: "menu", Tooltip: "tooltip", Toast: "toast", KBD: "kbd",
     "Color Picker": "colorPicker", Slider: "slider", Sidebar: "sidebar", Composer: "composer", Tabs: "tabs",
   } as const)[component];
+  if (!key) return <Editor theme={theme} draft={draft} change={change} />;
   const initial = workbenchDirection.changes[key];
   const customised = !["Avatar","Modal","File picker","Textarea"].includes(component) && component !== "Sidebar" && component !== "Composer" &&
     JSON.stringify(changes[key]) !== JSON.stringify(initial);

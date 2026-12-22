@@ -2803,3 +2803,11 @@ test("The public page and workspace consume the shared product theme", () => {
     assert.match(block, /border-radius: var\(--corner-surface\)/);
   }
 });
+
+test("Select defaults and Studio preserve the smaller icon sizes", () => {
+  for (const [size, icon] of Object.entries({ sm: 10, md: 12, lg: 14 })) {
+    assert.equal(wb.selectRecipe(studio.workbenchDirection.changes, size).icon, icon);
+    const sizes = { [size]: { ...wb.selectDefaults[size], icon: 10 } };
+    assert.equal(wb.readChanges(JSON.stringify({ select: { sizes } })).select.sizes[size].icon, 10);
+  }
+});

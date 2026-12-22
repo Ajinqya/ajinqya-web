@@ -52,14 +52,18 @@ export async function checkMemory(page) {
   await card.waitFor();
   await page.reload();
   await card.locator("img").evaluate((img) => img.decode());
-  await card.getByText("Print · Paper").waitFor();
-  await card.getByText("Add why").click();
+  assert.doesNotMatch(await card.innerText(), /sample.png|Print · Paper/);
+  await card.getByText("Write why").click();
   const mark = dialog.getByRole("button", { name: "Mark a spot on the image" });
   await mark.press("Enter");
   await mark.press("ArrowRight");
   await dialog.locator("textarea").fill("Love the margins");
   await button("Save").click();
-  await card.getByText("Love the margins").waitFor();
+  assert.doesNotMatch(await card.innerText(), /Love the margins/);
+  await card.getByText("Read why").click();
+  await dialog.getByText("Love the margins").waitFor();
+  await dialog.getByText("Print · Paper").waitFor();
+  await dialog.getByRole("button", { name: "Close" }).click();
   await card.getByLabel("Marked at 52% across, 50% down").waitFor();
   await page.getByLabel("Filter references").click();
   await page.getByRole("option", { name: "Paper" }).click();
@@ -75,7 +79,8 @@ export async function checkMemory(page) {
   await dialog.locator("input").fill("Quiet references");
   assert.equal(await dialog.getByText("Quiet references").count(), 0);
   await dialog.getByRole("button", { name: "Close" }).click();
-  await card.getByText("Edit").click();
+  await card.getByText("Read why").click();
+  await dialog.getByText("Edit").click();
   await button("Delete").click();
   const deletion = page.getByRole("dialog", { name: "Delete this reference?" });
   await deletion.getByText(/attachments/).waitFor();
@@ -93,7 +98,11 @@ export async function checkMemory(page) {
   await page.getByText("No deleted entries").waitFor();
   await navigate("Taste");
   await card.locator("img").evaluate((img) => img.decode());
-  await card.getByText("Love the margins").waitFor();
+  assert.doesNotMatch(await card.innerText(), /Love the margins/);
+  await card.getByText("Read why").click();
+  await dialog.getByText("Love the margins").waitFor();
+  await dialog.getByText("Print · Paper").waitFor();
+  await dialog.getByRole("button", { name: "Close" }).click();
 
   await button("Account").click();
   await page.getByText("Profile", { exact: true }).first().click();
@@ -102,11 +111,15 @@ export async function checkMemory(page) {
   for (const pageName of ["Taste", "Writing", "Speaking"]) {
     await button(pageName).click();
     const text = "## " + pageName + "\n- Example";
+    await button("Markdown").click();
     await dialog.locator("textarea").fill(text);
     await button("Save").click();
     await dialog.waitFor({ state: "hidden" });
     await page.reload();
     await button(pageName).click();
+    assert.equal(await dialog.locator("[contenteditable] h2").innerText(), pageName);
+    assert.equal(await dialog.locator("[contenteditable] li").innerText(), "Example");
+    await button("Markdown").click();
     assert.equal(await dialog.locator("textarea").inputValue(), text);
     await button("Close").click();
   }
@@ -139,7 +152,7 @@ export async function checkReviewWidth(page) {
     );
   });
   await page.reload();
-  await page.getByText("From your notes (1)", { exact: true }).click();
+  await page.locator("summary").filter({ hasText: "From your notes" }).click();
   const review = page.getByRole("button", { name: "Review", exact: true });
   await review.waitFor();
   await page.evaluate(() => document.fonts.ready);
@@ -171,4 +184,68 @@ export async function checkReviewWidth(page) {
   });
   await review.click();
   await page.getByRole("dialog", { name: "Add reference" }).waitFor();
+}
+
+// Start on Taste in a fresh local browser context.
+export async function checkTasteLayout(p) {
+  await p.getByText("What caught your eye?").waitFor();
+  await p.evaluate(() => {
+    for (let i = 0; i < 15; i++) {
+      const id = crypto.randomUUID(),
+        updated = new Date(Date.UTC(2026, 1, i + 1)).toISOString();
+      localStorage.setItem(
+        "workbench:entry:" + id,
+        JSON.stringify({
+          id,
+          kind: "note",
+          body: "Memory",
+          revision: 1,
+          updated,
+          meta: {
+            created: updated,
+            work: false,
+            collections: ["Design"],
+            memory: {
+              title: "Study " + i + " composition".repeat((i % 5) * 2),
+              category: i % 2 ? "Typeface" : "Visual",
+              url: "",
+              observation: i % 2 ? "Typeface details" : "",
+            },
+          },
+        }),
+      );
+    }
+  });
+  await p.reload();
+  await p.locator("article").first().waitFor();
+  for (const width of [1280, 850, 375, 320, 1280]) {
+    await p.setViewportSize({ width, height: 820 });
+    await p.evaluate(
+      () =>
+        new Promise((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => done())),
+        ),
+    );
+    const cards = await p
+      .locator("article")
+      .evaluateAll((els) =>
+        els.map((el) => el.getBoundingClientRect().toJSON()),
+      );
+    const ends = new Map();
+    for (const c of cards) {
+      assert(c.right <= width);
+      if (ends.has(c.left))
+        assert(Math.abs(c.top - ends.get(c.left) - 16) < 1.1);
+      ends.set(c.left, c.bottom);
+    }
+
+    if (width === 1280) assert.equal(ends.size, 3);
+    if (width < 500) assert.equal(ends.size, 1);
+  }
+  await p.getByLabel("Filter notes").click();
+  await p.getByRole("option", { name: "Missing notes" }).click();
+  assert.equal(await p.locator("article").count(), 8);
+  await p.getByLabel("Sort references").click();
+  await p.getByRole("option", { name: "Oldest first" }).click();
+  assert.match(await p.locator("article").first().innerText(), /Study 0/);
 }

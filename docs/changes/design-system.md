@@ -2,6 +2,12 @@
 
 [All projects](../changelog.md#projects) · [Component guide](../design-system.md)
 
+## 2026-12-22
+
+### Changed
+
+- **Count and Tag** Preview raised counts and category labels in Displaying data. [Taste](workbench.md) uses both. Select icons now use 10, 12 and 14px and the tuner accepts 10px.
+
 ## 2026-12-21
 
 ### Changed

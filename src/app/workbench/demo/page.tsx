@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { Desk } from "../desk";
+import { DemoDesk } from "./demo-desk";
 import type { Entry } from "../store";
 
 export default function Demo() {
@@ -71,5 +71,5 @@ export default function Demo() {
       },
     });
   });
-  return <Desk initial={initial} demo />;
+  return <DemoDesk initial={initial} />;
 }

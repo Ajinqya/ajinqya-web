@@ -6,7 +6,17 @@ import { Accordion, AccordionGroup } from "./accordion";
 import { FilePicker } from "./file-picker";
 import { SingleSelect } from "./select";
 import { suggestions } from "./memory";
-import { inferKind, kindOf, kinds, type Kind } from "./taste-model";
+import { Count, Tag } from "./labels";
+import { Masonry } from "./masonry";
+import {
+  orders,
+  referenceTitle,
+  compareReferences,
+  inferKind,
+  kindOf,
+  kinds,
+  type Kind,
+} from "./taste-model";
 import { TasteImport } from "./taste-import";
 import { urlOf } from "./entry-views";
 import { Input, Textarea } from "./input";
@@ -251,9 +261,10 @@ function ReferenceEditor({
                   file ? "new" + file.name + file.lastModified : existing?.path
                 }
                 file={media}
+                hideFilename
                 expanded
                 imagePreview={(url) =>
-                  referenceImage(url, media.name, point, mark)
+                  referenceImage(url, title || resolved, point, mark)
                 }
               />
               {media.type.startsWith("image/") && (
@@ -273,6 +284,9 @@ function ReferenceEditor({
           <label>
             What do you like about it?
             <Textarea
+              data-initial-focus={
+                entry && !previous?.observation.trim() ? true : undefined
+              }
               changes={changes}
               placeholder="Write a thought or paste a link…"
               value={note}
@@ -280,6 +294,7 @@ function ReferenceEditor({
             />
           </label>
           <FilePicker
+            hideFilename
             file={file}
             change={(next) => {
               setFile(next);
@@ -356,12 +371,20 @@ function AttachmentPreview({
   const video = file.type.startsWith("video/");
   useEffect(() => {
     const observer = new IntersectionObserver(
-      ([item]) => setVisible(item.isIntersecting),
+      ([item]) => {
+        if (item.isIntersecting) {
+          setVisible(true);
+          if (!video) observer.disconnect();
+        } else if (video) {
+          setVisible(false);
+          request(false);
+        }
+      },
       { rootMargin: "400px" },
     );
     observer.observe(ref.current!);
     return () => observer.disconnect();
-  }, []);
+  }, [video]);
   return (
     <div className={s.media} ref={ref}>
       {video && !play ? (
@@ -372,12 +395,12 @@ function AttachmentPreview({
         visible && (
           <Preview
             file={file}
+            hideFilename
             expanded
-            imagePreview={(url) => referenceImage(url, file.name, point)}
+            imagePreview={(url) => referenceImage(url, "Reference", point)}
           />
         )
       )}
-      {video && !play && <small>{file.name}</small>}
     </div>
   );
 }
@@ -389,7 +412,13 @@ export function Taste({
 }: StorageProps & { entries: Entry[]; notes: Entry[] }) {
   const entries = all.filter((item) => !item.meta?.memory?.page);
   const [kind, setKind] = useState<Kind | "All">("All");
-  const [unexplained, setUnexplained] = useState(false);
+  const [status, setStatus] = useState<
+    "All notes" | "Missing notes" | "With notes"
+  >("All notes");
+  const [order, sort] = useState<(typeof orders)[number]>(orders[0]);
+  const [reading, read] = useState<string>();
+  const selected = entries.find((item) => item.id === reading);
+  const memory = selected?.meta?.memory;
   const [source, setSource] = useState<Entry>();
   const candidates = suggestions(notes, entries);
   const [limit, setLimit] = useState(4);
@@ -399,25 +428,30 @@ export function Taste({
   const [group, filter] = useState("");
   const names = collectionNames(entries);
   const current = names.includes(group) ? group : "";
-  const results = entries
-    .filter(
-      (item) =>
-        (kind === "All" || kindOf(item) === kind) &&
-        (!unexplained || !item.meta?.memory?.observation.trim()) &&
-        (!current || item.meta?.collections?.includes(current)) &&
-        [
-          kindOf(item),
-          item.meta?.memory?.title,
-          item.meta?.memory?.url,
-          item.meta?.memory?.observation,
-          item.meta?.files?.[0]?.name,
-          ...(item.meta?.collections ?? []),
-        ]
-          .join(" ")
-          .toLowerCase()
-          .includes(query.trim().toLowerCase()),
-    )
-    .sort((a, b) => b.updated.localeCompare(a.updated));
+  const matches = entries.filter(
+    (item) =>
+      (status === "All notes" ||
+        !!item.meta?.memory?.observation.trim() ===
+          (status === "With notes")) &&
+      (!current || item.meta?.collections?.includes(current)) &&
+      [
+        kindOf(item),
+        item.meta?.memory?.title,
+        item.meta?.memory?.url,
+        item.meta?.memory?.observation,
+        item.meta?.files?.[0]?.name,
+        ...(item.meta?.collections ?? []),
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+  );
+  const totals = new Map<Kind, number>();
+  for (const item of matches)
+    totals.set(kindOf(item), (totals.get(kindOf(item)) ?? 0) + 1);
+  const results = matches
+    .filter((item) => kind === "All" || kindOf(item) === kind)
+    .sort(compareReferences(order));
   const viewport = useRef<HTMLDivElement>(null);
   return (
     <>
@@ -426,12 +460,13 @@ export function Taste({
         <div className={s.page}>
           <div className={s.heading}>
             <div>
-              <h1>Taste</h1>
-              <small>
-                {entries.length}{" "}
-                {entries.length === 1 ? "reference" : "references"}
-                {storage.demo ? " · Demo" : local ? " · This browser only" : ""}
-              </small>
+              <h1>
+                Taste
+                <Count value={results.length} />
+              </h1>
+              {(storage.demo || local) && (
+                <small>{storage.demo ? "Demo" : "This browser only"}</small>
+              )}
             </div>
             <div className={s.actions}>
               <TasteImport
@@ -440,7 +475,7 @@ export function Taste({
                 persist={storage.persist}
                 done={() => {
                   setKind("All");
-                  setUnexplained(false);
+                  setStatus("All notes");
                   search("");
                   filter("");
                   storage.notify("Import complete");
@@ -455,7 +490,12 @@ export function Taste({
             <div className={s.suggestions}>
               <AccordionGroup changes={changes}>
                 <Accordion
-                  label={`From your notes (${candidates.length})`}
+                  label={
+                    <span>
+                      From your notes
+                      <Count value={candidates.length} />
+                    </span>
+                  }
                   defaultOpen={false}
                 >
                   <p>
@@ -503,6 +543,7 @@ export function Taste({
               <div className={s.filters}>
                 <Input
                   changes={changes}
+                  leading="Search"
                   aria-label="Search references"
                   placeholder="Search references"
                   value={query}
@@ -514,15 +555,20 @@ export function Taste({
                   options={["All", ...kinds] as const}
                   value={kind}
                   format={(key) => (key === "All" ? "All categories" : key)}
+                  count={(key) =>
+                    key === "All" ? matches.length : (totals.get(key) ?? 0)
+                  }
                   change={setKind}
                 />
-                <Button
-                  variant={unexplained ? "solid" : "outline"}
-                  aria-pressed={unexplained}
-                  onClick={() => setUnexplained(!unexplained)}
-                >
-                  Missing notes
-                </Button>
+                <SingleSelect
+                  changes={changes}
+                  label="Filter notes"
+                  options={
+                    ["All notes", "Missing notes", "With notes"] as const
+                  }
+                  value={status}
+                  change={setStatus}
+                />
                 {names.length > 0 && (
                   <SingleSelect
                     changes={changes}
@@ -535,49 +581,97 @@ export function Taste({
                     change={(key) => filter(key === "all" ? "" : key.slice(2))}
                   />
                 )}
+                <SingleSelect
+                  changes={changes}
+                  label="Sort references"
+                  options={orders}
+                  value={order}
+                  change={sort}
+                />
               </div>
               {!results.length && <p>Try another word or clear your filters</p>}
-              <div className={s.grid}>
+              <Masonry>
                 {results.map((item) => {
-                  const { url, title, observation } = item.meta!.memory!;
+                  const { url, observation, point } = item.meta!.memory!;
                   const file = item.meta?.files?.[0];
-                  const host = sourceName(url);
+                  const title = referenceTitle(item);
+                  const hasNote = !!observation.trim();
                   return (
-                    <article key={item.id}>
-                      <small>{kindOf(item)}</small>
+                    <article className={s.card} key={item.id}>
                       {file && (
                         <AttachmentPreview
                           key={file.path}
                           file={file}
-                          point={item.meta?.memory?.point}
+                          point={point}
                         />
                       )}
-                      {host && title && (
-                        <a href={url} target="_blank" rel="noopener noreferrer">
-                          {host} ↗
-                        </a>
-                      )}
-                      {title && <h3>{title}</h3>}
-                      {!title && host && (
-                        <a href={url} target="_blank" rel="noopener noreferrer">
-                          {url} ↗
-                        </a>
-                      )}
-                      {observation && <p>{observation}</p>}
-                      <div className={s.row}>
-                        <small>{item.meta?.collections?.join(" · ")}</small>
-                        <Button size="sm" onClick={() => edit(item)}>
-                          {observation.trim() ? "Edit" : "Add why"}
-                        </Button>
+                      <div className={s.caption}>
+                        <h3>
+                          {sourceName(url) ? (
+                            <a
+                              href={url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              {title} ↗
+                            </a>
+                          ) : (
+                            title
+                          )}
+                        </h3>
+                        <div className={s.row}>
+                          <Tag>{kindOf(item)}</Tag>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                              hasNote ? read(item.id) : edit(item)
+                            }
+                          >
+                            {hasNote ? "Read why" : "Write why"}
+                          </Button>
+                        </div>
                       </div>
                     </article>
                   );
                 })}
-              </div>
+              </Masonry>
             </>
           )}
         </div>
       </ScrollArea>
+      {selected && memory && (
+        <Dialog
+          className={s.editor}
+          title={referenceTitle(selected)}
+          close={() => read(undefined)}
+        >
+          {selected.meta?.files?.[0] && (
+            <AttachmentPreview
+              file={selected.meta.files[0]}
+              point={memory.point}
+            />
+          )}
+          <p className={s.reason}>{memory.observation}</p>
+          {sourceName(memory.url) && (
+            <a href={memory.url} target="_blank" rel="noopener noreferrer">
+              {sourceName(memory.url)} ↗
+            </a>
+          )}
+          <div className={s.row}>
+            <small>{selected.meta?.collections?.join(" · ")}</small>
+            <Button
+              variant="outline"
+              onClick={() => {
+                read(undefined);
+                edit(selected);
+              }}
+            >
+              Edit
+            </Button>
+          </div>
+        </Dialog>
+      )}
       {editing && (
         <ReferenceEditor
           {...storage}
@@ -592,8 +686,9 @@ export function Taste({
           saved={() => {
             setSource(undefined);
             edit(undefined);
+            if (editing !== "new") return;
             setKind("All");
-            setUnexplained(false);
+            setStatus("All notes");
             search("");
             filter("");
             viewport.current?.scrollTo(0, 0);

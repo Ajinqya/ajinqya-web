@@ -2,7 +2,7 @@ import { Properties, PropertyGroups } from "./studio-properties";
 import { useState, type CSSProperties } from "react";
 import { workbenchDirection } from "@/lib/design-studio";
 import {
-  buttonDefaults,
+  selectDefaults, selectIconRange,
   composerRole,
   controlSizes,
   defaultSelectSize,
@@ -38,7 +38,7 @@ export function SelectEditor({ theme }: { theme: Theme }) {
   const recipe = selectRecipe(changes);
   const update = (patch: SelectEdits) =>
     stage({ ...changes, select: { ...edits, ...patch } });
-  const geometry = edits?.sizes?.[size] ?? buttonDefaults[size];
+  const geometry = edits?.sizes?.[size] ?? selectDefaults[size];
   const initialSize = workbenchDirection.changes.select?.sizes?.[size];
   const resize = (patch: Partial<typeof geometry> & { triggerGap?: number }) =>
     update({
@@ -136,7 +136,7 @@ export function SelectEditor({ theme }: { theme: Theme }) {
                 change={(icons) => update({ icons })}
               />
             )}
-            <ControlFields panel={panel} theme={theme} size={size} recipe={recipe} resize={resize} />
+            <ControlFields iconRange={selectIconRange} panel={panel} theme={theme} size={size} recipe={recipe} resize={resize} />
             {panel === "Icons" && <MetricFields ranges={{ triggerGap: triggerGapRange }} values={recipe}
               edit={(_, triggerGap) => resize({ triggerGap })} />}
             <MenuFields panel={panel} values={recipe.menu}

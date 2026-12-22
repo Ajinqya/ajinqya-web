@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Count } from "./labels";
 import { Button } from "./button";
 import { Modal } from "./modal";
 import { planImport, inferKind } from "./taste-model";
@@ -105,9 +106,11 @@ export function TasteImport({
           close={() => setPlan(undefined)}
         >
           <p>
-            {plan.ready.length} ready ·{" "}
+            Ready
+            <Count value={plan.ready.length} /> ·{" "}
             {(plan.ready.reduce((n, r) => n + r.file.size, 0) / 1e6).toFixed(1)}{" "}
-            MB · {plan.skipped.length} skipped
+            MB · Skipped
+            <Count value={plan.skipped.length} />
           </p>
           <p>
             {demo
@@ -125,7 +128,10 @@ export function TasteImport({
             </div>
           )}
           <div className={s.row}>
-            <span role="status">{count} saved</span>
+            <span role="status">
+              Saved
+              <Count value={count} />
+            </span>
             {busy ? (
               <Button
                 onClick={() => {

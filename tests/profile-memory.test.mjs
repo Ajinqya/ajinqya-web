@@ -44,3 +44,21 @@ test("Markdown stays in memory metadata with a stable ID and revision per page",
     assert.equal(b.meta.memory.observation, "## Edited\n  ");
   }
 });
+
+test("Profile notes round-trip Markdown and respect newer source edits", async () => {
+  const { openPage, exportPage } = await import("../src/app/workbench/style-markdown.ts");
+  const text = "# Taste\n\n## Colour\n\nRead [Taste](/workbench#taste).\n\n- **Ink**\n- Paper";
+  const doc = openPage(text);
+  assert.equal(exportPage(doc), text);
+  assert.equal(openPage(text, doc), doc);
+  assert.equal(exportPage(openPage("# Revised", doc)), "# Revised");
+  assert.equal(openPage("", doc), undefined);
+  const columns = {
+    type: "doc",
+    content: [{ type: "workbenchColumns", content: ["One", "Two"].map(word => ({
+      type: "workbenchColumn", content: openPage(word).content,
+    })) }],
+  };
+  assert.equal(exportPage(columns), "One\n\nTwo");
+  assert.equal(openPage("One\n\nTwo", columns), columns);
+});

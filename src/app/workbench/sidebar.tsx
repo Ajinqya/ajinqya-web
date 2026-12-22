@@ -193,7 +193,7 @@ export function Sidebar({
         ))}
         <Tooltip label="Taste" enabled={collapsed} side="right">
           <a href="#taste" aria-label="Taste" aria-current={taste ? "page" : undefined}>
-            <Icon name="swatches" size={leadingIcon} />
+            <Icon name="tongue" size={leadingIcon} />
             <span>Taste</span>
           </a>
         </Tooltip>

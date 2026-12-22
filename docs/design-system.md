@@ -1,5 +1,11 @@
 # Design System
 
+## Reference labels and layout
+
+Use Count inside a label for a superscript quantity, including zero. Keep dates, values and measurements on the baseline. Tag is a compact, non-interactive category label. Both have specimens in Displaying data. Select accepts option counts separately from typeahead text. Its small, medium and large icons measure 10, 12 and 14px.
+
+Masonry lays out direct children in reading order and measures again when the available width or a card changes.
+
 ## Web motion
 
 The [shared web theme](../src/lib/workbench-foundations.ts) uses interaction timings adapted from [Transitions DS](https://transitions.dev/skill-detail.html?skill=design-system). Link underlines take 120ms to appear and 200ms to settle back. Button presses take up to 80ms and release over the configured duration. Focus rings appear immediately.

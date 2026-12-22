@@ -61,3 +61,36 @@ export function planImport(files: File[], entries: Entry[]) {
   }
   return { ready, skipped };
 }
+
+export const orders = [
+  "Newest first",
+  "Oldest first",
+  "Recently updated",
+  "Title A–Z",
+] as const;
+export function referenceTitle(item: Entry) {
+  const memory = item.meta!.memory!;
+  const title = memory.title.trim();
+  if (title && title !== item.meta?.files?.[0]?.name) return title;
+  if (URL.canParse(memory.url)) {
+    const host = new URL(memory.url).hostname.replace(/^www\./, "");
+    if (host) return host;
+  }
+  return item.meta?.collections?.[0] || "Untitled";
+}
+
+export function compareReferences(order: (typeof orders)[number]) {
+  const byTitle = new Intl.Collator("en", {
+    numeric: true,
+    sensitivity: "base",
+  });
+  return (a: Entry, b: Entry) => {
+    const created = (a.meta?.created ?? a.updated).localeCompare(
+      b.meta?.created ?? b.updated,
+    );
+    if (order === "Title A–Z")
+      return byTitle.compare(referenceTitle(a), referenceTitle(b)) || -created;
+    if (order === "Recently updated") return b.updated.localeCompare(a.updated);
+    return order === "Oldest first" ? created : -created;
+  };
+}

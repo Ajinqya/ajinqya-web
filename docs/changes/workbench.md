@@ -4,6 +4,11 @@
 
 ## 2026-12-22
 
+### Changed
+
+- **Write in Profile** Edit Taste, Writing and Speaking with the note editor or Markdown. Find Taste by its tongue icon in the sidebar.
+- **Browse Taste** Scan a masonry grid, filter by note status and sort by date or title. Read or write why you saved a reference. See the [shared labels](design-system.md).
+
 ### Added
 
 - **Keep your favourite references in Taste** Collect images, videos, typefaces, songs, films and articles. Import a folder, add why you like each reference and find the ones you want to revisit. Your Taste Markdown stays in Profile. <!-- preview: sheets -->

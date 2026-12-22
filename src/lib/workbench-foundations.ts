@@ -532,6 +532,12 @@ export const workspaceTabDefaults = { size: "md", layout: "Leading" } as const;
 export const spaces = ["All", "Personal", "Clueso"] as const;
 export const destinations = [spaces[1], spaces[2]] as const;
 export const selectVariants = ["ghost", "outline", "soft"] as const;
+export const selectDefaults: Record<ControlSize, ButtonGeometry> = {
+  sm: { ...buttonDefaults.sm, icon: 10 },
+  md: { ...buttonDefaults.md, icon: 12 },
+  lg: { ...buttonDefaults.lg, icon: 14 },
+};
+export const selectIconRange = [10, 24, 1] as const;
 export const defaultSelectSize = "lg";
 export const triggerGapRange = [0, 32, 1] as const;
 export const selectParts = {
@@ -568,7 +574,7 @@ export function selectRecipe(
 ) {
   const custom = c.select?.sizes?.[size];
   return {
-    ...(custom ?? buttonDefaults[size]),
+    ...(custom ?? selectDefaults[size]),
     triggerGap: custom?.triggerGap ?? custom?.gap ?? buttonDefaults[size].gap,
     height: controlHeight(c, size),
     variant: c.select?.variant ?? "outline",
@@ -1003,7 +1009,7 @@ export function sliderRole(part: SliderPart, c: Changes): Role {
 }
 
 export const componentTabs = [
-  "Avatar", "Modal", "File picker", "Textarea",
+  "Count", "Tag", "Avatar", "Modal", "File picker", "Textarea",
   "Button",
   "Tabs",
   "Select",
@@ -1974,7 +1980,7 @@ function validTabs(edits: TabEdits, geometryOnly = false) {
   return true;
 }
 
-function validControlSizes(sizes: ButtonEdits["sizes"]) {
+function validControlSizes(sizes: ButtonEdits["sizes"], icon: readonly number[] = controlRanges.icon) {
   if (sizes === undefined) return true;
   if (!sizes || typeof sizes !== "object" || Array.isArray(sizes)) return false;
   for (const [id, recipe] of Object.entries(sizes)) {
@@ -1984,7 +1990,7 @@ function validControlSizes(sizes: ButtonEdits["sizes"]) {
       !validComponentText(recipe.text)
     )
       return false;
-    for (const [key, [min, max, step]] of Object.entries(controlRanges)) {
+    for (const [key, [min, max, step]] of Object.entries({ ...controlRanges, icon })) {
       const value = recipe[key as keyof typeof controlRanges];
       if (
         !Number.isFinite(value) ||
@@ -2151,7 +2157,7 @@ function validSelect(edits: SelectEdits) {
     !edits ||
     typeof edits !== "object" ||
     Array.isArray(edits) ||
-    !validControlSizes(edits.sizes) ||
+    !validControlSizes(edits.sizes, selectIconRange) ||
     (edits.size !== undefined && !controlSizes.includes(edits.size)) ||
     (edits.variant !== undefined && !selectVariants.includes(edits.variant))
   )

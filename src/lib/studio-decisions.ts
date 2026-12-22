@@ -1,6 +1,6 @@
 import { scaleSettings, workbenchDirection, type Direction } from "./design-studio";
 import {
-  buttonDefaults, buttonMotion, controlHeights, controlSizes, defaultInputSize, defaultMenuSize,
+  buttonDefaults, selectDefaults, buttonMotion, controlHeights, controlSizes, defaultInputSize, defaultMenuSize,
   colorPickerDefaults, defaultSelectSize, selectRecipe, inputGeometry, inputShadowDefaults, navigationRecipes, kbdDefaults, lineTabDefaults, lineTabRecipe, menuDefaults,
   sidebarDefaults, sidebarText, sliderDefaults, tabDefaults, tabRecipe, toastDefaults, tooltipDefaults,
   workspaceTabDefaults, tabSizes, type Changes, type ControlSize, type componentTabs,
@@ -12,7 +12,7 @@ export type DecisionEditor = Component | Foundation;
 export type DecisionScope = DecisionEditor | "Global" | "All";
 
 const componentKeys = {
-  Avatar: ["sidebarLayout"], Modal: ["button"], "File picker": ["button"], Textarea: ["input"],
+  Tag: [], Count: [], Avatar: ["sidebarLayout"], Modal: ["button"], "File picker": ["button"], Textarea: ["input"],
   "Color Picker": ["colorPicker"], Button: ["button"], Tabs: ["tabs", "lineTabs"], Select: ["select"], Input: ["input"],
   Tooltip: ["tooltip"], Toast: ["toast"], KBD: ["kbd"], Slider: ["slider"], Menu: ["menu"],
   "Navigation item": ["navigationItem"], "Resize handle": ["resizeHandle"], "Scroll area": ["scrollArea"],
@@ -38,7 +38,7 @@ function recipes(c: Changes) {
       sizes: sizes(id => c.input?.sizes?.[id] ?? inputGeometry(id)) },
     select: { size: defaultSelectSize, variant: "outline", ...c.select,
       menu: { ...menuDefaults, ...c.select?.menu },
-      sizes: sizes(id => ({ ...(c.select?.sizes?.[id] ?? buttonDefaults[id]), triggerGap: selectRecipe(c, id).triggerGap })) },
+      sizes: sizes(id => ({ ...(c.select?.sizes?.[id] ?? selectDefaults[id]), triggerGap: selectRecipe(c, id).triggerGap })) },
     menu: { size: defaultMenuSize, icons: true, ...c.menu,
       surface: { ...menuDefaults, ...c.menu?.surface }, sizes: sizes(id => c.menu?.sizes?.[id] ?? inputGeometry(id)) },
     tabs: { ...tabDefaults, ...workspaceTabDefaults, ...c.tabs,

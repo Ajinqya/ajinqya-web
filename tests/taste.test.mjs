@@ -80,3 +80,18 @@ test("Taste suggestions include explicit tags and exclude work and draft notes",
       0,
     );
 });
+
+test("Taste sorts by capture, edit or visible title and keeps filenames private", async () => {
+  const { compareReferences, referenceTitle } = await import("../src/app/workbench/taste-model.ts");
+  const entries = ["Study 10", "Study 2", "photo.jpg"].map((title, i) => ({
+    updated: String(3 - i),
+    meta: { created: String(i), files: [{ name: "photo.jpg" }], memory: { title, url: "" } },
+  }));
+  assert.equal(referenceTitle(entries[2]), "Untitled");
+  for (const [order, indexes] of [
+    ["Newest first", [2, 1, 0]],
+    ["Oldest first", [0, 1, 2]],
+    ["Recently updated", [0, 1, 2]],
+    ["Title A–Z", [1, 0, 2]],
+  ]) assert.deepEqual([...entries].sort(compareReferences(order)), indexes.map(i => entries[i]));
+});

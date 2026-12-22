@@ -3,7 +3,7 @@ import { defaultColors, interactionValues, oklch, resolveColors, staticColors, u
 import { defaults, normalize, type Appearance } from "./appearance";
 import {
   type Changes, type ControlSize, type Mode, type Step,
-  accordionEasings, motionDurations, webMotion, buttonDefaults, colorPickerVariables, composerInputFont, composerRole, controlHeight, controlSizes, controlSizeIssues,
+  accordionEasings, motionDurations, webMotion, buttonDefaults, selectDefaults, colorPickerVariables, composerInputFont, composerRole, controlHeight, controlSizes, controlSizeIssues,
   failures, inputRole, inputShadow, inputGeometry, preserveOverrides, readChanges, resolveFoundation, navigationVariables, noticeVariables, sidebarVariables, scale, steps,
   canonicalRole, upgradeColorNames, upgradeTabSizes, tabSizes,
   typeIssues, typeVariables, typography, families, primitives, textRoles, tabRecipe, tabRole, selectionCss, type Role,
@@ -165,7 +165,7 @@ export function sizeGroup(c: Changes, id: ControlSize, edit: {
 }): Changes {
   const button = { ...(c.button?.sizes?.[id] ?? buttonDefaults[id]), ...edit };
   const input = { ...(c.input?.sizes?.[id] ?? inputGeometry(id)), ...edit };
-  const select = { ...(c.select?.sizes?.[id] ?? buttonDefaults[id]), ...edit };
+  const select = { ...(c.select?.sizes?.[id] ?? selectDefaults[id]), ...edit };
   const tab = {
     ...(edit.radius !== undefined && { radius: edit.radius }),
     ...(edit.padding !== undefined && { padding: edit.padding }),
@@ -256,7 +256,7 @@ export function variables(d: Direction, pair: ReturnType<typeof resolveFoundatio
   for (const id of controlSizes) {
     vars["--control-height-" + id] = controlHeight(c, id) + "px";
     vars["--input-" + id + "-radius"] = (c.input?.sizes?.[id] ?? inputGeometry(id)).radius + "px";
-    vars["--select-" + id + "-radius"] = (c.select?.sizes?.[id] ?? buttonDefaults[id]).radius + "px";
+    vars["--select-" + id + "-radius"] = (c.select?.sizes?.[id] ?? selectDefaults[id]).radius + "px";
     const geometry = c.button?.sizes?.[id] ?? buttonDefaults[id];
     for (const key of ["padding", "radius", "gap", "icon"] as const)
       vars["--button-" + id + "-" + key] = geometry[key] + "px";

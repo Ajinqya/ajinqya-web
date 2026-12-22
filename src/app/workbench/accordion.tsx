@@ -14,7 +14,7 @@ export function AccordionGroup({ changes, children }: { changes: Changes; childr
 
 // Each parent gives its immediate children a private native disclosure group.
 export function Accordion({ label, level, children, defaultOpen, icon, iconSize, iconPosition, preferred }: {
-  label: string;
+  label: ReactNode;
   level?: AccordionLevel;
   children: ReactNode;
   defaultOpen?: boolean;

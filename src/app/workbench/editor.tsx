@@ -64,6 +64,7 @@ export function Editor({
   change,
   insertRef,
   inline = false,
+  trailingParagraph = true,
   media,
   pickMedia,
   mediaRef,
@@ -75,6 +76,7 @@ export function Editor({
   disabled = false,
 }: {
   inline?: boolean;
+  trailingParagraph?: boolean;
   media?: DocumentMedia;
   pickMedia?: () => void;
   mediaRef?: Ref<(ids: string[]) => void>;
@@ -87,7 +89,7 @@ export function Editor({
   insertRef?: Ref<(text: string) => void>;
   body: string;
   doc?: JSONContent;
-  change?: (value: string, doc?: JSONContent) => void;
+  change?: (value: string, doc: JSONContent | undefined, document: JSONContent) => void;
 }) {
   const changes = useControlChanges();
   const [url, setUrl] = useState<string | null>(null);
@@ -115,7 +117,7 @@ export function Editor({
       Column,
       Columns,
       StarterKit.configure({
-        trailingNode: inline ? { notAfter: ["heading"] } : {},
+        trailingNode: !trailingParagraph ? false : inline ? { notAfter: ["heading"] } : {},
         link: { openOnClick: !change, defaultProtocol: "https" },
       }),
     ],
@@ -162,7 +164,7 @@ export function Editor({
       const json = editor.getJSON();
       const plain = json.content?.every(node => node.type === "paragraph" &&
         !node.content?.some(child => child.type !== "text" || child.marks?.length));
-      change?.(editor.getText({ blockSeparator: "\n" }), plain ? undefined : json);
+      change?.(editor.getText({ blockSeparator: "\n" }), plain ? undefined : json, json);
     },
   });
   useImperativeHandle(mediaRef, () => ids => {

@@ -21,7 +21,11 @@ export function Modal({
     const dialog = ref.current!;
     dialog.showModal();
     dialog
-      .querySelector<HTMLElement>("input:not([type=file]), textarea")
+      .querySelector<HTMLElement>(
+        dialog.querySelector("[data-initial-focus]")
+          ? "[data-initial-focus]"
+          : "input:not([type=file]), textarea",
+      )
       ?.focus();
     return () => dialog.close();
   }, []);

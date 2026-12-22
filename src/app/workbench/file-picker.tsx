@@ -6,12 +6,14 @@ export function FilePicker({
   change,
   accept,
   disabled,
+  hideFilename,
   label = "Choose file",
 }: {
   file?: File;
   change: (file?: File) => void;
   accept?: string;
   disabled?: boolean;
+  hideFilename?: boolean;
   label?: string;
 }) {
   const input = useRef<HTMLInputElement>(null);
@@ -45,7 +47,7 @@ export function FilePicker({
         {file ? "Replace file" : label}
       </Button>
       <small aria-live="polite" style={{ overflowWrap: "anywhere" }}>
-        {file?.name}
+        {!hideFilename && file?.name}
       </small>
       {file && (
         <Button disabled={disabled} onClick={() => change(undefined)}>

@@ -45,6 +45,7 @@ export function Preview({
   file,
   remove,
   expanded = false,
+  hideFilename = false,
   imagePreview,
 }: {
   file: Attachment | File;
@@ -55,6 +56,7 @@ export function Preview({
   adjust?: (layout: ImageLayout) => void;
   remove?: () => void;
   expanded?: boolean;
+  hideFilename?: boolean;
   imagePreview?: (url: string) => React.ReactNode;
 }) {
   const changes = useControlChanges();
@@ -195,10 +197,10 @@ export function Preview({
       ))}
       {expanded && url && file.type.startsWith("video/") && <video controls preload="metadata" src={url} />}
       {url && file.type.startsWith("audio/") && <audio controls src={url} />}
-      <a href={url || undefined} download={file.name}>
+      {hideFilename ? (failed && <span>Unavailable</span>) : <a href={url || undefined} download={file.name}>
         {file.name}
         {failed ? " · Unavailable" : ""}
-      </a>
+      </a>}
       {remove && (
         <Tooltip label="Remove attachment">
           <Button aria-label="Remove attachment" size="md" onClick={remove}

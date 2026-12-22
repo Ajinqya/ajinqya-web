@@ -200,18 +200,19 @@ export function MetricFields<K extends Metric>({ ranges, values, edit, group, la
 
 type ControlRecipe = Record<keyof typeof controlRanges, number> & { text: ComponentText };
 
-export function ControlFields({ panel, theme, size, recipe, resize, icons = true, item = false }: {
+export function ControlFields({ panel, theme, size, recipe, resize, iconRange, icons = true, item = false }: {
   panel: string;
   theme: Theme;
   size: ControlSize;
   recipe: ControlRecipe;
   resize: (patch: Partial<ControlRecipe>) => void;
+  iconRange?: readonly [number, number, number];
   icons?: boolean;
   item?: boolean;
 }) {
   const { icon, gap, ...geometry } = controlRanges;
   if (panel === "Icons" && icons)
-    return <MetricFields ranges={{ icon, gap }} values={recipe} labels={{ gap: "Icon gap" }}
+    return <MetricFields ranges={{ icon: iconRange ?? icon, gap }} values={recipe} labels={{ gap: "Icon gap" }}
       edit={(key, value) => resize({ [key]: value })} />;
   if (panel !== "Size & type") return null;
   return <>

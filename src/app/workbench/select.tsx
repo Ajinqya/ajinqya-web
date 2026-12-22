@@ -1,3 +1,4 @@
+import { Count } from "./labels";
 import * as Select from "@radix-ui/react-select";
 import { createContext, useContext, useState, type CSSProperties } from "react";
 import { Icon } from "@/components/ui/icon";
@@ -54,6 +55,7 @@ export function WorkspaceSelect(
 
 export function SingleSelect<T extends string>({
   options,
+  count,
   format = (item) => item,
   swatch,
   icons,
@@ -66,6 +68,7 @@ export function SingleSelect<T extends string>({
   preview,
 }: Props<T> & {
   options: readonly T[];
+  count?: (item: T) => number;
   format?: (item: T) => string;
   swatch?: (item: T) => string;
   icons?: Partial<Record<T, Glyph | null>>;
@@ -128,7 +131,7 @@ export function SingleSelect<T extends string>({
             {(options.length > 10 ? [value] : options).map((item) => (
               <span key={item} aria-hidden={item !== value}>
                 {mark(item)}
-                <span>{format(item)}</span>
+                <span>{format(item)}{count && <Count value={count(item)} />}</span>
               </span>
             ))}
           </span>
@@ -156,7 +159,7 @@ export function SingleSelect<T extends string>({
                   className={s.selectItem}
                 >
                   {mark(item)}
-                  <Select.ItemText>{format(item)}</Select.ItemText>
+                  <Select.ItemText>{format(item)}{count && <Count value={count(item)} />}</Select.ItemText>
                   <span className={s.pickCheck}>
                     <Select.ItemIndicator>
                       <Icon name="check" />
@@ -184,7 +187,7 @@ export function SingleSelect<T extends string>({
               onClick={() => change(item)}
             >
               {mark(item)}
-              {format(item)}
+              <span>{format(item)}{count && <Count value={count(item)} />}</span>
               <span className={s.pickCheck}>
                 {value === item && <Icon name="check" />}
               </span>
