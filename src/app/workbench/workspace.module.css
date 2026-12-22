@@ -3997,8 +3997,10 @@ button.pageRow[aria-current]::before {
 @keyframes featureIn {
   from { opacity: 0; transform: translateY(6px); filter: blur(3px); }
 }
-.featureTitle {
+.side .featureCard a > .featureTitle {
   display: -webkit-box;
+  white-space: normal;
+  min-height: 2lh;
   padding-inline: 6px;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;

@@ -6,27 +6,27 @@
 
 ### Changed
 
-- **Count and Tag** Preview raised counts and category labels in Displaying data. [Taste](workbench.md) uses both. Select icons now use 10, 12 and 14px and the tuner accepts 10px.
+- **Count and Tag** Preview raised counts and category labels in Displaying data. [Taste](workbench.md) uses both. Select icons now use 10, 12 and 14px and the tuner accepts 10px. <!-- preview: tag -->
 
 ## 2026-12-21
 
 ### Changed
 
-- **Menu in the editor** The [Workbench slash menu](workbench.md) uses the shared Menu styles and keeps focus in the text while you filter commands.
-- **Quicker feedback on controls** Buttons press to 97% by default. Tabs and popups take 250ms to move into place. Menus and selects close in at most 150ms. Focus rings and tooltip dismissal are immediate. See [web motion](../design-system.md#web-motion). <!-- preview: tabs -->
+- **Menu in the editor** The [Workbench slash menu](workbench.md) uses the shared Menu styles and keeps focus in the text while you filter commands. <!-- preview: slash -->
+- **Quicker feedback on controls** Buttons press to 97% by default. Tabs and popups take 250ms to move into place. Menus and selects close in at most 150ms. Focus rings and tooltip dismissal are immediate. See [web motion](../design-system.md#web-motion). <!-- preview: press -->
 - **Two sizes for tabs** Both tab styles now offer small and medium. Medium is the default. Workspace tabs start without icons. Medium line tabs use a 12px gap between tabs, a 4px extra line gap and the strong brand underline. <!-- preview: tabs -->
   - Line tabs highlight only the label and any icon on hover. The gap above the underline stays clear and clickable.
-- **A new default avatar** The sidebar and its Studio preview use the avatar generator’s starter portrait by default. <!-- preview: avatar -->
+- **A new default avatar** The sidebar and its Studio preview use the avatar generator’s starter portrait by default. <!-- preview: avatar-grid -->
 
 ### Added
 
-- **One theme for Workbench and ajinqya.com** Added a [shared web theme](../design-system.md#shared-web-theme) and propagation checks for Workbench and ajinqya.com. Grid steps remain available when a spacing role changes. <!-- preview: theme -->
+- **One theme for Workbench and ajinqya.com** Added a [shared web theme](../design-system.md#shared-web-theme) and propagation checks for Workbench and ajinqya.com. Grid steps remain available when a spacing role changes. <!-- preview: shared-theme -->
 
 ## 2026-12-20
 
 ### Added
 
-- **Find a colour by name** Search the palette from a component, KBD or Typography. Each field suggests relevant colours first. Pin the Color Picker to compare light and dark previews. <!-- preview: palette -->
+- **Find a colour by name** Search the palette from a component, KBD or Typography. Each field suggests relevant colours first. Pin the Color Picker to compare light and dark previews. <!-- preview: swatches -->
   - Tune the [Color Picker](../design-system.md#workbench-color-picker) under Components → Form. Pin the menu to compare themes or use Live to test the popover.
   - Search the full semantic palette in [KBD](../design-system.md#workbench-keyboard-shortcuts) and Typography. Colors uses the same picker to search hues, ramp steps and preview levels.
   - Search all component colour tokens inline. Each field recommends its own family first.
@@ -68,7 +68,7 @@
 
 ### Changed
 
-- **A steadier layout between editors** Studio uses line tabs and keeps the same content width as you switch editors. <!-- preview: tabs -->
+- **A steadier layout between editors** Studio uses line tabs and keeps the same content width as you switch editors. <!-- preview: layout -->
   - Changed Design System to use shared line tabs and a consistent editor width.
 
 ## 2026-12-16

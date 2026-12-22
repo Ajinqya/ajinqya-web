@@ -8,6 +8,8 @@ This is the Workbench-wide log. Use the project histories for changes someone wo
 
 ## 2026-12-22
 
+- Restored distinct [illustrations](workbench.md#changelog) across all five project histories and the [New in Workbench card](changes/workbench.md#2026-12-22). The changelog tests flag missing and reused drawings.
+
 - Added [30-day recovery](workbench.md#archive-retention) for deleted [Workbench entries](changes/workbench.md).
 
 ## 2026-12-21

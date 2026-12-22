@@ -19,6 +19,20 @@ test("The changelog ignores navigation and templates, resets types and preserves
   ]);
 });
 
+test("Each published update has its own illustration across all project histories", () => {
+  const illustrated = new Map();
+  for (const [file, project] of Object.entries(projects)) {
+    const source = readFileSync(new URL("../docs/changes/" + file + ".md", import.meta.url), "utf8");
+    for (const item of parseChanges(source, project)) {
+      const label = project + " / " + (item.title ?? item.text);
+      assert.ok(item.preview, label + " needs a recognised preview marker");
+      assert.ok(!illustrated.has(item.preview),
+        label + " reuses " + item.preview + " from " + illustrated.get(item.preview));
+      illustrated.set(item.preview, label);
+    }
+  }
+});
+
 test("Each project bullet appears once under a real calendar date", () => {
   for (const [file, name] of Object.entries(projects)) {
     const source = readFileSync(new URL("../docs/changes/" + file + ".md", import.meta.url), "utf8");

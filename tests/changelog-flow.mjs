@@ -1,5 +1,10 @@
 import assert from "node:assert/strict";
 
+// Ignore the instance-specific hatching ID and the preview name on the outer SVG.
+function artwork(svg) {
+  return svg.innerHTML.replaceAll(svg.querySelector("pattern").id, "hatch");
+}
+
 // Use a fresh desktop demo context. These fixtures never read account data.
 export async function checkFeatureCard(page) {
   assert.equal(new URL(page.url()).pathname, "/workbench/demo");
@@ -12,8 +17,6 @@ export async function checkFeatureCard(page) {
       title, project: "Workbench", date: "2026-12-20", kind: "Added", text: "Details",
       preview: ["sheets", "avatar", "sound"][i],
     }));
-  // Each instance gets its own pattern ID. Compare the drawing geometry.
-  const paths = svg => [...svg.querySelectorAll("path")].map(path => path.getAttribute("d"));
   async function checkAccent(drawing) {
     const result = await drawing.evaluate(svg => {
       const style = getComputedStyle(svg);
@@ -62,13 +65,13 @@ export async function checkFeatureCard(page) {
       await previous.press("ArrowRight");
       for (let i = 0; i < count; i++) {
         await check(i);
-        const shape = await link.locator("svg").evaluate(paths);
+        const shape = await link.locator("svg").evaluate(artwork);
         await link.locator("svg").click();
         const heading = page.locator("article[data-feature] h3");
         assert.equal(await heading.innerText(), feed[i].title);
         const drawing = page.locator("article[data-feature] svg");
         await checkAccent(drawing);
-        assert.deepEqual(await drawing.evaluate(paths), shape);
+        assert.equal(await drawing.evaluate(artwork), shape);
         assert.equal(await page.locator("article svg").count(), length);
         await page.goBack();
         await card.waitFor();
@@ -115,17 +118,35 @@ export async function checkIllustrationMotion(page) {
   }
 
   await card.waitFor();
+  const featured = new Map();
   for (let i = 0; i < 3; i++) {
-    await check(card.locator("[data-preview-art]"));
+    const drawing = card.locator("[data-preview-art]");
+    await check(drawing);
+    const title = card.getByRole("link").locator("span");
+    assert.ok(await title.evaluate(el => el.scrollWidth <= el.clientWidth), await title.innerText());
+    featured.set(await drawing.getAttribute("data-preview-art"), await drawing.evaluate(artwork));
     await card.getByRole("button", { name: "Next feature" }).click();
   }
+  assert.equal(featured.size, 3);
   await page.getByRole("link", { name: "Changelog", exact: true }).click();
   const updates = page.getByRole("region", { name: "Updates" });
   const entries = updates.locator("article");
   await entries.first().waitFor();
   const drawings = updates.locator("[data-preview-art]");
   assert.equal(await drawings.count(), await entries.count());
-  for (const drawing of await drawings.all()) await check(drawing);
+  const seen = new Map();
+  for (const drawing of await drawings.all()) {
+    const name = await drawing.getAttribute("data-preview-art");
+    const shape = await drawing.evaluate(artwork);
+    assert.ok(!seen.has(shape), name + " repeats the drawing for " + seen.get(shape));
+    seen.set(shape, name);
+    if (featured.has(name)) {
+      assert.equal(shape, featured.get(name));
+      featured.delete(name);
+    }
+    await check(drawing);
+  }
+  assert.equal(featured.size, 0, "Every featured drawing appears in the changelog");
   for (const width of [1280, 375, 320]) {
     await page.setViewportSize({ width, height: 800 });
     const misplaced = await entries.evaluateAll(nodes => nodes.filter(node => {

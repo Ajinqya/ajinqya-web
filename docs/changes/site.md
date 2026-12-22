@@ -6,8 +6,8 @@
 
 ### Changed
 
-- **Smoother link feedback** Homepage link underlines brighten on hover and fade back more slowly. Reduced motion keeps the change immediate. <!-- preview: cursor -->
-- **A shared type scale for the homepage** The homepage and greeting use the shared type scale, spacing and neutral palette. The homepage keeps a dark canvas and uses 16px body text. <!-- preview: homepage -->
+- **Smoother link feedback** Homepage link underlines brighten on hover and fade back more slowly. Reduced motion keeps the change immediate. <!-- preview: underline -->
+- **A shared type scale for the homepage** The homepage and greeting use the shared type scale, spacing and neutral palette. The homepage keeps a dark canvas and uses 16px body text. <!-- preview: scale -->
 
 ## 2026-12-20
 

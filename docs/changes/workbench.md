@@ -4,73 +4,77 @@
 
 ## 2026-12-22
 
+### Fixed
+
+- **Recognise each update by its illustration** The picture in New in Workbench now matches the feature. Open it to find the same drawing in the changelog. <!-- preview: illustrations -->
+
 ### Changed
 
-- **Share to Taste from iPhone** Choose Save to Workbench, add what you like about the link and save it to Taste or send it to your Personal Stream.
+- **Share to Taste from iPhone** Choose Save to Workbench, add what you like about the link and save it to Taste or send it to your Personal Stream. <!-- preview: taste-share -->
 
-- **Write in Profile** Edit Taste, Writing and Speaking with the note editor or Markdown. Find Taste by its tongue icon in the sidebar.
-- **Browse Taste** Scan a masonry grid, filter by note status and sort by date or title. Read or write why you saved a reference inline. Open the thumbnail for a larger view, Edit and Delete. See the [shared labels](design-system.md).
+- **Write in Profile** Edit Taste, Writing and Speaking with the note editor or Markdown. Find Taste by its tongue icon in the sidebar. <!-- preview: profile-editor -->
+- **Browse Taste** Scan a masonry grid, filter by note status and sort by date or title. Read or write why you saved a reference inline. Open the thumbnail for a larger view, Edit and Delete. See the [shared labels](design-system.md). <!-- preview: masonry -->
 
 ### Added
 
-- **Keep your favourite references in Taste** Collect images, videos, typefaces, songs, films and articles. Import a folder, add why you like each reference and find the ones you want to revisit. Your Taste Markdown stays in Profile. <!-- preview: sheets -->
+- **Keep your favourite references in Taste** Collect images, videos, typefaces, songs, films and articles. Import a folder, add why you like each reference and find the ones you want to revisit. Your Taste Markdown stays in Profile. <!-- preview: taste -->
 
-- **Recover deleted entries** Confirm before deleting one entry or a selection. Open Archive to restore notes, drafts and memories with their attachments for 30 days.
+- **Recover deleted entries** Confirm before deleting one entry or a selection. Open Archive to restore notes, drafts and memories with their attachments for 30 days. <!-- preview: archive -->
 
-- **Navigate a note** Hover over a tick on the left to preview one section at a time. The preview glides between ticks as you move the pointer. Click the tick or its preview to jump to that heading.
+- **Navigate a note** Hover over a tick on the left to preview one section at a time. The preview glides between ticks as you move the pointer. Click the tick or its preview to jump to that heading. <!-- preview: outline -->
 
 ### Changed
 
-- **Read long titles** Shortened note titles stop at a word boundary when possible. Hover to see the full title in the page or preview.
+- **Read long titles** Shortened note titles stop at a word boundary when possible. Hover to see the full title in the page or preview. <!-- preview: title -->
 
 ## 2026-12-21
 
 ### Added
 
-- **Find your way back** The outlined Back button names the return destination. The note title and save status are easier to read.
+- **Find your way back** The outlined Back button names the return destination. The note title and save status are easier to read. <!-- preview: back -->
 
-- **Tune note typography** In local development, open Writing layout to adjust the font size and line height of H1, H2 and paragraphs independently.
+- **Tune note typography** In local development, open Writing layout to adjust the font size and line height of H1, H2 and paragraphs independently. <!-- preview: leading -->
 
-- **Arrange a note** Align resized images left, center or right. Click or right-click a grip to duplicate, move or delete a block. Use Turn into to switch between headings, paragraphs, lists, quotes and code. Gradient guides show where dragged blocks will land.
+- **Arrange a note** Align resized images left, center or right. Click or right-click a grip to duplicate, move or delete a block. Use Turn into to switch between headings, paragraphs, lists, quotes and code. Gradient guides show where dragged blocks will land. <!-- preview: blocks -->
 
-- **Open a note as a page** Click anywhere in a note on its page to edit it. Changes save automatically. Type `/` for formatting commands in the Workbench menu. Choose Open as page in the composer to keep writing a draft with its formatting and attachments.
-- **Write longer documents** Insert headings, dividers and media with the slash menu. Stack text and media inside columns, move blocks between them and drag the dividers to resize. New pages fill the writing area and grow as you type. The editable header title follows the first H1 until you rename it. Dictate, Delete and Send stay at the bottom of the page. Drag a paragraph between bullets to add a list item. In local development, adjust the page and text widths separately in Writing layout. Switch workspaces with Cmd or Ctrl + Shift + L.
+- **Open a note as a page** Click anywhere in a note on its page to edit it. Changes save automatically. Type `/` for formatting commands in the Workbench menu. Choose Open as page in the composer to keep writing a draft with its formatting and attachments. <!-- preview: page -->
+- **Write longer documents** Insert headings, dividers and media with the slash menu. Stack text and media inside columns, move blocks between them and drag the dividers to resize. New pages fill the writing area and grow as you type. The editable header title follows the first H1 until you rename it. Dictate, Delete and Send stay at the bottom of the page. Drag a paragraph between bullets to add a list item. In local development, adjust the page and text widths separately in Writing layout. Switch workspaces with Cmd or Ctrl + Shift + L. <!-- preview: columns -->
 
-- **Refine your profile** Review suggestions from Personal notes and keep editable Markdown pages for taste, writing and speaking. <!-- preview: sheets -->
-- **Try the new controls** Open Textarea, File picker, Modal and Avatar in Design System. <!-- preview: avatar -->
-- **Remember why you saved it** Open Profile from your account to collect links, images, videos and thoughts in Memory. Add what caught your eye now or come back later. <!-- preview: avatar -->
+- **Refine your profile** Review suggestions from Personal notes and keep editable Markdown pages for taste, writing and speaking. <!-- preview: profile -->
+- **Try the new controls** Open Textarea, File picker, Modal and Avatar in Design System. <!-- preview: controls -->
+- **Remember why you saved it** Open Profile from your account to collect links, images, videos and thoughts in Memory. Add what caught your eye now or come back later. <!-- preview: memory -->
 
-- **See what you saved** Stream shows public previews for Instagram, X, YouTube and Pinterest. Tap a related thought below a post to open it. <!-- preview: compare -->
+- **See what you saved** Stream shows public previews for Instagram, X, YouTube and Pinterest. Tap a related thought below a post to open it. <!-- preview: post -->
 
-- **Share a link from your iPhone** Use Save to Workbench in the share sheet, add a thought and tap Send. <!-- preview: phone -->
-- **Find related thoughts** Open Graph to explore suggestions, follow replies and link notes. Home shows related passages and a morning review of unfinished Personal entries. <!-- preview: compare -->
-- **Clean up Stream** Delete one entry or select several and confirm together. <!-- preview: erase -->
+- **Share a link from your iPhone** Use Save to Workbench in the share sheet, add a thought and tap Send. <!-- preview: link-share -->
+- **Find related thoughts** Open Graph to explore suggestions, follow replies and link notes. Home shows related passages and a morning review of unfinished Personal entries. <!-- preview: graph -->
+- **Clean up Stream** Delete one entry or select several and confirm together. <!-- preview: cleanup -->
 
 ### Fixed
 
-- The writer follows the caret smoothly and keeps list grips clear of markers. Blocks glide into place and images stay at their original size during a drag.
+- The writer follows the caret smoothly and keeps list grips clear of markers. Blocks glide into place and images stay at their original size during a drag. <!-- preview: caret -->
 
-- The block menu opens beside the grip with the Workbench background, border and text colors.
+- The block menu opens beside the grip with the Workbench background, border and text colors. <!-- preview: block-menu -->
 
-- Undo restores an image, its size, alignment and caption after deletion, even after autosave in the same editing session.
+- Undo restores an image, its size, alignment and caption after deletion, even after autosave in the same editing session. <!-- preview: undo -->
 
-- **Read the whole button** Long notes leave room for Review. Buttons keep their labels visible in narrow layouts.
+- **Read the whole button** Long notes leave room for Review. Buttons keep their labels visible in narrow layouts. <!-- preview: button -->
 
-- **Share one Reel** Workbench recognizes a Reel shared with a caption, repeated link or extra URL encoding. <!-- preview: phone -->
+- **Share one Reel** Workbench recognizes a Reel shared with a caption, repeated link or extra URL encoding. <!-- preview: reel -->
 
-- **Account stays in view** Changelog, Design System and Account stay at the bottom of the sidebar. On shorter screens you can scroll through collections and feature previews without losing those controls. <!-- preview: navigation -->
+- **Account stays in view** Changelog, Design System and Account stay at the bottom of the sidebar. On shorter screens you can scroll through collections and feature previews without losing those controls. <!-- preview: account -->
 
 ### Changed
 
-- **Write on your phone** Tap the page name to switch views. The composer has larger controls and follows the keyboard. Return adds a line and Send saves your message. Links use the brand colour. <!-- preview: phone -->
+- **Write on your phone** Tap the page name to switch views. The composer has larger controls and follows the keyboard. Return adds a line and Send saves your message. Links use the brand colour. <!-- preview: keyboard -->
 
-- **Capture without picking a workspace** Workbench sorts new entries into Personal or Clueso on your device. Edit an entry to correct a guess. Replies follow the original entry. <!-- preview: reply -->
+- **Capture without picking a workspace** Workbench sorts new entries into Personal or Clueso on your device. Edit an entry to correct a guess. Replies follow the original entry. <!-- preview: sort -->
 
-- **Find an open preview** The browser tab shows the name of the Design System page you’re viewing, such as Tabs or Color Picker. Changelog has its own title too. <!-- preview: navigation -->
+- **Find an open preview** The browser tab shows the name of the Design System page you’re viewing, such as Tabs or Color Picker. Changelog has its own title too. <!-- preview: tab-title -->
 
 - **Browse new features one at a time** Use the arrows in New in Workbench to flip through illustrated previews. Choose a preview to read the full update. Every entry now has its own illustration and more space around it. Hover over a drawing to see a detail move. <!-- preview: carousel -->
-- **A new default avatar** The sidebar and its Studio preview use the avatar generator’s starter portrait by default. <!-- preview: avatar -->
-- **Shared spacing and motion** Workspace messages and dialogs follow the shared surface radius. Workspace and Studio spacing and motion use the same foundation values as the public site. <!-- preview: theme -->
+- **A new default avatar** The sidebar and its Studio preview use the avatar generator’s starter portrait by default. <!-- preview: portrait -->
+- **Shared spacing and motion** Workspace messages and dialogs follow the shared surface radius. Workspace and Studio spacing and motion use the same foundation values as the public site. <!-- preview: spacing -->
 
 ## 2026-12-20
 

@@ -39,7 +39,7 @@ New in Workbench shows one of the three latest Workbench additions in the expand
 
 Write each update as `- **Headline** What changed for the reader.` Indent supporting bullets by two spaces to keep technical details in the file. Add one top-level bullet per update under a `## YYYY-MM-DD` heading in the relevant [project file](changelog.md#projects). Use `### Added`, `### Changed`, `### Fixed` or `### Removed` to group entries. Without a group, the first word sets the type if it matches a category. Other entries default to Changed. Keep each bullet on one line. Links appear as plain text on the page.
 
-Append a drawing marker such as `<!-- preview: sheets -->` to the bullet. Pick a name from [previews](../src/lib/changelog.ts). The sidebar and changelog use the same [drawing](../src/app/workbench/feature-preview.tsx). The marker stays out of the text and link. Entries without a recognised marker fall back to the stack of release notes.
+Give each update its own drawing of the feature or action. Register a new name in [previews](../src/lib/changelog.ts), add the [drawing](../src/app/workbench/feature-preview.tsx) and end the bullet with `<!-- preview: name -->` using that name. The sidebar and changelog share the illustration. The marker stays out of the text and link. Run `node --test tests/changelog.test.mjs` to catch missing, unknown or repeated markers across all five histories. The stack of release notes remains a fallback for incomplete data.
 
 Hover over an illustration or the sidebar card to move one detail. The drawing returns to rest when the pointer leaves. Touch and reduced motion keep the illustration still. [Browser checks](../tests/changelog-flow.mjs) cover both surfaces.
 
