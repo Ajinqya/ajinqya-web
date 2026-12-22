@@ -77,6 +77,7 @@
   background: color-mix(in srgb, var(--bg-inverted-strong) 6%, transparent);
   color: var(--foreground);
 }
+.grid button svg { color: inherit; }
 .grid button:enabled:hover { background: var(--overlay-hover); color: var(--icon-neutral-normal); }
 .grid button[aria-pressed="true"], .grid button[aria-pressed="true"]:hover {
   background: var(--bg-inverted-strong);

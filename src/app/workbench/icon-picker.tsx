@@ -13,8 +13,8 @@ export function isGlyph(value: unknown): value is Glyph {
     (Object.hasOwn(aliases, value) || iconNames.some((name) => name === value));
 }
 
-export function glyph(name: Glyph) {
-  return <Icon name={name} />;
+export function glyph(name: Glyph, size?: number) {
+  return <Icon name={name} size={size} />;
 }
 
 function iconTitle(name: Glyph | null) {
@@ -59,7 +59,7 @@ export function IconPicker<Side extends string>({
           >
             {name ? glyph(name) : <span className={s.noIcon} />}
             {side}
-            <Icon name="chevron-right" />
+            <Icon name="chevron-right" size={14} />
           </button>
         );
       })}

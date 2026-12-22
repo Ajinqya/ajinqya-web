@@ -8,6 +8,8 @@ This is the Workbench-wide log. Use the project histories for changes someone wo
 
 ## 2026-12-22
 
+- Added [draw-workbench-icon](../.agents/skills/draw-workbench-icon/SKILL.md) for new and revised icons. The [Design System](changes/design-system.md), [Workbench](changes/workbench.md) and [tuner](changes/tuner.md) share the [reviewed drawings](icon-library-plan.md#family-review).
+
 - Restored distinct [illustrations](workbench.md#changelog) across all five project histories and the [New in Workbench card](changes/workbench.md#2026-12-22). The changelog tests flag missing and reused drawings.
 
 - Added [30-day recovery](workbench.md#archive-retention) for deleted [Workbench entries](changes/workbench.md).

@@ -1,12 +1,14 @@
 # Workbench iconography
 
-See the [library plan](icon-library-plan.md) for the current batch, next decisions and adoption process.
+Use [draw-workbench-icon](../.agents/skills/draw-workbench-icon/SKILL.md) for the drawing workflow and comparison tool. See the [family review](icon-library-plan.md#family-review) for the current drawings, size selection and exceptions.
 
 Crisp with arcs is the working direction. The sidebar and shared controls use the same [editable drawings](../src/lib/icon-paths.json). Review and [edit paths](icon-library-plan.md#edit-a-drawing) in Workbench under Design System > Icons. The reference sheets below preserve earlier comparisons.
 
 ![Twelve sidebar icons and four new examples at 18px](icon-studies.svg)
 
 Each named path in [the editable sheet](icon-studies.svg) uses local 18 × 18 coordinates. The translations only position the drawings on the sheet. Read the first row in sidebar order, beginning with the panel toggle.
+
+The [Graphite sidebar](design-system.md#workbench-sidebar) now uses 14px leading icons. See the [Taste study](icon-library-plan.md#taste-at-14px) for a comparison at that size. The 18px guides below describe the earlier study.
 
 ## Draw a new icon
 
@@ -18,9 +20,9 @@ Each named path in [the editable sheet](icon-studies.svg) uses local 18 × 18 co
 
 ## Fit the silhouette
 
-Design at 20px first. Fit an 18px drawing for the sidebar. These guides describe outer painted bounds including the stroke. Center them on the artboard.
+Design at 20px first. Fit the drawing to the size used by the component. These guides describe outer painted bounds including the stroke. Center them on the artboard.
 
-| Shape | 20px grid | 18px sidebar | Example |
+| Shape | 20px grid | 18px study | Example |
 | --- | --- | --- | --- |
 | Circle | Ø16 | Ø14 | Clock |
 | Square | 14 × 14 | 12 × 12 | Folded note |

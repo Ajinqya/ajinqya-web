@@ -29,7 +29,7 @@ export const previews = [
   "portrait", "spacing", "tag", "slash", "press", "avatar-grid", "shared-theme",
   "swatches", "carousel", "sheets", "avatar", "sound", "toasts", "keys", "ask",
   "share", "library", "reply", "dictate", "palette", "pause", "microphone",
-  "vinyl", "phone",
+  "vinyl", "phone", "sidebar-icons", "icon-family", "tuner-waveform",
 ] as const;
 export type Preview = (typeof previews)[number];
 type Kind = (typeof kinds)[number];

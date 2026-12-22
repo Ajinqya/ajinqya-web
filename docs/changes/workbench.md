@@ -10,6 +10,7 @@
 
 ### Changed
 
+- **Simpler icons in Workbench** Taste keeps the tongue and a single curve for the mouth. Graph, the block grip and sound previews now use the same strokes as the sidebar. <!-- preview: sidebar-icons -->
 - **Share to Taste from iPhone** Choose Save to Workbench, add what you like about the link and save it to Taste or send it to your Personal Stream. <!-- preview: taste-share -->
 
 - **Write in Profile** Edit Taste, Writing and Speaking with the note editor or Markdown. Find Taste by its tongue icon in the sidebar. <!-- preview: profile-editor -->

@@ -387,7 +387,7 @@ export function HomeHero({ introduction }: { introduction: boolean }) {
               </div>
               {layout.rules.map((line,i)=><div key={i}>
                 <div className={styles.save}>{line.vertical?"Vertical":"Horizontal"} {i+1}
-                  <button aria-label={"Remove line "+(i+1)} onClick={()=>setRules(layout.rules.filter((_,n)=>n!==i))}>×</button>
+                  <button aria-label={"Remove line "+(i+1)} onClick={()=>setRules(layout.rules.filter((_,n)=>n!==i))}><Icon name="x" size={14} /></button>
                 </div>
                 {(["position","start","end"] as const).map(key=><label key={key}>
                   {{position:"Position",start:"Start",end:"End"}[key]}

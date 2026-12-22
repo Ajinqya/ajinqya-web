@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from "react";
+import { drawing } from "@/lib/icon-drawings";
 import type { BrowserPreview, PanelPreview, Preview } from "@/lib/changelog";
 import {
   accent, ink, paper, tint, Archive, Bin, Blocks, Controls, Easel, Graph, Masonry, Memory,
@@ -615,6 +616,40 @@ function BrowserFace({ preview }: { preview: BrowserPreview }) {
 
 function Drawing({ preview, hatch }: { preview: Preview; hatch: string }) {
   switch (preview) {
+    case "sidebar-icons": return (
+      <Panel hatch={hatch}>
+        <path d="M54 0V54M61 11H76M61 17H71M61 23H75" opacity=".5" />
+        <rect x="3" y="36" width="48" height="16" rx="3" fill={tint} stroke="none" data-move="lift" />
+        {(["Home", "Stream", "tongue"] as const).map((name, i) => (
+          <g key={name} transform={`translate(5 ${3 + i * 17})`}>
+            <path d={drawing(name, 20).path} transform="scale(.7)" strokeWidth="1.7" />
+            <path d={i === 1 ? "M18 7H40" : "M18 7H35"} stroke={i === 2 ? accent : ink} strokeWidth="2" />
+          </g>
+        ))}
+      </Panel>
+    );
+    case "icon-family": return (
+      <g transform="translate(19 42) skewY(-13)">
+        {(["house", "speech-bubble", "tongue"] as const).map((name, i) => (
+          <g key={name} transform={`translate(${i * 50} 0)`}>
+            <rect x="5" y="7" width="42" height="54" fill={hatch} stroke="none" />
+            <g data-move={i === 2 ? "lift" : undefined}>
+              <rect width="42" height="54" rx="3" fill={paper} />
+              <path d="M0 9H42M0 45H42M7 0V54M35 0V54" opacity=".25" strokeDasharray="2 2" />
+              <path d={drawing(name, 20).path} transform="translate(5 11) scale(1.6)" stroke={i === 2 ? accent : ink} />
+            </g>
+          </g>
+        ))}
+      </g>
+    );
+    case "tuner-waveform": return (
+      <Panel hatch={hatch}>
+        <path d="M8 32H22M62 32H76M0 10H84M6 5H8M12 5H14M18 5H20" />
+        <g transform="translate(22 12) scale(2)">
+          <path data-move="lift" stroke={accent} d={drawing("waveform", 20).path} />
+        </g>
+      </Panel>
+    );
     case "slash":
     case "block-menu": return <Menu slash={preview === "slash"} />;
     case "portrait":

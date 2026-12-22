@@ -1,4 +1,5 @@
 import { useId, useEffect, useRef, useState } from "react";
+import { Icon } from "@/components/ui/icon";
 import { entryFailure } from "@/lib/product-copy";
 import { useControlChanges } from "./controls";
 import { Button } from "./button";
@@ -412,7 +413,7 @@ function Thumbnail({
         />
       )}
       <button type="button" aria-label={"Open " + title} onClick={open}>
-        {video && <span>▶ View video</span>}
+        {video && <span><Icon className={s.inlineIcon} name="play" size={14} /> View video</span>}
       </button>
     </div>
   );
@@ -734,7 +735,7 @@ export function Taste({
                               rel="noopener noreferrer"
                             >
                               {" "}
-                              ↗
+                              <Icon className={s.inlineIcon} name="arrow-up-right" size={14} />
                             </a>
                           )}
                         </h3>
@@ -779,7 +780,7 @@ export function Taste({
           )}
           {sourceName(memory.url) && (
             <a href={memory.url} target="_blank" rel="noopener noreferrer">
-              {sourceName(memory.url)} ↗
+              {sourceName(memory.url)} <Icon className={s.inlineIcon} name="arrow-up-right" size={14} />
             </a>
           )}
           <div className={s.row}>

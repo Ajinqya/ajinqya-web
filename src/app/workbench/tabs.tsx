@@ -136,7 +136,8 @@ export function SpaceTabs({
   const icons = spaceIcons(edits);
   const layout = edits?.layout ?? workspaceTabDefaults.layout;
   return (
-    <Tabs {...props} options={spaces} workspace icons={icons} layout={layout} />
+    <Tabs {...props} options={spaces} workspace icons={icons} layout={layout}
+      iconSize={tabRecipe({ tabs: edits }, edits?.size ?? workspaceTabDefaults.size).icon} />
   );
 }
 
@@ -158,6 +159,7 @@ export function ComponentTabs({
       variant="line"
       options={componentTabs}
       icons={lineIcons(edits)}
+      iconSize={lineTabRecipe({ lineTabs: edits }).icon}
       layout={edits?.layout ?? lineTabDefaults.layout}
     />
   );
@@ -175,6 +177,7 @@ export function Tabs<T extends string>({
   workspace,
   disabled,
   icons,
+  iconSize,
   layout = "Label",
 }: {
   variant?: "segmented" | "line";
@@ -187,6 +190,7 @@ export function Tabs<T extends string>({
   workspace?: boolean;
   disabled?: boolean;
   icons?: Record<T, Glyph | null>;
+  iconSize?: number;
   layout?: TabEdits["layout"];
 }) {
   const id = useId();
@@ -272,7 +276,7 @@ export function Tabs<T extends string>({
           const iconOnly = !!name && layout === "Icon only";
           const icon = name && (
             <span className={s.tabGlyph} key={name}>
-              {glyph(name)}
+              {glyph(name, iconSize)}
             </span>
           );
           const content = (

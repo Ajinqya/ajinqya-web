@@ -180,12 +180,7 @@ export function Sidebar({
                 }
                 onClick={() => go(key)}
               >
-                {key === "Graph" ? (
-                  <svg aria-hidden="true" width={leadingIcon} height={leadingIcon} viewBox="0 0 20 20" fill="none" stroke="currentColor">
-                    <path d="M6 6l7 3M6 14l7-3M5 7v6"/>
-                    <circle cx="5" cy="5" r="2"/><circle cx="5" cy="15" r="2"/><circle cx="15" cy="10" r="2.5"/>
-                  </svg>
-                ) : <Icon name={key} size={leadingIcon} />}
+                <Icon name={key} size={leadingIcon} />
                 <span>{key}</span>
               </button>
             </Tooltip>

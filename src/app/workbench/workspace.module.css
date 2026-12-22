@@ -1203,6 +1203,7 @@
   opacity: 0;
 }
 .writing .blockGrip svg {
+  color: inherit;
   width: var(--writer-grip, 12px);
   height: var(--writer-grip, 12px);
 }

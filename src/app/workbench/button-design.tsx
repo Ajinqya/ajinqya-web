@@ -91,8 +91,8 @@ export function ButtonEditor({ theme, specimen }: { theme: Theme; specimen?: Rea
                   data-state={loading ? "Loading" : state}
                   loading={loading}
                   disabled={state === "Disabled"}
-                  leading={icons.Leading && glyph(icons.Leading)}
-                  trailing={icons.Trailing && glyph(icons.Trailing)}
+                  leading={icons.Leading && glyph(icons.Leading, recipe.icon)}
+                  trailing={icons.Trailing && glyph(icons.Trailing, recipe.icon)}
                 >
                   {sample}
                 </Button>

@@ -6,6 +6,7 @@
 
 ### Changed
 
+- **A closer fit at small sizes** Compare all 72 drawings in Icons. Search for Taste, Graph or Grip to edit their parts. Small controls now use the [simpler drawings](../icon-library-plan.md#family-review) where available. <!-- preview: icon-family -->
 - **Count and Tag** Preview raised counts and category labels in Displaying data. [Taste](workbench.md) uses both. Select icons now use 10, 12 and 14px and the tuner accepts 10px. <!-- preview: tag -->
 
 ## 2026-12-21

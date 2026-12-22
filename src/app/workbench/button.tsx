@@ -1,10 +1,12 @@
 import {
+  cloneElement,
   Component,
   createRef,
   isValidElement,
   type ComponentProps,
   type ReactNode,
 } from "react";
+import { Icon } from "@/components/ui/icon";
 import {
   buttonMotion,
   buttonRole,
@@ -16,6 +18,7 @@ import {
   type ButtonVariant,
   type Changes,
 } from "@/lib/workbench-foundations";
+import { useControlChanges } from "./controls";
 import s from "./workspace.module.css";
 
 // Keep role references on the element so both preview modes resolve their own colors.
@@ -178,6 +181,14 @@ export function Button({
   className = "",
   ...props
 }: Props) {
+  const changes = useControlChanges();
+  const pixels = (changes.button?.sizes?.[size] ?? buttonDefaults[size]).icon;
+  // CSS sets the slot width. Give unsized icons the matching drawing as well.
+  function fit(part: ReactNode) {
+    if (!isValidElement<ComponentProps<typeof Icon>>(part) || part.type !== Icon || part.props.size != null)
+      return part;
+    return cloneElement(part, { size: pixels });
+  }
   const iconOnly = !children && children !== 0 && !!(leading || trailing);
   const end = iconOnly && leading ? null : trailing;
   return (
@@ -192,11 +203,11 @@ export function Button({
       aria-busy={loading || undefined}
     >
       <ButtonPart icon gap={!!leading && !iconOnly}>
-        {leading}
+        {fit(leading)}
       </ButtonPart>
       <ButtonPart>{children}</ButtonPart>
       <ButtonPart icon gap={!!end && !iconOnly}>
-        {end}
+        {fit(end)}
       </ButtonPart>
       {loading && <i aria-hidden="true" />}
     </button>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Icon } from "@/components/ui/icon";
 import { Avatar } from "./controls";
 import { Button } from "./button";
 import { StyleEditor } from "./style-page";
@@ -49,7 +50,7 @@ export function Profile({
               </Button>
             ))}
           </div>
-          <a href="#taste">Browse my references ↗</a>
+          <a href="#taste">Browse my references <Icon className={s.inlineIcon} name="arrow-up-right" size={14} /></a>
         </div>
       </ScrollArea>
       {page && (

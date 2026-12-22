@@ -99,7 +99,7 @@ export function Menu({
           {label}
           {shortcut && <Kbd>{shortcut}</Kbd>}
           {(submenu || selected) && <span aria-hidden="true" style={{ marginLeft: "auto" }}>
-            <Icon name={submenu ? "chevron-right" : "check"} />
+            <Icon name={submenu ? "chevron-right" : "check"} size={r.icon} />
           </span>}
         </>
       );
