@@ -109,30 +109,32 @@ export function compareReferences(order: (typeof orders)[number]) {
   };
 }
 
+export function collectionList(groups: string) {
+  return [...new Set(groups.split(",").map((name) => name.trim()).filter(Boolean))];
+}
+
+export type CaptureDestination = "Taste" | "Stream";
+export type CaptureFields = { url: string; note: string } & (
+  | { destination: CaptureDestination; category: Kind; title: string; source?: never; collections?: never }
+  | { destination: "Stream"; source: "Chrome"; collections?: string[]; category?: never; title?: never }
+);
+
 export function sharedEntry({
-  id,
-  url,
-  title,
-  note,
-  category,
-  destination,
-}: {
-  id: string;
-  url: string;
-  title: string;
-  note: string;
-  category: Kind;
-  destination: "Taste" | "Stream";
-}): Entry {
+  id, url, note, category, title = "", destination, source, collections,
+}: CaptureFields & { id: string }): Entry {
   const updated = new Date().toISOString();
   const base = { id, updated, revision: 1 };
-  const meta = { created: updated, work: false };
+  const meta = {
+    created: updated,
+    work: false,
+    ...(collections?.length ? { collections } : {}),
+  };
   if (destination === "Stream")
     return {
       ...base,
       kind: "inbox",
       body: [title.trim(), url, note.trim()].filter(Boolean).join("\n"),
-      meta: { ...meta, reviewed: false },
+      meta: { ...meta, reviewed: false, ...(source ? { source } : {}) },
     };
   return {
     ...base,

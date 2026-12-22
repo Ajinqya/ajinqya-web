@@ -129,6 +129,44 @@ test("a short page and deletion before the cursor do not skip an entry", async (
   assert.deepEqual((await store(client).listEntries()).map(item => item.id), ["a", "b", "c", "d", "e"]);
 });
 
+test("Chrome suggests only Personal collections and excludes work, Taste, Profile and Archive", async () => {
+  const storage = { getItem: key => storage[key] };
+  const items = [
+    { meta: { collections: ["Reading", "Later"] } },
+    { meta: { collections: ["Reading", "Inbox"], work: false, draft: true } },
+    { meta: { collections: ["Team"], work: true } },
+    { meta: { collections: ["Design", "Type"], memory: {} } },
+    { meta: { collections: ["Type", "", null], memory: {} } },
+    { meta: { collections: ["Profile"], memory: { page: "Taste" } } },
+    { deleted_at: "2026-12-21", meta: { collections: ["Archived"] } },
+  ];
+  items.forEach((item, i) => { storage["workbench:entry:" + i] = JSON.stringify(item); });
+  const api = store(null, storage);
+  assert.deepEqual(await api.captureCollections(), ["Inbox", "Later", "Reading"]);
+});
+
+test("Cloud collection picker requests only names and IDs, including pages after the first", async () => {
+  const { createClient } = await import("@supabase/supabase-js");
+  const requests = [];
+  const client = createClient("https://example.test", "fixture", {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: async (input) => {
+      const params = new URL(input).searchParams;
+      requests.push(params);
+      const cursor = params.get("id");
+      return Response.json(!cursor ? [{id:"a", collections:["Type"]}] :
+        cursor === "gt.a" ? [{id:"b", collections:["Motion", "Type"]}] : []);
+    }},
+  });
+  assert.deepEqual(await store(client).captureCollections(), ["Motion", "Type"]);
+  assert.equal(requests.length, 3);
+  for (const params of requests) {
+    assert.equal(params.get("select"), "id,collections:meta->collections");
+    assert.equal(params.get("meta->memory"), "is.null");
+    assert.equal(params.get("or"), "(meta->>work.is.null,meta->>work.eq.false)");
+  }
+});
+
 test("partial uploads, rejected writes and lost responses have different cleanup rules", async () => {
   for (const outcome of ["partial", "stale", "lost", "offline", "success"]) {
     const paths = new Set(["existing"]);

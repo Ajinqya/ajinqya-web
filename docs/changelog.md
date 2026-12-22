@@ -8,6 +8,8 @@ This is the Workbench-wide log. Use the project histories for changes someone wo
 
 ## 2026-12-22
 
+- Added one-click [Chrome capture](workbench.md#chrome-capture) with inline notes for X, Pinterest and YouTube in the Personal Stream of [Workbench](changes/workbench.md#2026-12-22).
+
 - [Keyboard focus](design-system.md#focus) stays visible during keyboard navigation. Clicks and taps no longer leave a focus ring in [Studio](changes/design-system.md#2026-12-22), Workbench, ajinqya.com or the web tuner.
 
 - Moved design checks to the end of a [Studio sidebar drag](changes/design-system.md#2026-12-22). The shared resize handle still updates note columns while dragging.

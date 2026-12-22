@@ -6,8 +6,36 @@ import { Input, Textarea } from "./input";
 import { Modal } from "./modal";
 import { SingleSelect } from "./select";
 import type { Entry } from "./store";
-import { inferKind, kinds, sharedEntry, type Kind } from "./taste-model";
+import { inferKind, kinds, sharedEntry, type Kind, type CaptureDestination, type CaptureFields } from "./taste-model";
 import s from "./profile.module.css";
+
+export function useSaveCapture(
+  persist: (entry: Entry) => Promise<void>,
+  saved: (entry: Entry) => void,
+) {
+  const [error, fail] = useState("");
+  const [busy, saving] = useState<CaptureDestination>();
+  const pending = useRef(false);
+  // Reuse the ID if a response is lost after the database committed the insert.
+  const [id] = useState(() => crypto.randomUUID());
+  async function save(fields: CaptureFields) {
+    if (pending.current) return;
+    pending.current = true;
+    saving(fields.destination);
+    fail("");
+    const entry = sharedEntry({ id, ...fields });
+    try {
+      await persist(entry);
+    } catch (error) {
+      pending.current = false;
+      saving(undefined);
+      fail(entryFailure(error, "text"));
+      return;
+    }
+    saved(entry);
+  }
+  return { save, busy, error };
+}
 
 export function SharedCapture({
   url,
@@ -24,26 +52,9 @@ export function SharedCapture({
   const [category, choose] = useState<Kind>(() => inferKind(url));
   const [title, name] = useState("");
   const [note, write] = useState("");
-  const [error, fail] = useState("");
-  const [busy, saving] = useState<"Taste" | "Stream">();
-  const pending = useRef(false);
-  // Reuse the ID if a response is lost after the database committed the insert.
-  const [id] = useState(() => crypto.randomUUID());
-  async function save(destination: "Taste" | "Stream") {
-    if (pending.current) return;
-    pending.current = true;
-    saving(destination);
-    fail("");
-    const entry = sharedEntry({ id, url, title, category, note, destination });
-    try {
-      await persist(entry);
-    } catch (error) {
-      pending.current = false;
-      saving(undefined);
-      fail(entryFailure(error, "text"));
-      return;
-    }
-    saved(entry);
+  const { save: submit, busy, error } = useSaveCapture(persist, saved);
+  function save(destination: "Taste" | "Stream") {
+    return submit({ url, title, category, note, destination });
   }
   return (
     <Modal

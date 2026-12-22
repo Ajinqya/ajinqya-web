@@ -2,6 +2,12 @@
 
 [All projects](../changelog.md#projects) · [Homepage source](../../src/app/page.tsx)
 
+## 2026-12-22
+
+### Removed
+
+- **Retired the old portrait** The halftone image is no longer part of the public site. <!-- preview: retired-portrait -->
+
 ## 2026-12-21
 
 ### Changed

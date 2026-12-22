@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "build:chrome": "node chrome/build.mjs",
     "discord:watch": "node --env-file=.env.local scripts/discord-watch.mjs",
     "spotify:connect": "node --env-file=.env.local scripts/spotify-connect.mjs",
     "prepare:runtime": "node -e \"require('node:fs').copyFileSync('node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm','public/workbench-runtime.wasm')\"",
@@ -54,6 +55,7 @@
     "eslint": "^9.39.4",
     "eslint-config-next": "^16.2.9",
     "postcss": "^8.5.15",
+    "sharp": "^0.35.6",
     "tailwindcss": "^3.4.17",
     "typescript": "^6.0.3"
   }

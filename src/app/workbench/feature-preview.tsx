@@ -679,6 +679,26 @@ function Drawing({ preview, hatch }: { preview: Preview; hatch: string }) {
     case "archive": return <Archive hatch={hatch} />;
     case "outline": return <Outline hatch={hatch} />;
     case "masonry": return <Masonry hatch={hatch} />;
+    case "chrome-capture": return (
+      <Panel hatch={hatch}>
+        <path d="M0 10H84M5 5h1m3 0h1m3 0h1M48 21h27M48 28h19M48 35h23" />
+        <g transform="translate(6 17) scale(.74)"><Photograph /></g>
+        <g transform="translate(54 28)">
+          <g data-move="lift">
+            <rect width="24" height="24" fill={accent} />
+            <path d={drawing("bookmark", 20).path} transform="translate(2 2)" stroke={paper} strokeWidth="1.6" />
+          </g>
+        </g>
+      </Panel>
+    );
+    case "retired-portrait": return (
+      <Panel hatch={hatch}>
+        <rect x="9" y="7" width="34" height="40" fill={tint} strokeDasharray="3 2" />
+        <circle cx="26" cy="22" r="7" fill={paper} />
+        <path d="M14 41a12 10 0 0 1 24 0M52 16h21M52 23h14M52 30h18" />
+        <path d="M5 50 47 4" stroke={accent} strokeWidth="3" />
+      </Panel>
+    );
     case "sheets": return <Sheets hatch={hatch} />;
     case "avatar": return <AvatarHead hatch={hatch} />;
     case "sound": return <Speaker hatch={hatch} />;

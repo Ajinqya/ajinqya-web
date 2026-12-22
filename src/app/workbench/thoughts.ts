@@ -60,6 +60,19 @@ export function sharedLink(hash: string) {
   return "link" in result ? result.link : undefined;
 }
 
+export const browserCaptureSearch = "?via=chrome";
+
+// Only restore an internal destination. The link stays in the fragment
+// and never becomes part of the Google redirect URL.
+export function loginDestination(path: string) {
+  if (["#graph", "#taste", "#profile", browserCaptureSearch].includes(path))
+    return path;
+  const hash = path.startsWith(browserCaptureSearch)
+    ? path.slice(browserCaptureSearch.length)
+    : path;
+  return sharedLink(hash) ? path : undefined;
+}
+
 export type Suggestion = {
   a: string;
   b: string;

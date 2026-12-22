@@ -4,6 +4,10 @@
 
 ## 2026-12-22
 
+### Added
+
+- **Save to Stream from Chrome** Hover over an X post, Pin or YouTube video and click Save to keep it in your Personal Stream. Type or dictate a thought inline or tag it #taste to review later. No Workbench tab needs to stay open. See [Chrome setup](../workbench.md#chrome-capture). <!-- preview: chrome-capture -->
+
 ### Fixed
 
 - **Recognise each update by its illustration** The picture in New in Workbench now matches the feature. Open it to find the same drawing in the changelog. <!-- preview: illustrations -->

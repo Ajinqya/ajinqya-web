@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { sharedLink } from "./thoughts";
+import { browserCaptureSearch, loginDestination, sharedLink } from "./thoughts";
+import { QuickCapture } from "./quick-capture";
+import { BrowserCapture } from "./browser-capture";
 import { Desk } from "./desk";
 import { disconnectContext } from "./context-share";
 import { useAppearance } from "./appearance";
@@ -15,6 +17,7 @@ const signInFailed = "Couldn't sign you in. Reload Workbench and try again";
 
 export function Workspace() {
   const [state, setState] = useState("Loading…");
+  const [capture, setCapture] = useState<string | null>(null);
   const [entries, setEntries] = useState<Entry[] | null>(null);
 
   useEffect(() => {
@@ -22,6 +25,7 @@ export function Workspace() {
     async function open(signedIn: boolean) {
       const attempt = ++version;
       setEntries(null);
+      setCapture(null);
       setState("Loading…");
       try {
         if (!local) {
@@ -35,16 +39,21 @@ export function Workspace() {
               "This account doesn’t have access. Sign out and try another Google account",
             );
         }
+        try {
+          const destination = loginDestination(sessionStorage.getItem("workbench:after-login") ?? "");
+          sessionStorage.removeItem("workbench:after-login");
+          if (destination && !location.hash && location.search !== browserCaptureSearch)
+            history.replaceState(history.state, "", destination);
+        } catch {
+          // Storage restrictions should never block sign-in.
+        }
+        // Saving one reference needs owner access, but no archive download.
+        if (location.search === browserCaptureSearch) {
+          setCapture(location.hash === "#quick" ? "#quick" : sharedLink(location.hash) ?? "");
+          return;
+        }
         const items = await listEntries();
         if (attempt === version) {
-          try {
-            const destination = sessionStorage.getItem("workbench:after-login");
-            sessionStorage.removeItem("workbench:after-login");
-            if (destination && !location.hash && (destination === "#graph" || destination === "#taste" || destination === "#profile" || sharedLink(destination)))
-              history.replaceState(history.state, "", destination);
-          } catch {
-            // Storage restrictions should never block sign-in.
-          }
           setState("Ready");
           setEntries(items);
         }
@@ -72,9 +81,11 @@ export function Workspace() {
   async function login() {
     if (!cloud) return;
     try {
-      const hash = location.hash;
-      if (hash === "#graph" || hash === "#taste" || hash === "#profile" || sharedLink(hash))
-        sessionStorage.setItem("workbench:after-login", hash);
+      const destination = loginDestination(
+        (location.search === browserCaptureSearch ? browserCaptureSearch : "") + location.hash,
+      );
+      if (destination)
+        sessionStorage.setItem("workbench:after-login", destination);
       else sessionStorage.removeItem("workbench:after-login");
     } catch {
       // The user can share again once signed in.
@@ -107,6 +118,8 @@ export function Workspace() {
       window.alert("Couldn't sign out. Check your connection and try again");
   }
 
+  if (capture === "#quick") return <QuickCapture />;
+  if (capture !== null) return <BrowserCapture link={capture} />;
   if (entries)
     return <Desk initial={entries} onLogout={cloud ? logout : undefined} />;
   return <SignIn state={state} login={login} logout={logout} />;

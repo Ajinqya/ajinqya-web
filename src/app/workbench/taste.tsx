@@ -6,13 +6,14 @@ import { Button } from "./button";
 import { Accordion, AccordionGroup, AccordionPanel } from "./accordion";
 import { FilePicker } from "./file-picker";
 import { SingleSelect } from "./select";
-import { suggestions } from "./memory";
+import { hasObservation, reviewObservation, suggestions } from "./memory";
 import { Count, Tag } from "./labels";
 import { Masonry } from "./masonry";
 import {
   orders,
   referenceTitle,
   compareReferences,
+  collectionList,
   inferKind,
   kindOf,
   kinds,
@@ -157,7 +158,8 @@ function ReferenceEditor({
   const [link, setLink] = useState(
     previous?.url ?? (source && urlOf(source)) ?? "",
   );
-  const [note, setNote] = useState(previous?.observation ?? source?.body ?? "");
+  const fromChrome = source?.meta?.source === "Chrome";
+  const [note, setNote] = useState(previous?.observation ?? (source ? reviewObservation(source) : ""));
   const [groups, setGroups] = useState(
     entry?.meta?.collections?.join(", ") ?? group,
   );
@@ -173,6 +175,8 @@ function ReferenceEditor({
   const hasContent = !!(title.trim() || url || note.trim() || file || existing);
   async function save() {
     if (busy || !hasContent) return;
+    if (fromChrome && !hasObservation(note))
+      return setError("Add what caught your eye before saving to Taste");
     if (url && !sourceName(url))
       return setError("Use a link that starts with https:// or http://");
     if (
@@ -197,14 +201,7 @@ function ReferenceEditor({
             created: entry?.meta?.created ?? updated,
             work: false,
             files: file ? uploaded : entry?.meta?.files,
-            collections: [
-              ...new Set(
-                groups
-                  .split(",")
-                  .map((name) => name.trim())
-                  .filter(Boolean),
-              ),
-            ],
+            collections: collectionList(groups),
             memory: {
               category: resolved,
               point,
@@ -301,10 +298,10 @@ function ReferenceEditor({
             What do you like about it?
             <Textarea
               data-initial-focus={
-                entry && !previous?.observation.trim() ? true : undefined
+                fromChrome || (entry && !previous?.observation.trim()) ? true : undefined
               }
               changes={changes}
-              placeholder="Write a thought or paste a link…"
+              placeholder={fromChrome ? "What caught your eye?" : "Write a thought or paste a link…"}
               value={note}
               onChange={(e) => setNote(e.target.value)}
             />

@@ -164,14 +164,53 @@ export async function listEntries(): Promise<Entry[]> {
   if (local) {
     return localEntries().filter((e): e is Entry => !("deleted_at" in e));
   }
-  if (!cloud) throw Error("Storage unavailable");
-  const items: Entry[] = [];
+  const db = cloud;
+  if (!db) throw Error("Storage unavailable");
+  return readPages<Entry>(after => {
+    const page = db.from("entries").select("*").order("id").limit(500);
+    return after ? page.gt("id", after) : page;
+  });
+}
+
+// Keep the popup independent of note bodies and files. Only ask for
+// collection names in the space the user is saving to.
+export async function captureCollections(): Promise<string[]> {
+  const names = new Set<string>();
+  function collect(groups: unknown) {
+    if (!Array.isArray(groups)) return;
+    for (const name of groups) if (typeof name === "string" && name.trim()) names.add(name);
+  }
+  if (local) {
+    for (const { meta } of await listEntries()) {
+      if (!meta?.work && !meta?.memory)
+        collect(meta?.collections);
+    }
+  } else {
+    const db = cloud;
+    if (!db) throw Error("Storage unavailable");
+    const rows = await readPages<{ id: string; collections: unknown }>(after => {
+      const page = db.from("entries").select("id,collections:meta->collections")
+        .not("meta->collections", "is", null)
+        .or("meta->>work.is.null,meta->>work.eq.false")
+        .is("meta->memory", null)
+        .order("id").limit(500);
+      return after ? page.gt("id", after) : page;
+    });
+    for (const row of rows) collect(row.collections);
+  }
+  return [...names].sort((a, b) => a.localeCompare(b));
+}
+
+async function readPages<T extends { id: string }>(
+  read: (after?: string) => PromiseLike<{ data: T[] | null; error: unknown }>,
+): Promise<T[]> {
+  const items: T[] = [];
   for (;;) {
     // Offset pages shift when another device adds or removes an earlier row.
-    const page = cloud.from("entries").select("*").order("id").limit(500);
     const last = items.at(-1);
-    const { data, error } = await (last ? page.gt("id", last.id) : page);
+    const { data, error } = await read(last?.id);
     if (error) throw error;
+    if (!data) throw Error("Storage unavailable");
     if (!data.length) return items;
     if (last && data[0].id <= last.id) throw Error("Entry list did not advance");
     items.push(...data);

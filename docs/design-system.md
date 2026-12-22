@@ -560,8 +560,7 @@ Browser edits do not publish or change repository defaults.
 Unmodified v3 starter colors and weights migrate to the revised brand values.
 Custom stops, renamed tokens, independent theme bindings, overridden roles,
 notes, and saved directions are retained. The graph version is now 2;
-the browser storage key stays v3. The homepage uses the supplied halftone
-portrait at `public/ajinkya-portrait.png` without altering the source image.
+the browser storage key stays v3.
 
 ## Atoms
 

@@ -6,7 +6,7 @@ import type { Suggestion } from "./thoughts";
 import { Icon } from "@/components/ui/icon";
 import s from "./post-preview.module.css";
 
-async function lookup(url: string, signal: AbortSignal) {
+export async function lookupPost(url: string, signal: AbortSignal) {
   const session = await cloud?.auth.getSession();
   const token = session?.data.session?.access_token;
   const response = await fetch("/api/post-preview", {
@@ -39,7 +39,7 @@ export function usePostPreviews(items: Entry[], demo: boolean) {
     const url = queue.find((key) => !cache.has(key));
     if (!url) return;
     const wanted = new Set(queue);
-    void lookup(url, ac.signal)
+    void lookupPost(url, ac.signal)
       .catch(() => null)
       .then((value) => {
         if (ac.signal.aborted) return;

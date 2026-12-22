@@ -1,0 +1,66 @@
+{
+  "manifest_version": 3,
+  "name": "Save to Workbench",
+  "version": "1.2.1",
+  "minimum_chrome_version": "116",
+  "description": "Save an X post, Pinterest Pin or board, or YouTube video to your Workbench Stream. Add a note if you like.",
+  "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "contextMenus",
+    "storage",
+    "offscreen"
+  ],
+  "action": {
+    "default_title": "Toggle Workbench saves on this site",
+    "default_icon": {
+      "16": "icon16.png",
+      "32": "icon32.png"
+    }
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+W"
+      }
+    }
+  },
+  "background": {
+    "service_worker": "worker.js",
+    "type": "module"
+  },
+  "host_permissions": [
+    "https://ajinqya.com/*"
+  ],
+  "content_scripts": [
+    {
+      "js": [
+        "content.js"
+      ],
+      "matches": [
+        "https://*.x.com/*",
+        "https://*.twitter.com/*",
+        "https://*.youtube.com/*",
+        "https://*.pinterest.com/*",
+        "https://*.pinterest.co.uk/*",
+        "https://*.pinterest.com.au/*",
+        "https://*.pinterest.com.mx/*",
+        "https://*.pinterest.com.br/*",
+        "https://*.pinterest.de/*",
+        "https://*.pinterest.es/*",
+        "https://*.pinterest.fr/*",
+        "https://*.pinterest.it/*",
+        "https://*.pinterest.ca/*",
+        "https://*.pinterest.jp/*",
+        "https://*.pinterest.pt/*",
+        "https://*.pinterest.in/*"
+      ]
+    }
+  ]
+}
