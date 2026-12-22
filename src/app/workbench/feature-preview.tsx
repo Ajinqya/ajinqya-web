@@ -374,6 +374,16 @@ function Phone({ hatch, preview }: { hatch: string; preview: Preview }) {
 
 function ConsoleFace({ preview }: { preview: PanelPreview }) {
   switch (preview) {
+    case "keyboard-focus": return (
+      <>
+        <path d="M7 10h36M7 16h23" strokeWidth="2" />
+        <rect x="7" y="28" width="28" height="14" fill={tint} />
+        <rect x="49" y="28" width="28" height="14" fill={accent} />
+        <path d="M14 35h14" strokeWidth="2" />
+        <path d="M56 35h14" stroke={paper} strokeWidth="2" />
+        <rect x="45" y="24" width="36" height="22" stroke={accent} strokeWidth="2" data-move="pulse" />
+      </>
+    );
     case "title": return (
       <>
         <path d="M8 12h41m7 0h.1m5 0h.1m5 0h.1" strokeWidth="3" />
@@ -565,6 +575,14 @@ function BrowserFace({ preview }: { preview: BrowserPreview }) {
           <path d="M30 10v44M6 18h14M6 38h17M6 45h10M38 21h37M38 28h24" />
           <rect x="4" y="24" width="20" height="7" data-move="slide" fill={accent} />
           <rect x="38" y="35" width="36" height="12" fill={tint} />
+        </>
+      ) : preview === "resize" ? (
+        <>
+          <path d="M6 18h14M6 25h10M6 39h10M6 46h14M55 18h21M55 25h14M55 44h21" strokeWidth="1.6" />
+          <g data-move="slide">
+            <path d="M33 10v44" strokeWidth="2" />
+            <path d="M17 32l8-8v5h16v-5l8 8-8 8v-5H25v5Z" fill={accent} />
+          </g>
         </>
       ) : preview === "compare" ? (
         <>

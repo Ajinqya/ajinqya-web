@@ -1264,22 +1264,7 @@ export function Desk({
   }
   return (
     <Controls changes={theme.components} style={theme.style}>
-      <main ref={shell} className={s.shell} data-collapsed={collapsed} style={theme.style}
-        onPointerDownCapture={event => {
-          // Browsers match :focus-visible on clicked text fields too. Remember
-          // how editing started, including clicks on labels and field padding.
-          const target = event.target;
-          if (!(target instanceof Element) || event.button !== 0) return;
-          const field = target.closest("input, textarea") ??
-            target.closest("." + s.inputField)?.querySelector("input,textarea") ??
-            target.closest("label")?.control;
-          if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) return;
-          field.dataset.pointerFocus = "";
-          requestAnimationFrame(() => {
-            if (!field.matches(":focus")) delete field.dataset.pointerFocus;
-          });
-        }}
-        onBlurCapture={event => { delete event.target.dataset.pointerFocus; }}>
+      <main ref={shell} className={s.shell} data-collapsed={collapsed} style={theme.style}>
         <ButtonRules changes={theme.components} />
         <TabRules changes={theme.components} />
         <ComposerRules changes={theme.components} />

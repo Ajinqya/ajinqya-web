@@ -4,6 +4,11 @@
 
 ## 2026-12-22
 
+### Fixed
+
+- **Keyboard focus** Click or drag a control without leaving a blue outline. Use Tab or the arrow keys to see where keyboard focus is. <!-- preview: keyboard-focus -->
+- **Smoother sidebar resizing** The [Studio sidebar](../design-system.md#accordion-and-section-navigation) follows the pointer as you drag. Release to update the width in Properties or press Escape to keep the previous width. <!-- preview: resize -->
+
 ### Changed
 
 - **A closer fit at small sizes** Compare all 72 drawings in Icons. Search for Taste, Graph or Grip to edit their parts. Small controls now use the [simpler drawings](../icon-library-plan.md#family-review) where available. <!-- preview: icon-family -->

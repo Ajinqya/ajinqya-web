@@ -2,6 +2,12 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Override component and browser rings only on actual pointer focus.
+   Explicit Focus specimens demonstrate the keyboard appearance in Studio. */
+[data-pointer-focus]:focus-visible:not([data-preview="focus" i], [data-state="focus" i]) {
+  outline: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --reduced-press-scale: 1;

@@ -388,6 +388,61 @@ export async function checkScrollRegion(page) {
   await page.emulateMedia({ reducedMotion: "no-preference" });
 }
 
+// Start on a fresh /workbench/demo page. Dialog focus inherits the opening action.
+export async function checkDialogFocus(page) {
+  const search = page.getByRole("button", { name: "Search", exact: true });
+  const field = page.getByRole("textbox", { name: "Search all workspaces" });
+  const ring = () => field.evaluate(el => getComputedStyle(el.parentElement).outlineColor);
+  await search.click();
+  await field.waitFor();
+  assert.ok(await field.evaluate(el => document.activeElement === el));
+  assert.equal(await ring(), "rgba(0, 0, 0, 0)");
+  await page.keyboard.type("editor");
+  assert.equal(await ring(), "rgba(0, 0, 0, 0)");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowUp");
+  assert.notEqual(await ring(), "rgba(0, 0, 0, 0)");
+  await page.keyboard.press("Escape");
+  await field.waitFor({ state: "hidden" });
+  assert.ok(await search.evaluate(el => document.activeElement === el && getComputedStyle(el).outlineStyle !== "none"));
+  await search.click();
+  await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+  assert.equal(await search.evaluate(el => getComputedStyle(el).outlineStyle), "none");
+}
+
+// Start on a fresh desktop Studio page. A pointer can focus a control in script
+// or click one that already has keyboard focus without firing another focus event.
+export async function checkPointerFocus(page) {
+  const handle = page.getByRole("separator", { name: "Section navigation width" });
+  const ring = target => target.evaluate(el => {
+    const style = getComputedStyle(el);
+    return [document.activeElement === el, style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0];
+  });
+  await handle.click();
+  assert.deepEqual(await ring(handle), [true, false]);
+  await page.keyboard.press("ArrowLeft");
+  assert.deepEqual(await ring(handle), [true, true]);
+  await handle.click();
+  assert.deepEqual(await ring(handle), [true, false]);
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  assert.deepEqual(await ring(handle), [true, true]);
+
+  const nav = page.getByRole("navigation", { name: "Design system sections" });
+  await nav.getByRole("button", { name: "Slider", exact: true }).click();
+  const slider = page.getByRole("slider", { name: "light slider" });
+  const halo = () => slider.evaluate(el => getComputedStyle(el).getPropertyValue("--halo"));
+  await slider.click();
+  assert.equal(await halo(), "");
+  await page.keyboard.press("ArrowRight");
+  assert.ok(await halo());
+  await slider.click();
+  assert.equal(await halo(), "");
+  await page.getByRole("group", { name: "Slider state" }).getByRole("button", { name: "Focus" }).click();
+  await slider.click();
+  assert.ok(await halo(), "The deliberately selected Focus preview stays visible");
+}
+
 // A drag edits the same draft as the inspector, including in the isolated previews.
 export async function checkResizeHandle(page) {
   await page.setViewportSize({ width: 1600, height: 900 });
@@ -395,12 +450,25 @@ export async function checkResizeHandle(page) {
   const handle = page.getByRole("separator", { name: "Section navigation width" });
   const panel = page.getByRole("complementary", { name: "Properties" });
   const width = panel.getByRole("slider", { name: "Width", exact: true });
-  const drag = async (target, dx, cancel = false) => {
+  const startDrag = async (target, dx) => {
     const box = await target.boundingBox();
     const x = box.x + box.width / 2, y = box.y + box.height / 2;
     await page.mouse.move(x, y);
     await page.mouse.down();
     await page.mouse.move(x + dx, y, { steps: 4 });
+  };
+  const drag = async (target, dx, cancel = false) => {
+    const initial = await width.inputValue();
+    const start = Number(await target.getAttribute("aria-valuenow"));
+    const max = Number(await target.getAttribute("aria-valuemax"));
+    await startDrag(target, dx);
+    assert.equal(await target.evaluate(el => getComputedStyle(el).outlineStyle), "none");
+    // The panel and separator must follow the pointer before the draft changes.
+    const live = Math.max(192, Math.min(max, start + dx));
+    assert.equal(await target.evaluate(el => el.parentElement.offsetWidth), live);
+    assert.equal(await target.getAttribute("aria-valuenow"), String(live));
+    assert.equal(await target.getAttribute("aria-valuetext"), live + "px");
+    assert.equal(await width.inputValue(), initial);
     if (cancel) await page.keyboard.press("Escape");
     await page.mouse.up();
   };
@@ -408,14 +476,18 @@ export async function checkResizeHandle(page) {
   await drag(handle, 3);
   assert.equal(await width.inputValue(), "303");
   assert.equal(await nav.evaluate(n => n.parentElement.offsetWidth), 303);
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await drag(handle, -80, true);
   assert.equal(await width.inputValue(), "303");
+  assert.equal(await nav.evaluate(n => n.parentElement.offsetWidth), 303);
+  assert.equal(await handle.getAttribute("aria-valuenow"), "303");
   await handle.press("ArrowRight");
   assert.equal(await width.inputValue(), "311");
   await handle.press("Shift+ArrowLeft");
   assert.equal(await width.inputValue(), "310");
   await drag(page.getByRole("separator", { name: "Preview width" }).first(), -20);
   assert.equal(await width.inputValue(), "290");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await panel.getByRole("button", { name: "Copy decisions" }).click();
   await panel.getByText(/Decisions copied/).waitFor();
   const payload = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()));
@@ -424,6 +496,15 @@ export async function checkResizeHandle(page) {
   assert.equal(await width.inputValue(), "192");
   await handle.press("End");
   assert.equal(await width.inputValue(), "360");
+
+  // At the 30% cap, cancelling or dragging farther out must preserve the 360px setting.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.waitForFunction(el => Number(el.ariaValueMax) < 360, await handle.elementHandle());
+  await drag(handle, -40, true);
+  await drag(handle, 25);
+  assert.equal(await width.inputValue(), "360");
+  await page.setViewportSize({ width: 1600, height: 900 });
+  assert.equal(await nav.evaluate(n => n.parentElement.offsetWidth), 360);
   await panel.getByRole("button", { name: "Reset section navigation" }).click();
   await nav.getByRole("button", { name: "Resize handle" }).click();
   const sample = page.getByRole("separator", { name: "Panel width" }).first();
@@ -464,7 +545,8 @@ export async function checkResizeHandle(page) {
   assert.equal(await handle.getAttribute("data-preview"), "Live");
   assert.equal(await handle.evaluate(el => el.style.getPropertyValue("--resize-hover")), "var(--border-neutral-strong)");
   await panel.getByRole("button", { name: "Reset resize handle" }).click();
-  await drag(sample, 25);
+  await startDrag(sample, 25);
+  await page.mouse.up();
   assert.equal(await sample.getAttribute("aria-valuenow"), "167");
   await page.setViewportSize({ width: 390, height: 844 });
   await handle.waitFor({ state: "hidden" });

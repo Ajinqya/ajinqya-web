@@ -8,13 +8,13 @@ export const projects = {
 export const kinds = ["Added", "Changed", "Fixed", "Removed"] as const;
 
 const browserPreviews = [
-  "navigation", "compare", "tabs", "homepage", "footer", "cursor", "erase", "input",
+  "navigation", "resize", "compare", "tabs", "homepage", "footer", "cursor", "erase", "input",
 ] as const;
 export type BrowserPreview = (typeof browserPreviews)[number];
 
 const panelPreviews = [
   ...browserPreviews,
-  "title", "back", "leading", "caret", "undo", "button", "account", "tab-title",
+  "keyboard-focus", "title", "back", "leading", "caret", "undo", "button", "account", "tab-title",
   "layout", "underline", "scale", "tuner", "sliders", "contrast", "theme",
   "type", "tracks", "recorder", "alert", "transcript",
 ] as const;

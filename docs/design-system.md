@@ -6,6 +6,10 @@ Use Count inside a label for a superscript quantity, including zero. Keep dates,
 
 Masonry lays out direct children in reading order and measures again when the available width or a card changes.
 
+## Focus
+
+Clicking, tapping or dragging a web control keeps focus available without drawing a keyboard ring. This includes controls that move focus into another field or dialog. Typing in a clicked field keeps its active border and shadow. Tab, Shift+Tab and keyboard navigation show focus again. Studio’s explicit Focus previews still show the ring.
+
 ## Web motion
 
 The [shared web theme](../src/lib/workbench-foundations.ts) uses interaction timings adapted from [Transitions DS](https://transitions.dev/skill-detail.html?skill=design-system). Link underlines take 120ms to appear and 200ms to settle back. Button presses take up to 80ms and release over the configured duration. Focus rings appear immediately.
@@ -375,7 +379,7 @@ Both heading levels start at text-sm medium. Saved drafts with the retired midpo
 
 Navigation > Navigation item controls the text, padding, indent, guide and active line width of a destination. The Accordion example, section tree and search results share the same button. Existing versions move page overrides here and the category guide to Accordion.
 
-Layout > Section navigation combines Search, Accordion and Navigation item. Drag the right edge of the Studio column or a preview to change the same width as the inspector. Width starts at 300px with 18px side padding. The recipe accepts 192 to 360px and the live column caps at 30% of Studio. At 960px and below the picker uses the available width and hides the handle. Each component copies and resets its own settings.
+Layout > Section navigation combines Search, Accordion and Navigation item. Drag the right edge of the Studio column or a preview. The panel follows the pointer. Release to update the draft, inspector and other previews together and run the design checks. Escape or a cancelled drag restores the previous width without changing the draft. Keyboard resizing updates the draft immediately. Width starts at 300px with 18px side padding. The recipe accepts 192 to 360px and the live column caps at 30% of Studio. At 960px and below the picker uses the available width and hides the handle. Each component copies and resets its own settings.
 
 Layout > Resize handle starts with a 1px gradient and a 16px drag area. Gradient keeps a solid line at rest and crossfades to the gradient only on hover and drag. The divider uses `border-neutral-subtle` at rest, `border-accent-normal` on hover and `border-accent-strong` while dragging. The dark preview uses its own subtle border and the default accent colors because the editable color ramps apply to light mode. Choose Line, Grip, Dots or Gradient and tune each state under Colors. Preview Hover or Dragging in both themes while the Studio divider continues to respond to the pointer. Choose Live to try the interaction in the samples. Interaction controls the drag area and keyboard step.
 

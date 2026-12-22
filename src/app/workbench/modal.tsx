@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { Icon } from "@/components/ui/icon";
 import { Button } from "./button";
 import s from "./workspace.module.css";
@@ -17,7 +17,8 @@ export function Modal({
   className?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  // Close before React removes the dialog so native focus restoration still runs.
+  useLayoutEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
     dialog

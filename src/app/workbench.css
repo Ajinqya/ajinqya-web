@@ -132,7 +132,7 @@ p { letter-spacing: var(--text-md-letter-spacing, 0em); }
 .ds-segmented label:hover span { background: var(--bg-control-hover); }
 .ds-segmented label:active span { background: var(--bg-control-pressed); }
 .ds-segmented input:checked + span { color: var(--text-on-neutral-strong); border-color: var(--border); background: var(--bg-neutral-strong); }
-.ds-segmented input:focus-visible + span { outline: 2px solid var(--ring); outline-offset: 1px; }
+.ds-segmented input:focus-visible:not([data-pointer-focus]) + span { outline: 2px solid var(--ring); outline-offset: 1px; }
 .ds-type-sample-controls { display: grid; grid-template-columns: minmax(0, 2fr) minmax(120px, 1fr) minmax(120px, 1fr); gap: 12px; align-items: end; padding-bottom: 24px; }
 .ds-type-sample-controls label { display: grid; gap: 8px; min-width: 0; font-size: 11px; color: var(--muted-foreground); }
 .ds-type-workspace { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 32px; align-items: start; }
