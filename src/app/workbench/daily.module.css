@@ -1,0 +1,515 @@
+time.clock {
+  font-variant-numeric: tabular-nums !important;
+}
+.block,
+.art {
+  margin-top: var(--space-stack, 48px);
+}
+.heading,
+.task,
+.origin,
+.line,
+.end,
+.phone {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+}
+.heading {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: var(--space-heading, 12px);
+}
+.block .heading h2 {
+  color: var(--foreground);
+  font: var(--type-section, var(--font-md));
+  margin-right: auto;
+}
+.task {
+  min-height: 52px;
+  gap: 12px;
+  padding: 8px 2px;
+}
+.task input,
+.line input[type="radio"] {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  accent-color: var(--foreground);
+  cursor: pointer;
+}
+.task .name {
+  display: block;
+  color: var(--foreground);
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+  font: var(--font-md);
+}
+.name small,
+.week small {
+  display: block;
+  margin-top: 3px;
+}
+.task[data-complete="true"] .name span {
+  text-decoration: line-through;
+  color: var(--dim);
+}
+.task > small {
+  max-width: 35%;
+}
+.row {
+  border-bottom: 1px solid var(--line);
+}
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font: var(--font-sm);
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+.pager small {
+  white-space: nowrap;
+}
+.origin {
+  font: var(--font-md);
+  color: var(--dim);
+}
+.line {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.line + .line {
+  margin-top: 8px;
+}
+.line .question {
+  color: var(--foreground);
+  font: var(--font-xl);
+  line-height: 1.4;
+  flex: 1 1 230px;
+  overflow-wrap: anywhere;
+}
+.art {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.art > button {
+  justify-self: end;
+}
+.art [data-expanded] button,
+.art [data-expanded] :is(img, video) {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: none;
+  border-radius: 0;
+}
+.empty {
+  font: var(--font-sm);
+  color: var(--dim);
+  padding-top: 16px;
+}
+.thread,
+.connections {
+  flex: none;
+  width: min(650px, 100% - 24px);
+  margin: 0 auto 14px;
+  color: var(--foreground);
+  font: var(--font-md);
+}
+.thread {
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+.thread,
+.connections {
+  min-height: 0;
+}
+.thread strong {
+  font: var(--font-md);
+  font-weight: 600;
+}
+.thread small {
+  color: var(--dim);
+  font: var(--font-sm);
+}
+.thread .conversation {
+  max-height: min(240px, 28dvh);
+}
+.connections {
+  max-height: min(360px, 38dvh);
+}
+.comment {
+  padding: 4px 0 14px;
+}
+.comment + .comment {
+  border-top: 1px solid var(--line);
+}
+.comment p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+.comment > div + div {
+  margin-top: 8px;
+}
+.commentForm {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  border: 1px solid var(--border-neutral-normal);
+  background: var(--canvas);
+  padding: 8px;
+  margin-top: 8px;
+}
+.commentForm:focus-within {
+  border-color: var(--border-neutral-strong);
+}
+.commentForm textarea {
+  resize: none;
+  font: var(--font-md);
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+}
+@media (max-width: 760px) {
+  .thread .conversation {
+    max-height: min(186px, 23dvh);
+  }
+  .commentForm textarea {
+    font-size: 16px;
+  }
+  .thread,
+  .connections {
+    margin-bottom: 6px;
+  }
+  .pager button[data-size="lg"][data-icon-only] {
+    min-width: 32px;
+  }
+}
+.lunaScope {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font: var(--font-md);
+}
+.lunaScope input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--foreground);
+}
+.lunaSettings {
+  display: grid;
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+.lunaSettings.lunaSettings p,
+.lunaSettings li {
+  font: var(--font-md);
+  padding: 0;
+}
+.lunaSettings ul {
+  list-style: disc;
+  padding-left: 20px;
+}
+.lunaSettings li + li {
+  margin-top: 6px;
+}
+.week .insight {
+  display: grid;
+  gap: 8px;
+  font: var(--font-md);
+  border-bottom: 1px solid var(--line);
+}
+.week {
+  margin-top: 16px;
+  font: var(--font-sm);
+  overflow-wrap: anywhere;
+}
+.week summary {
+  color: var(--dim);
+  cursor: pointer;
+}
+.week div {
+  padding: 12px 0;
+}
+.week strong {
+  color: var(--foreground);
+}
+.week p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.fields,
+.fields label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  font: var(--font-sm);
+  overflow-wrap: anywhere;
+}
+.fields {
+  padding: 10px 0;
+  color: var(--foreground);
+}
+.fields .line label {
+  flex: 1 1 120px;
+}
+.fields .line label:has(input[type="datetime-local"]) {
+  flex: 2 1 215px;
+}
+.fields .line label:has(input[type="radio"]) {
+  display: flex;
+  align-items: center;
+}
+.fields :is(input:not([type="radio"]), textarea, select) {
+  background: var(--canvas);
+  color: inherit;
+  border: 1px solid var(--border-neutral-normal);
+  padding: 8px;
+  border-radius: 0;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  font: var(--font-md);
+}
+.fields.reviewForm {
+  padding: 0;
+  gap: 12px;
+}
+.fields.reviewForm p {
+  padding: 0;
+  font: var(--font-md);
+}
+.reviewForm .review .line {
+  margin-top: 0;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+.review {
+  padding: 2px;
+}
+.fields .review textarea {
+  field-sizing: content;
+  resize: vertical;
+  max-height: 120px;
+  flex: 1;
+}
+@supports (field-sizing: content) {
+  .fields .review textarea {
+    resize: none;
+  }
+}
+.fields a {
+  text-decoration: underline;
+}
+.end {
+  justify-content: flex-end;
+}
+dialog.searchDialog[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(620px, calc(100% - 28px));
+  height: min(500px, 85dvh);
+  padding: clamp(14px, 3vw, 24px);
+}
+.searchDialog .searchBody {
+  margin-top: var(--space-3);
+}
+.searchDialog .searchRow > button {
+  width: 114px;
+}
+.searchFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  border-top: 1px solid var(--line);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+}
+.searchDialog .searchFooter small {
+  color: var(--secondary-ink);
+  text-align: right;
+  font: var(--font-sm);
+}
+.chat {
+  overflow-wrap: anywhere;
+  user-select: text;
+  padding: 0 4px;
+}
+.chat article {
+  padding: 12px 0 20px;
+}
+.chat article + article {
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+}
+.chat h3,
+.chat h4 {
+  color: var(--foreground);
+}
+.chat h3 {
+  font: var(--font-xl);
+  font-weight: 600;
+  line-height: 1.4;
+  margin-bottom: 12px;
+}
+.chat .answer,
+.chat .answer p {
+  font: var(--font-lg);
+  line-height: 1.65;
+  padding: 0;
+  color: var(--foreground);
+}
+.chat .answer strong,
+.chat .answer h4 {
+  font-weight: 600;
+}
+.answer > * + * {
+  margin-top: 12px;
+}
+.answer ul,
+.answer ol {
+  padding-left: 1.4em;
+  list-style: disc;
+}
+.answer ol {
+  list-style: decimal;
+}
+.answer li + li {
+  margin-top: 6px;
+}
+.answer button.citation,
+.references button span:first-child {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  min-height: 22px;
+  height: 22px;
+  vertical-align: middle;
+  background: var(--selected);
+  color: var(--secondary-ink);
+  font: var(--font-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.references {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  font: var(--font-md);
+  color: var(--secondary-ink);
+}
+.references summary {
+  display: list-item;
+  cursor: pointer;
+  padding: 12px 0;
+  font-weight: 500;
+}
+.references summary::marker {
+  font-size: 0.8em;
+}
+.chat .references button {
+  width: 100%;
+  padding: 6px 0;
+  gap: 10px;
+  text-align: left;
+  justify-content: flex-start;
+}
+.references button span:last-child {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 480px) {
+  .searchDialog .searchRow input {
+    font-size: 16px;
+  }
+  .searchDialog .chat {
+    padding: 0;
+  }
+}
+.searchRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2, 8px);
+}
+.searchHint {
+  display: block;
+  color: var(--dim);
+  margin-top: 8px;
+}
+.searchMode + .searchHint {
+  margin-top: 0;
+}
+.searchMode {
+  display: block;
+  padding: 12px 0 4px;
+  color: var(--dim);
+  font: var(--font-sm);
+}
+button.command {
+  font-weight: 600;
+  border-bottom: 1px solid var(--line);
+}
+.block button[data-size="lg"] {
+  min-height: 32px;
+}
+@media (max-width: 760px) {
+  .block button[data-size="lg"],
+  .fields button[data-size="lg"] {
+    min-height: 44px;
+  }
+  .block button[data-icon-only] {
+    min-width: 40px;
+  }
+  .heading {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .task {
+    gap: 8px;
+  }
+  .task input {
+    width: 18px;
+    height: 18px;
+  }
+}
+.phone {
+  justify-content: center;
+  padding: 8px 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  .name:hover,
+  .origin:hover {
+    color: var(--text-neutral-strong);
+    text-decoration: underline;
+  }
+}
+@media (max-width: 760px) {
+  .line .question {
+    font: var(--font-lg);
+  }
+  .block,
+  .art {
+    margin-top: 24px;
+  }
+  .fields .line label {
+    flex-basis: 100%;
+  }
+  .fields .line label:has(input[type="datetime-local"]) {
+    flex-basis: 100%;
+  }
+  .fields :is(input:not([type="radio"]), textarea, select) {
+    font-size: 16px;
+  }
+}

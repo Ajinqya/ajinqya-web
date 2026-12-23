@@ -203,7 +203,7 @@ Icon-only controls are square. A button uses the full control height for both di
 
 ### Entry reader
 
-[EntryReader](../src/app/workbench/entry-reader.tsx) presents the same saved entry in a preview or on a page. Pass `openPage` for a modal with Open as page and Close. Omit it for a page with Back. The parent supplies navigation, Edit and optional connections. Drafts hide connections.
+[EntryReader](../src/app/workbench/entry-reader.tsx) opens a saved thought directly on its editable page. The parent supplies Back, editing controls and the floating bar. All floating actions use the same icon-only size as Dictate. In a saved thought, selecting text adds a checkmark to the formatting toolbar for creating one to-do. Reply and Connections reveal separate panels above the bar. Drafts hide both panels.
 
 The reader uses the composer’s input font and block spacing. Both views use square corners and the same inset on all four sides of the `bg-neutral` article against `bg-neutral-subtle`. Centre the text column within the article. Pages are always editable, with Back and a save status in the header. In a preview, Open as page waits for a click to focus the text. The outlined Edit button focuses it immediately. Keep focus in the editor during autosave. Show Retry if the write fails and Restore last version if the note is empty. Keep the quick-add composer independent unless the user chooses Open as page in the composer. Move that capture into a draft with the cursor where the user was writing. [Reader checks](../tests/entry-reader-flow.mjs) compare the same note while writing, previewing, reading and editing.
 
@@ -385,13 +385,13 @@ For new component editors, use PropertyGroups or PropertyGroup for collapsible s
 
 ### Workbench sidebar
 
-Use the sidebar to switch between Home, Stream and Library. Search is a command. Collections are destinations inside Library. The desktop sidebar fills the viewport. Keep Changelog, Design System and Account in a fixed footer outside the scroll area so overflow fades only apply to the content above them.
+Use the sidebar to switch between Home, Thoughts and Taste. Search is a command. Thoughts contains Stream, List and Graph. Collections appear in List. The desktop sidebar fills the viewport. Keep Changelog, Design System and Account in a fixed footer outside the scroll area so overflow fades only apply to the content above them.
 
 In [Components / Sidebar](http://127.0.0.1:3000/workbench/demo?section=components&component=sidebar#design-system), choose a destination in either example. The light and dark examples share the choice and collapse together. Search and New collection are visual references. Account opens a preview menu with actions disabled. Use Try in Workbench to check the draft with real navigation.
 
 - **Live:** Selection follows the current destination. Hover highlights other destinations without moving them. The current row stays unchanged on hover, like a [selected tab](#workbench-tabs). Press still gives feedback and keyboard focus has its own outline. Keep this rule provisional until we test more components.
 - **Hover, Pressed and Focus:** Preview one state on Stream. Select Home to see it on an ordinary row, then Stream to see it with selection. The preview state, destination and collapsed flag stay out of saved directions.
-- **Compact:** The rail hides labels and collections. Graphite uses a 44px rail with 28px targets and 8px on each side, including the divider. For custom sizes, allow 8px on either side of the larger of the toggle and the row height. Centre smaller controls on the same axis. At 760px and below, the workspace uses an icon strip. Both keep Library current for an open collection. Expanding restores the specific collection. The playground keeps the vertical examples available on a phone.
+- **Compact:** The rail hides labels and collections. Graphite uses a 44px rail with 28px targets and 8px on each side, including the divider. For custom sizes, allow 8px on either side of the larger of the toggle and the row height. Centre smaller controls on the same axis. At 760px and below, the workspace uses an icon strip. The live workspace keeps Thoughts current for an open collection. The playground keeps the vertical examples available on a phone.
 
 Properties starts with the reviewed Graphite light values. Reset sidebar restores this product direction. Other products and saved versions retain their own recipes. Check short labels and the long collection name at actual size.
 

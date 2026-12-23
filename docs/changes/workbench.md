@@ -2,9 +2,25 @@
 
 [All projects](../changelog.md#projects) · [Workspace guide](../workbench.md)
 
-## 2026-12-22
+## 2026-12-23
 
 ### Changed
+
+- **Ask in one step** Ask OpenAI finds relevant matches automatically for each question. Open Sources under an answer to see the entries it used.
+
+## 2026-12-22
+
+### Added
+
+- **Plan today** Create a to-do from a thought, find time across connected Google calendars and reflect on finished work. Answer one question from your thoughts or revisit a full-width image or video from Taste in its original proportions. <!-- preview: sheets -->
+- **Reflect with Luna** Get daily questions, look for to-dos in a saved thought and review the past week. Choose which saved text Luna can use in Account.
+- **Search by project** Find related thoughts with Cmd/Ctrl+K. Ask a follow-up and Workbench searches again with the recent conversation in context. Each answer keeps its own sources. Check pending to-do counts on this device. Use Give feedback to save an idea for Workbench.
+
+### Changed
+
+- **Turn a thought into to-dos** Select text for one to-do or use the checkmark in the floating bar to review a whole note. Edit, add or remove rows before saving them to Today.
+- **Keep replies together** Open a thought’s thread to see the original question, your answer and later replies. Find Reply, Create to-do and Connections in the floating bar. Stream, List and Graph live together under Thoughts.
+- **Browse Home suggestions** Step through suggested actions and questions without dismissing them. Reflect opens under a completed to-do. Type “give feedback” in search to report a problem.
 
 - **Write in Profile** Edit Taste, Writing and Speaking with the note editor or Markdown. Find Taste by its tongue icon in the sidebar.
 - **Browse Taste** Scan a masonry grid, filter by note status and sort by date or title. Read or write why you saved a reference inline. Open the thumbnail for a larger view, Edit and Delete. See the [shared labels](design-system.md).

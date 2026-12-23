@@ -65,6 +65,7 @@ export type Suggestion = {
   b: string;
   words: string[];
   topic?: string;
+  recurring?: string[];
   evidence?: [string, string];
   ra: number;
   rb: number;

@@ -1,3 +1,4 @@
+import { replyLabel } from "./threads";
 import { PostCard } from "./post-preview";
 import type { PostPreview } from "@/lib/social-post";
 import type { Suggestion } from "./thoughts";
@@ -113,6 +114,8 @@ function RichText({ node }: { node: JSONContent }) {
 }
 
 function Message({
+  count,
+  thread,
   card,
   item,
   parent,
@@ -121,6 +124,8 @@ function Message({
   actions,
   disabled,
 }: {
+  count:number;
+  thread:()=>void;
   card: ReactNode;
   item: Entry;
   parent?: Entry;
@@ -134,7 +139,12 @@ function Message({
   const long = item.body.length > 520 || item.body.split("\n").length > 8;
   return (
     <article className={s.message} id={"message-" + item.id} tabIndex={-1}>
-      <div className={s.bubble}>
+      <div className={s.bubble} role="group" tabIndex={0} aria-label="Open thought"
+        onKeyDown={event=>{if(event.target===event.currentTarget&&event.key==="Enter")open()}}
+        onClick={event=>{
+          if((event.target as HTMLElement).closest("button,a,input,video,audio")||window.getSelection()?.toString())return;
+          open();
+        }}>
         {item.meta?.replyTo && (
           <button
             className={s.quote}
@@ -142,7 +152,7 @@ function Message({
             onClick={() => parent && jump(parent.id)}
           >
             <Icon name="arrow-turn-left" size={16} />
-            <span>{parent?.body ?? "Couldn't find the original message"}</span>
+            <span>{item.meta.question ?? parent?.body ?? "Couldn't find the original message"}</span>
           </button>
         )}
         {text && item.meta?.doc && !long ? (
@@ -168,6 +178,9 @@ function Message({
             {file.name}
           </button>
         ))}
+        {count>0 && <Button size="md" onClick={thread} leading={<Icon name="speech-bubble"/>}>
+          {replyLabel(count)}
+        </Button>}
         {text && long && (
           <Button size="sm" onClick={open}>
             Read more
@@ -190,6 +203,7 @@ function Message({
 }
 
 export function Stream({
+  comments,thread,
   previews, suggestions,
   items,
   showSpace,
@@ -201,6 +215,8 @@ export function Stream({
   previews: Map<string,PostPreview|null|undefined>;
   suggestions: Suggestion[];
   items: Entry[];
+  comments:Map<string,Entry[]>;
+  thread:(item:Entry)=>void;
   showSpace: boolean;
   disabled: boolean;
   reply: (item: Entry) => void;
@@ -230,6 +246,8 @@ export function Stream({
                   {cluster.map((item) => (
                     <Message
                       key={item.id}
+                      count={comments.get(item.id)?.length??0}
+                      thread={()=>thread(item)}
                       card={previews.has(item.id) ? <PostCard entry={item} preview={previews.get(item.id)} matches={suggestions} open={id=>open(byId.get(id)??item)} /> : null}
                       item={item}
                       disabled={disabled}

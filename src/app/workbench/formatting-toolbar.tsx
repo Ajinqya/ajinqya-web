@@ -16,7 +16,8 @@ const marks = [
 ] as const;
 type Mark = typeof marks[number][1];
 
-export function FormattingToolbar({ active, actions, state }: {
+export function FormattingToolbar({ active, actions, state, createTodo }: {
+  createTodo?: () => void;
   active: (mark: Mark) => boolean;
   actions?: Record<Mark, () => void>;
   state?: string;
@@ -31,6 +32,10 @@ export function FormattingToolbar({ active, actions, state }: {
             leading={<Icon name={icon} size={16} />} />
         </Tooltip>
       ))}
+      {createTodo && <Tooltip label="Create to-do from selection">
+        <Button aria-label="Create to-do from selection" leading={<Icon name="circle-check" size={16} />}
+          onPointerDown={e => e.preventDefault()} onClick={createTodo} />
+      </Tooltip>}
     </div>
   );
 }

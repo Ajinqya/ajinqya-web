@@ -18,6 +18,8 @@ export type View = keyof typeof destinations;
 
 export function Sidebar({
   view,
+  feedback,
+  luna,
   phoneControls,
   selectMessages,
   hash,
@@ -36,6 +38,8 @@ export function Sidebar({
   preview,
 }: {
   view: View;
+  feedback?:()=>void;
+  luna?:()=>void;
   phoneControls?: ReactNode;
   selectMessages?: () => void;
   hash: string;
@@ -91,6 +95,8 @@ export function Sidebar({
           trigger={account}
           actions={[
             { label: "Profile", disabled: !!preview, run: () => { location.hash = "profile"; } },
+            ...(luna ? [{label:"GPT-6 Luna",run:luna}] : []),
+            ...(feedback ? [{label:"Give feedback",run:feedback}] : []),
             ...(photo?.actions ?? []),
             {
               label: "ajinqya.com",
@@ -115,12 +121,12 @@ export function Sidebar({
           ]}
         />);
   if (phoneControls) {
-    const current = taste ? "Taste" : archive ? "Archive" : profile ? "Profile" : designActive ? "Design System" : changelog ? "Changelog" : view;
+    const current = taste ? "Taste" : archive ? "Archive" : profile ? "Profile" : designActive ? "Design System" : changelog ? "Changelog" : view==="Home" ? "Home" : "Thoughts";
     return <header className={s.phoneBar}>
       <Menu label="Navigation" changes={theme.components} style={theme.style}
         trigger={<button aria-label={current + ", navigation"} className={s.phoneTitle}>{current}<Icon name="chevron-right" size={16}/></button>}
         actions={[
-          ...(Object.keys(destinations) as View[]).map(key=>({label:key,run:()=>go(key)})),
+          {label:"Home",run:()=>go("Home")},{label:"Thoughts",run:()=>go("Stream")},
           {label:"Taste",run:()=>{location.hash="taste"}},
           ...(selectMessages ? [{label:"Select messages",separate:true,run:selectMessages}] : []),
           {label:"Archive",run:()=>{location.hash="archive"}},
@@ -168,15 +174,15 @@ export function Sidebar({
             <Kbd>{searchShortcut}</Kbd>
           </button>
         </Tooltip>
-        {(Object.keys(destinations) as View[]).map((key) => (
+        {(Object.keys(destinations) as View[]).filter(key=>preview || key==="Home" || key==="Stream").map((key) => (
           <Fragment key={key}>
             {key !== "Graph" && divider(destinations[key])}
-            <Tooltip label={key} enabled={collapsed} side="right">
+            <Tooltip label={!preview && key==="Stream"?"Thoughts":key} enabled={collapsed} side="right">
               <button
-                aria-label={key}
+                aria-label={!preview && key==="Stream"?"Thoughts":key}
                 data-state={key === "Stream" ? preview?.state : undefined}
                 aria-current={
-                  !tool && view === key && (!collection || collapsed) ? "page" : undefined
+                  !tool && (view === key || (!preview && key==="Stream" && view!=="Home")) && (!preview || !collection || collapsed) ? "page" : undefined
                 }
                 onClick={() => go(key)}
               >
@@ -186,7 +192,7 @@ export function Sidebar({
                     <circle cx="5" cy="5" r="2"/><circle cx="5" cy="15" r="2"/><circle cx="15" cy="10" r="2.5"/>
                   </svg>
                 ) : <Icon name={key} size={leadingIcon} />}
-                <span>{key}</span>
+                <span>{!preview && key==="Stream"?"Thoughts":key}</span>
               </button>
             </Tooltip>
           </Fragment>
@@ -198,7 +204,7 @@ export function Sidebar({
           </a>
         </Tooltip>
       </nav>
-      <section className={s.collectionReveal} aria-label="Collections" inert={collapsed}>
+      {preview && <section className={s.collectionReveal} aria-label="Collections" inert={collapsed}>
         <div className={s.collections}>
           {divider("collections")}
           <div>
@@ -222,7 +228,7 @@ export function Sidebar({
             </Fragment>
           ))}
         </div>
-      </section>
+      </section>}
       {changes && <FeatureCard entries={changes} collapsed={collapsed || changelog} />}
       </ScrollArea>
       <footer>

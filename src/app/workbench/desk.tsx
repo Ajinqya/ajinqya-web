@@ -2,19 +2,26 @@
 
 import { Archive, DeleteDialog } from "./archive";
 import { EntryReader } from "./entry-reader";
-import { Morning } from "./morning";
+import { Today, TaskEditor, newTodo } from "./today";
+import { useLunaSettings } from "./luna-settings";
+import { TaskReview } from "./task-review";
+import { asFeedback, feedbackGroup, isTask, type Task, type Todo, type Prompt } from "./daily";
+import type { CalendarAccount } from "./calendar-client";
+import { ThoughtSearch, useMatches } from "./thought-search";
+import { automaticCollections } from "./find-thoughts";
+import d from "./daily.module.css";
 import { classifyCapture, localEmbedding } from "./auto-space";
 import { usePostPreviews } from "./post-preview";
 import { useRelated } from "./use-related";
+import { ThreadPanel } from "./thread-panel";
+import { threadIndex, threadComment, replyLabel } from "./threads";
 import { Connections } from "./connections";
-import { homeTitle, parseShare, suggestedRoots, type Suggestion } from "./thoughts";
+import { parseShare, type Suggestion } from "./thoughts";
 import { useWorkbenchSounds } from "./sounds";
 import { Changelog, useChangelog } from "./changelog";
 import { Taste } from "./taste";
 import { Profile } from "./profile";
 import { Sidebar, type View } from "./sidebar";
-import { AskWorkbench } from "./ask";
-import { CollectionDialog, SearchDialog } from "./entry-dialogs";
 import { ContextShare } from "./context-share";
 import {
   collectionNames,
@@ -26,7 +33,6 @@ import {
   readRecovery,
   recoveryText,
   type Recovery,
-  replyMove,
   spaceOf,
   urlOf,
   type Filter,
@@ -34,7 +40,7 @@ import {
 import dynamic from "next/dynamic";
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Icon, type IconName } from "@/components/ui/icon";
-import { WorkbenchIcon } from "@/components/ui/workbench-icon";
+
 import {
   ArchiveUnavailable,
   archiveEntries,
@@ -43,6 +49,7 @@ import {
   restoreEntry,
   type Archived,
   changeEntry,
+  insertTasks,
   cloud,
   withUploads,
   local,
@@ -58,7 +65,7 @@ import {
   emptyLibrary,
   entryFailure,
 } from "@/lib/product-copy";
-import { spaces, SpaceTabs, TabRules } from "./tabs";
+import { Tabs, TabRules } from "./tabs";
 import { Stream } from "./stream";
 import { SingleSelect } from "./select";
 import { Button, ButtonRules } from "./button";
@@ -81,32 +88,6 @@ function listenHash(listener: () => void) {
 const Editor = dynamic(() => import("./editor").then((m) => m.Editor), {
   ssr: false,
 });
-type Space = (typeof spaces)[number];
-
-function HomeTitle() {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 60_000);
-    return () => clearInterval(timer);
-  }, []);
-  const hour = now.getHours();
-
-  return (
-    <div className={s.greeting}>
-      <time suppressHydrationWarning>
-        {now.toLocaleDateString("en-GB", {
-          weekday: "long",
-          day: "numeric",
-          month: "long",
-        })}
-      </time>
-      <h1 className="text-balance" suppressHydrationWarning>
-        {homeTitle(hour)}
-      </h1>
-    </div>
-  );
-}
-
 function glyph(item: Entry): IconName {
   switch (item.meta?.source) {
     case "Discord":
@@ -150,12 +131,17 @@ function useEntryFields() {
 export function Desk({
   initial,
   demo = false,
+  owner,
+  openAIConfigured = false,
   onLogout,
 }: {
   initial: Entry[];
   demo?: boolean;
+  owner?: string;
+  openAIConfigured?: boolean;
   onLogout?: () => void;
 }) {
+  const luna = useLunaSettings(demo ? undefined : owner, openAIConfigured);
   const hash = useSyncExternalStore(
     listenHash,
     () => location.hash,
@@ -198,17 +184,29 @@ export function Desk({
   const tool = taste || archive || profile || entryPage || changelog || hash === "#design-system";
   const theme = useAppearance(hash !== "#design-system");
   const [memories, setMemories] = useState(() => initial.filter(item => item.meta?.memory));
-  const [items, setItems] = useState(() => initial.filter(item => !item.meta?.memory));
+  const [items, setItems] = useState<Entry[]>(() => initial.filter(item => !item.meta?.memory && !isTask(item)));
+  const [tasks,setTasks]=useState<Task[]>(()=>initial.filter(isTask));
+  const [task,editTask]=useState<Task>();
+  const [taskSource, reviewTasks] = useState<Entry>();
+  const [accounts,setAccounts]=useState<CalendarAccount[]>([]);
+  const [reference,showReference]=useState<string>();
+  useEffect(()=>{if(!taste)showReference(undefined)},[taste]);
+  const [project,setProject]=useState("");
+  const chip=useRef<HTMLDivElement>(null);
+  const origin=useRef<DOMRect|undefined>(undefined);
   const pageItem = editing ?? (entryPage ? items.find(item => entryHash(item) === hash) : null);
   const [returns, setReturns] = useState<Record<string, string>>({});
+  const [panel, showPanel] = useState<{ id:string; view:"thread"|"connections"; focusId?:string }>();
+  const [commentDrafts, setCommentDrafts] = useState<Record<string,string>>({});
+  const panelView = editing && panel?.id === editing.id ? panel.view : undefined;
   function openEntryPage(item: Entry) {
-    setReading(null);
     const target = entryHash(item);
     if (location.hash === target) return;
+    showPanel(undefined);
     const previous = items.find(entry => entryHash(entry) === location.hash);
     const destination = previous
       ? noteTitle(previous.meta) || previous.body.trim().split("\n")[0] || "note"
-      : view === "Library" && collection ? collection : view;
+      : view === "Library" && collection ? collection : view==="Home"?"Home":"Thoughts";
     setReturns(current => ({ ...current, [target]: destination }));
     location.hash = target;
   }
@@ -217,7 +215,7 @@ export function Desk({
     else location.hash = "";
   }
   const draftSaved = useRef(false);
-  const [space, setSpace] = useState<Space>("All");
+
   const [collapsed, setCollapsed] = useState(false);
   const phone = useSyncExternalStore(
     listenNavigationWidth,
@@ -255,7 +253,7 @@ export function Desk({
       setPage(next);
     }
   }
-  const [reading, setReading] = useState<Entry | null>(null);
+
   const [storedSuggestions, setSuggestions] = useState<Suggestion[]>(() => demo
     ? [{a: "5", b: "thought-0", ra: 1, rb: 1, words: ["guitar", "strings"]}]
     : []);
@@ -288,11 +286,11 @@ export function Desk({
   const [filter, setFilter] = useState<Filter>("All");
   const [search, setSearch] = useState(false);
   const [collection, setCollection] = useState("");
-  const [grouping, setGrouping] = useState<Entry | "new" | null>(null);
+
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
-  const [finishing, setFinishing] = useState<"done" | "logout" | Entry | null>(null);
+  const [finishing, setFinishing] = useState<"done" | "logout" | null>(null);
   const writing = useRef(false);
   const { notify, toast } = useToast(theme.components, { composer: !tool });
   const photo = useProfilePhoto(demo, notify);
@@ -325,14 +323,30 @@ export function Desk({
       ? JSON.stringify(meta) !==
         JSON.stringify({ ...editing.meta, work: !!editing.meta?.work })
       : !!meta.doc));
-  const scoped = useMemo(
-    () =>
-      items
-        .filter((i) => space === "All" || space === spaceOf(i.meta))
-        .sort((a, b) => Date.parse(b.updated) - Date.parse(a.updated)),
-    [items, space],
-  );
-  const roots = useMemo(() => suggestedRoots(scoped, suggestions), [scoped, suggestions]);
+  const scoped=useMemo(()=>items.toSorted((a,b)=>Date.parse(b.updated)-Date.parse(a.updated)),[items]);
+  const threads = useMemo(() => threadIndex(scoped),[scoped]);
+  const replies = editing ? threads.comments.get(editing.id) ?? [] : [];
+  function openThread(item: Entry, focusId?:string) {
+    const root = threads.roots.get(item.id) ?? item;
+    openEntryPage(root);
+    showPanel({id:root.id,view:"thread",focusId});
+  }
+  function openResult(item: Entry) {
+    const root = threads.roots.get(item.id);
+    if(root && root.id !== item.id) openThread(root,item.id);
+    else openEntryPage(item);
+  }
+  const groups=useMemo(()=>automaticCollections(scoped,suggestions),[scoped,suggestions]);
+  const {results:projectEntries}=useMatches(scoped,project,suggestions,related.compare);
+  useLayoutEffect(()=>{
+    const from=origin.current;
+    origin.current=undefined;
+    const to=chip.current;
+    if(!to || !from || matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+    const box=to.getBoundingClientRect();
+    to.animate([{transform:"translate("+(from.left-box.left)+"px,"+(from.top-box.top)+"px)",opacity:0.35},{transform:"translate(0,0)",opacity:1}],
+      {duration:250,easing:"cubic-bezier(0.2,0.7,0.2,1)"});
+  },[meta.question,replyId]);
   const target = meta.work;
   const automatic = !replyId && (editing ? !!editing.meta?.draft : target === undefined);
   useEffect(() => {
@@ -366,7 +380,7 @@ export function Desk({
       observer.disconnect();
       pane.removeEventListener("scroll", track);
     };
-  }, [stream, tool, space]);
+  }, [stream, tool]);
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
       if (event.key.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey))
@@ -384,11 +398,11 @@ export function Desk({
       if (!dirty && !editing) newId.current = undefined;
       else if (!editing) newId.current ??= crypto.randomUUID();
       const pending = editing && capture.body.trim()
-        ? [{ body: capture.body, doc: capture.meta.doc, work: capture.meta.work,
+        ? [{ body: capture.body, doc: capture.meta.doc, work: capture.meta.work, feedback:capture.meta.feedback, question:capture.meta.question,
             replyId: capture.replyId, newId: newId.current }, ...recovery]
         : recovery;
       const text = recoveryText(pending, dirty ? {
-        body, doc: meta.doc, work: target, replyId,
+        body, doc: meta.doc, work: target, replyId, feedback:meta.feedback, question:meta.question,
         newId: editing?.revision === 0 ? editing.id : editing ? undefined : newId.current,
       } : undefined);
       if (text) sessionStorage.setItem(recoveryKey, text);
@@ -397,7 +411,7 @@ export function Desk({
     } catch {
       setRecoveryError(true);
     }
-  }, [dirty, editing, recovery, recoveryKey, body, meta.doc, target, replyId, capture.body, capture.meta, capture.replyId]);
+  }, [dirty, editing, recovery, recoveryKey, body, meta.doc, meta.feedback, meta.question, target, replyId, capture.body, capture.meta, capture.replyId]);
 
   function removeOffer() {
     setRecovery(previous => previous?.slice(1) ?? null);
@@ -408,12 +422,12 @@ export function Desk({
     reset();
     newId.current = saved.newId;
     setReplyId(saved.replyId);
-    setSpace("All");
+
     if (tool) location.hash = "";
     setCollection("");
     setView("Home");
     setBody(saved.body);
-    setMeta({ doc: saved.doc, work: saved.work });
+    setMeta({ doc: saved.doc, work: saved.work, question:saved.question, feedback:saved.feedback });
     removeOffer();
   }
   useEffect(() => {
@@ -433,13 +447,13 @@ export function Desk({
     setEpoch(v => v + 1);
   }, [hash, hasContent, busy, recording, editing, replyId, notify, setBody]);
   useEffect(() => {
-    if (!saving && !dirty && !capture.body && !capture.files.length) return;
+    if (!saving && !dirty && !capture.body && !capture.files.length && !Object.values(commentDrafts).some(Boolean)) return;
     function warn(event: BeforeUnloadEvent) {
       event.preventDefault();
     }
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [saving, dirty, capture.body, capture.files.length]);
+  }, [saving, dirty, capture.body, capture.files.length, commentDrafts]);
   function reset() {
     if (!editing) newId.current = undefined;
     removed.current.clear();
@@ -470,11 +484,8 @@ export function Desk({
     if (!editing || busy || recording || saving || saveError) return;
     if (dirty && hasContent) void save("autosave");
     else if (finishing && !dirty) {
-      if (typeof finishing === "object") beginEdit(finishing);
-      else {
-        reset();
-        if (finishing === "logout") onLogout?.();
-      }
+      reset();
+      if (finishing === "logout") onLogout?.();
     }
     else if (finishing) {
       setFinishing(null);
@@ -509,69 +520,62 @@ export function Desk({
     if (tool || next !== view || group !== collection || nextFilter !== filter)
       sounds.sound("navigate");
     setView(next);
+    setProject("");
     setCollection(group);
     setFilter(nextFilter);
     if (next !== "Stream") scroll.current?.scrollTo(0, 0);
   }
-  const switchWorkspace = useEffectEvent((event: KeyboardEvent) => {
-    if (event.code !== "KeyL" || !event.shiftKey || !(event.metaKey || event.ctrlKey) ||
-      event.altKey || event.isComposing || event.repeat || event.defaultPrevented ||
-      document.querySelector("dialog[open]") || (tool && !editing)) return;
-    event.preventDefault();
-    if (busy || recording || editing) return;
-    if (form.current?.contains(event.target as Node)) {
-      if (replyId) {
-        notify("Replies stay in the same workspace");
-        return;
-      }
-      const work = !target;
-      setMeta(prev => ({ ...prev, work, autoSpace: false }));
-      notify(work ? "Saving to Clueso" : "Saving to Personal");
-    } else changeSpace(space === "Clueso" ? "Personal" : "Clueso");
-  });
-  useEffect(() => {
-    const handle = (event: KeyboardEvent) => switchWorkspace(event);
-    window.addEventListener("keydown", handle);
-    return () => window.removeEventListener("keydown", handle);
-  }, []);
-  function changeSpace(next: Space) {
-    if (busy || recording || next === space) return;
-    // Filters only affect reading. Capture follows content or the reply parent.
-    sounds.sound("workspace");
-    select(null);
-    setSpace(next);
-    setCollection("");
-    if (!stream) scroll.current?.scrollTo(0, 0);
-  }
-  function reply(item: Entry) {
-    if (busy || recording) return;
-    if (editing) {
-      if (!mayLeave()) return;
-      reset();
-    } else {
-      const destination = replyMove(hasContent && target !== undefined, !!target, item);
-      if (destination && !confirm(`Move your unsent message to ${destination} to reply?`))
-        return;
-    }
-    setReplyId(item.id);
-    setMeta((prev) => ({ ...prev, work: !!item.meta?.work }));
-    focusComposer();
-  }
-  function edit(item: Entry) {
-    if (busy || recording || finishing) return;
-    if (editing?.id === item.id) {
-      setReading(null);
+  function beginResponse(item?:Entry,question?:string,feedback=false,from?:DOMRect) {
+    if(busy||recording||saving||finishing)return;
+    setSearch(false);
+    if(capture.body.trim()||capture.files.length||capture.replyId||capture.meta.feedback){
+      notify("Send or save your current thought first","neutral");
       return;
     }
-    if (editing && (dirty || saving)) {
-      if (hasContent && !saveError) {
-        setReading(null);
-        setFinishing(item);
-        return;
+    if(editing && dirty){notify("Wait for your changes to save first","neutral");return}
+    if(tool||view==="Graph")go("Home");
+    origin.current=from;
+    capture.setReplyId(item?.id);
+    capture.setMeta({work:item?!!item.meta?.work:undefined,question,feedback,source:feedback?"Workbench · "+(tool? "Page":view==="Home"?"Home":"Thoughts"):undefined});
+    focusComposer();
+  }
+  function reply(item: Entry){beginResponse(item)}
+  function feedback(){beginResponse(undefined,undefined,true)}
+  async function toggleFeedback(item: Entry) {
+    if (busy || recording || saving || (editing && dirty)) return;
+    setBusy(true);
+    try {
+      const next = asFeedback(item, !item.meta?.feedback);
+      await persist(next);
+      if (editing?.id === next.id) {
+        setEditing(next);
+        pageDraft.setMeta({ ...next.meta, work: !!next.meta?.work });
       }
-      if (saving || !mayLeave()) return;
+      notify(next.meta?.feedback ? "Feedback saved" : "Removed from feedback", "success", {
+        action: { label: "View", run: () => openEntryPage(next) },
+      });
+    } catch (error) {
+      notify(entryFailure(error, "other"), "error");
+    } finally {
+      setBusy(false);
     }
-    beginEdit(item);
+  }
+  function attachPrompt(prompt: Prompt, from?: DOMRect) {
+    if (prompt.action === "Save as feedback") void toggleFeedback(prompt.source);
+    else beginResponse(prompt.source, prompt.text, false, from);
+  }
+  async function saveTask(entry:Task,todo:Todo){
+    const next:Task={...entry,revision:entry.revision+1,updated:new Date().toISOString(),
+      meta:{...entry.meta,todo:{...todo,title:todo.title.trim()}}};
+    if(!demo)await changeEntry(next);
+    setTasks(prev=>[next,...prev.filter(t=>t.id!==next.id)]);
+  }
+  async function updateTask(entry:Task,todo:Todo){
+    if(busy)return false;
+    setBusy(true);
+    try{await saveTask(entry,todo);return true}
+    catch{notify("Couldn’t save the to-do. Reload to check for changes","error");return false}
+    finally{setBusy(false)}
   }
   // Direct links, browser history and connected notes enter the same editor.
   // Leave the keyboard closed until the reader clicks in the document.
@@ -629,40 +633,31 @@ export function Desk({
       ...prev.filter((i) => i.id !== entry.id),
     ]);
   }
+  async function addComment(parent:Entry) {
+    const text = commentDrafts[parent.id];
+    if(busy || saving || recording || !text?.trim()) return false;
+    setBusy(true);
+    try {
+      const comment=threadComment(parent,text,crypto.randomUUID(),new Date().toISOString());
+      await persist(comment);
+      setCommentDrafts(prev=>({...prev,[parent.id]:""}));
+      showPanel({id:parent.id,view:"thread",focusId:comment.id});
+      sounds.sound("reply");
+      return true;
+    } catch {
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
   async function dismissReview(item:Entry){
     if(busy||editing?.id===item.id)return;
     setBusy(true);
     try{
       await persist({...item,revision:item.revision+1,meta:{...item.meta,reviewed:true}});
-      notify("Removed from morning review");
+      notify("Suggestion dismissed");
     }catch(error){notify(entryFailure(error,"other"),"error");}
     finally{setBusy(false)}
-  }
-  async function mark(item: Entry, key: "attention" | "queued") {
-    if (busy || editing?.id === item.id) return;
-    setBusy(true);
-    try {
-      await persist({
-        ...item,
-        revision: item.revision + 1,
-        meta: { ...item.meta, reviewed:false, [key]: !item.meta?.[key] },
-      });
-      sounds.sound(key);
-      notify(
-        key === "queued"
-          ? item.meta?.queued
-            ? "Removed from queue"
-            : "Added to queue"
-          : item.meta?.attention
-            ? "Attention cleared"
-            : "Flagged for attention",
-      );
-    } catch (e) {
-      sounds.sound("failure");
-      notify(entryFailure(e, "other"), "error");
-    } finally {
-      setBusy(false);
-    }
   }
   async function save(action: "send" | "draft" | "autosave" = "send") {
     const background = action === "autosave";
@@ -691,7 +686,8 @@ export function Desk({
             ...meta,
             nameOnly: draft && !canSend || undefined,
             draftName: !draft && editing?.meta?.draft ? undefined : meta.draftName,
-            reviewed:false,
+            ...(meta.feedback ? {collections:Array.from(new Set([...(meta.collections??[]),feedbackGroup]))} : {}),
+            reviewed:meta.feedback || false,
             replyTo: replyId,
             files: kept,
             work,
@@ -737,26 +733,25 @@ export function Desk({
           setCollection("");
         if (view === "Library" && !matches(next, filter))
           setFilter("All");
-        if (stream && !editing) focusComposer();
         if (stream && (!editing || editing.meta?.draft) && !draft) {
           requestAnimationFrame(() =>
             document
-              .getElementById("message-" + next.id)
+              .getElementById("message-" + (replying?.id ?? next.id))
               ?.scrollIntoView({ block: "nearest" }),
           );
-        }
-        if (space !== "All" && space !== spaceOf(next.meta)) {
-          setSpace(spaceOf(next.meta));
-          setCollection("");
         }
         if (draft) {
           const first =
             !draftSaved.current && !initial.some((i) => i.meta?.draft);
-          notify(first ? "Draft saved in Library" : "Draft saved");
+          notify(first ? "Draft saved in Thoughts" : "Draft saved");
           draftSaved.current = true;
         } else if (editing && !editing.meta?.draft) notify("Changes saved");
-        else if (automatic) notify("Saved to " + spaceOf(next.meta));
-        else if (!stream) notify("Sent to Stream");
+        else {
+          notify(next.meta?.feedback?"Feedback saved":replying?"Reply saved":"Thought saved","success",{
+            action:{label:"View",run:()=>replying ? openThread(replying,next.id) : openEntryPage(next)}
+          });
+          if(!editing)focusComposer();
+        }
       }
       if (demo) discarded.forEach((f) => URL.revokeObjectURL(f.path));
       else
@@ -851,6 +846,7 @@ export function Desk({
       if (demo) setDemoArchive(prev => [...archived, ...prev]);
       setItems(prev => prev.filter(item => !ids.has(item.id)));
       setMemories(prev => prev.filter(item => !ids.has(item.id)));
+      setTasks(prev => prev.filter(item => !ids.has(item.id)));
       if (collection && library.every(item => ids.has(item.id))) setCollection("");
       if (deletion.page) {
         reset();
@@ -874,8 +870,11 @@ export function Desk({
     setBusy(true);
     try {
       const item = await restoreEntry(row, demo);
-      const update = item.meta?.memory ? setMemories : setItems;
-      update(prev => [item, ...prev.filter(i => i.id !== item.id)]);
+      if(isTask(item))setTasks(prev=>[item,...prev.filter(i=>i.id!==item.id)]);
+      else {
+        const update = item.meta?.memory ? setMemories : setItems;
+        update(prev => [item, ...prev.filter(i => i.id !== item.id)]);
+      }
       if (demo) setDemoArchive(prev => prev.filter(i => i.id !== item.id));
       notify(item.meta?.memory ? "Reference restored" : item.meta?.draft ? "Draft restored" : "Entry restored");
       return true;
@@ -891,54 +890,14 @@ export function Desk({
     if(stream&&selection) return <input type="checkbox" aria-label={"Select "+i.body.slice(0,60)}
       checked={selection.includes(i.id)} disabled={locked}
       onChange={e=>select(e.target.checked?[...selection,i.id]:selection.filter(id=>id!==i.id))}/>;
-    const flag = i.meta?.attention ? "Clear attention" : "Flag for attention";
-    const bookmark = i.meta?.queued ? "Remove from queue" : "Add to queue";
-
-    return (
-      <Menu
-        label={"Actions for " + (noteTitle(i.meta) || i.body.trim().split("\n")[0]).slice(0, 60)}
-        changes={theme.components}
-        style={theme.style}
-        actions={[
-          ...(phone && stream ? [{ label:"Reply",run:()=>reply(i),disabled:busy||recording }] : []),
-          ...(stream
-            ? [
-                {
-                  label: "Open",
-                  icon: "External" as const,
-                  run: () => setReading(i),
-                },
-              ]
-            : []),
-          {
-            label: "Edit",
-            icon: "Drafts",
-            run: () => edit(i),
-            disabled: busy || recording,
-          },
-          {
-            label: flag,
-            icon: "Attention",
-            run: () => void mark(i, "attention"),
-            disabled: busy || editing?.id === i.id,
-          },
-          {
-            label: bookmark,
-            icon: "Queue",
-            run: () => void mark(i, "queued"),
-            disabled: busy || editing?.id === i.id,
-          },
-          {
-            label: "Collections",
-            icon: "Collection",
-            separate: true,
-            run: () => setGrouping(i),
-            disabled: busy || editing?.id === i.id,
-          },
-          {label:"Delete",icon:"trash-can",separate:true,disabled:locked,run:()=>void deleteThoughts([i])},
-        ]}
-      />
-    );
+    return <Menu
+      label={"Actions for " + (noteTitle(i.meta) || i.body.trim().split("\n")[0]).slice(0,60)}
+      changes={theme.components} style={theme.style}
+      actions={[
+        ...(i.meta?.draft || (stream && !phone)?[]:[{label:"Reply",run:()=>reply(i),disabled:locked}]),
+        {label:"Create to-do",run:()=>reviewTasks(i),disabled:locked},
+        {label:"Delete",icon:"trash-can",separate:true,disabled:locked,run:()=>deleteThoughts([i])},
+      ]}/>;
   }
   function section(label: string, rows: Entry[], empty: string, more?: Filter) {
     return (
@@ -959,12 +918,6 @@ export function Desk({
         {!rows.length && <p className="text-pretty">{empty}</p>}
         {(more ? rows.slice(0, 3) : rows).map((i) => {
           const link = urlOf(i);
-          const flag = i.meta?.attention
-            ? "Clear attention"
-            : "Flag for attention";
-          const bookmark = i.meta?.queued
-            ? "Remove from queue"
-            : "Add to queue";
           const when = new Date(i.updated);
           return (
             <div
@@ -975,16 +928,17 @@ export function Desk({
               <button
                 className={s.open}
                 disabled={busy || recording}
-                onClick={() => setReading(i)}
+                onClick={() => threads.comments.has(i.id) ? openThread(i) : openEntryPage(i)}
               >
                 <Icon name={glyph(i)} size={16} />
                 <span>{noteTitle(i.meta) || i.body.trim().split("\n")[0]}</span>
                 <small>
                   {i.meta?.draft
                     ? "Draft"
+                    : threads.comments.has(i.id) ? replyLabel(threads.comments.get(i.id)!.length)
                     : i.meta?.source && i.meta.source !== "Notes"
                       ? i.meta.source
-                      : spaceOf(i.meta)}
+                      : i.meta?.feedback?"Feedback":""}
                 </small>
                 <time
                   suppressHydrationWarning
@@ -1013,28 +967,6 @@ export function Desk({
                   </a>
                 </Tooltip>
               )}
-              {i.meta?.attention && (
-                <Tooltip label={flag}>
-                  <Button
-                    size="sm"
-                    aria-label={flag}
-                    leading={<WorkbenchIcon name="Attention" />}
-                    disabled={busy || editing?.id === i.id}
-                    onClick={() => mark(i, "attention")}
-                  />
-                </Tooltip>
-              )}
-              {i.meta?.queued && (
-                <Tooltip label={bookmark}>
-                  <Button
-                    size="sm"
-                    aria-label={bookmark}
-                    leading={<WorkbenchIcon name="Queue" />}
-                    disabled={busy || editing?.id === i.id}
-                    onClick={() => mark(i, "queued")}
-                  />
-                </Tooltip>
-              )}
               {entryMenu(i)}
             </div>
           );
@@ -1042,15 +974,12 @@ export function Desk({
       </section>
     );
   }
-  const library = scoped.filter(
+  const library = (project?projectEntries:scoped).filter(
     (item) => !collection || item.meta?.collections?.includes(collection),
   );
-  const results = library.filter((item) => matches(item, filter));
-  const placeholder = editing ? "Write a note…" : replying
-    ? "Write a reply…"
-    : stream
-      ? "Write a message…"
-      : "What’s on your mind?";
+  const results = threads.grouped(library.filter((item) => matches(item, filter)));
+  const placeholder = editing ? "Write a note…" : meta.feedback ? "What could work better?" :
+    meta.question ? "Write your answer…" : replying ? "Write a reply…" : "What’s on your mind?";
   const selectionTools = selection && stream ? (
     <div className={s.bulk}>
       <Button size="sm" disabled={busy} onClick={() => select(null)}>Cancel</Button>
@@ -1061,6 +990,7 @@ export function Desk({
     </div>
   ) : null;
   const sendLabel = replying ? "Send reply" : "Send";
+  const feedbackLabel = editing?.meta?.feedback ? "Remove from feedback" : "Save as feedback";
   const actions = (
     <div className={s.tools} data-dictating={recording}>
       <Media
@@ -1068,7 +998,7 @@ export function Desk({
         insert={text => insertRich.current?.(text)}
         work={!!target}
         locked={busy || !!replying}
-        change={!editing && target !== undefined && !replying ? work => setMeta(prev => ({ ...prev, work, autoSpace: false })) : undefined}
+
         active={recording}
         setActive={setRecording}
         demo={demo}
@@ -1080,14 +1010,45 @@ export function Desk({
       <div className={s.submission}>
         {!editing && !recording && (
           <Tooltip label="Open as page">
-            <Button size="md" aria-label="Open as page" onClick={expandComposer}
+            <Button size="lg" aria-label="Open as page" onClick={expandComposer}
               leading={<Icon name="arrow-up-right" size={16} />} />
           </Tooltip>
         )}
+        {editing && !editing.meta?.draft && !recording && <>
+          <Tooltip label={replies.length ? replyLabel(replies.length) : "Reply"}>
+            <Button aria-label="Reply" aria-expanded={panelView==="thread"}
+              leading={<Icon name="speech-bubble" size={16} />}
+              onClick={()=>{
+                const root = threads.roots.get(editing.id);
+                if(root && root.id!==editing.id) openThread(root,editing.id);
+                else showPanel(panelView==="thread" ? undefined : {id: editing.id, view:"thread"});
+              }} />
+          </Tooltip>
+          <Tooltip label="Create to-do">
+            <Button aria-label="Create to-do" leading={<Icon name="circle-check" size={16} />}
+              onPointerDown={e => e.preventDefault()}
+              onClick={() => {
+                const range = window.getSelection();
+                const text = range?.anchorNode && range.focusNode &&
+                  form.current?.contains(range.anchorNode) && form.current.contains(range.focusNode)
+                  ? range.toString().trim() : "";
+                if (text) editTask(newTodo(text, editing));
+                else reviewTasks({ ...editing, body, meta });
+              }} />
+          </Tooltip>
+          <Tooltip label="Connections">
+            <Button aria-label="Connections" aria-expanded={panelView==="connections"}
+              leading={<Icon name="chain-link" size={16} />}
+              onClick={()=>showPanel(panelView==="connections" ? undefined : {id:editing.id,view:"connections"})}/>
+          </Tooltip>
+          {!editing.meta?.replyTo && <Tooltip label={feedbackLabel}>
+            <Button aria-label={feedbackLabel} aria-pressed={!!editing.meta?.feedback}
+              leading={<Icon name="flag" size={16} />} disabled={saving||dirty} onClick={()=>toggleFeedback(editing)}/>
+          </Tooltip>}
+        </>}
         {editing && !recording && (
           <Tooltip label="Delete">
             <Button
-              size="md"
               aria-label="Delete"
               disabled={saving || (!editing.revision && !hasContent)}
               onClick={() => setDeletion({ rows: [editing], page: true })}
@@ -1098,7 +1059,7 @@ export function Desk({
         {!editing && !recording && hasContent && (
           <Tooltip label="Save draft">
             <Button
-              size="md"
+              size="lg"
               aria-label="Save draft"
               leading={<Icon name="clock" size={16} />}
               onClick={() => save("draft")}
@@ -1106,12 +1067,12 @@ export function Desk({
           </Tooltip>
         )}
         {(!editing || (editing.meta?.draft && !recording)) && (
-          <Tooltip label={editing && !replying ? "Send to Stream" : sendLabel}>
+          <Tooltip label={editing && !replying ? "Save to Thoughts" : sendLabel}>
             <Button
               type={editing ? "button" : "submit"}
               onClick={editing ? () => save() : undefined}
               variant="solid"
-              size="md"
+              size={editing ? "md" : "lg"}
               leading={<Icon name="arrow-up" size={16} />}
               className={s.primary}
               disabled={!canSend || recording || (!!editing && saving)}
@@ -1140,25 +1101,26 @@ export function Desk({
       }}
     >
       <fieldset disabled={busy} inert={busy}>
-        {replying && (
-          <div className={s.replying}>
+        {(replying || meta.feedback || meta.question) && (
+          <div ref={chip} className={s.replying} data-question={!!meta.question}>
             <Icon name="arrow-turn-left" size={16} />
-            <span>{replying.body}</span>
-            <Button
-              size="sm"
-              aria-label="Cancel reply"
+            <span>{meta.feedback?"Workbench feedback":meta.question ?? replying?.body}</span>
+            {(!editing||editing.meta?.draft)&&<Button
+              size="lg"
+              aria-label={meta.feedback?"Cancel feedback":"Cancel reply"}
               leading={<Icon name="x" size={16} />}
               onClick={() => {
                 setReplyId(undefined);
-                setMeta(prev => ({ ...prev, replyTo: undefined, work: editing ? prev.work : undefined }));
+                setMeta(prev => ({ ...prev, replyTo: undefined, question:undefined, feedback:undefined, work: editing ? prev.work : undefined }));
                 focusComposer();
               }}
-            />
+            />}
           </div>
         )}
         <Editor
           key={epoch}
           inline={!!editing}
+          createTodo={editing && !editing.meta?.draft ? text => editTask(newTodo(text, editing)) : undefined}
           autofocus={editing ? pageFocus !== "read" : !phone}
           cursorRef={editing ? undefined : composerCursor}
           initialCursor={editing && typeof pageFocus === "number" ? pageFocus : undefined}
@@ -1214,16 +1176,15 @@ export function Desk({
       </ScrollArea>
     </div>
   );
-  function reader(item: Entry, modal: boolean) {
+  function reader(item: Entry) {
+    if(!editing)return null;
     return (
       <EntryReader
         key={item.id}
         item={item}
-        destination={returns[hash] ?? page}
-        close={modal ? () => setReading(null) : backFromEntry}
-        openPage={modal ? () => openEntryPage(item) : undefined}
-        edit={() => edit(item)}
-        editor={!modal && editing ? {
+        destination={returns[hash] ?? (page === "Home" ? "Home" : "Thoughts")}
+        close={backFromEntry}
+        editor={{
           form: entryForm,
           actions: <fieldset disabled={busy} inert={busy}>{actions}</fieldset>,
           name: noteTitle(meta) || (item.meta?.draft ? undefined : body.trim().split("\n")[0]),
@@ -1235,17 +1196,22 @@ export function Desk({
           error: saveError,
           empty: !hasContent,
           saving: saving || dirty,
-        } : undefined}
+        }}
       >
+        {panelView==="thread" && <ThreadPanel comments={replies} focusId={panel?.focusId}
+          draft={commentDrafts[item.id]??""} busy={busy||saving||recording}
+          change={text=>setCommentDrafts(prev=>({...prev,[item.id]:text}))}
+          close={()=>showPanel(undefined)} send={()=>addComment(item)} open={openEntryPage}/>}
+        {panelView==="connections" && <ScrollArea className={d.connections}>
         <Connections
           item={item}
-          entries={items}
+          entries={threads.visible}
           suggestions={suggestions}
           changes={theme.components}
-          open={modal ? setReading : openEntryPage}
-          editingId={modal || dirty || saving ? editing?.id : undefined}
+          open={openEntryPage}
+          editingId={dirty || saving ? editing?.id : undefined}
           saveLink={async next => {
-            const currentPage = !modal && item.id === next.id;
+            const currentPage = item.id === next.id;
             if (currentPage) setBusy(true);
             try {
               await persist(next);
@@ -1256,12 +1222,16 @@ export function Desk({
             } finally {
               if (currentPage) setBusy(false);
             }
-            if (modal && item.id === next.id) setReading(next);
+
           }}
         />
+        </ScrollArea>}
       </EntryReader>
     );
   }
+  const viewTabs=!home&&<Tabs label="Thoughts view" options={["Stream","List","Graph"] as const}
+      value={view==="Library"?"List":view==="Graph"?"Graph":"Stream"}
+      change={next=>go(next==="List"?"Library":next)}/>;
   return (
     <Controls changes={theme.components} style={theme.style}>
       <main ref={shell} className={s.shell} data-collapsed={collapsed} style={theme.style}
@@ -1290,13 +1260,9 @@ export function Desk({
           theme={theme}
           hash={hash}
           view={view}
-          phoneControls={phone && (selectionTools ?? (
-            <Menu label="Workspace" changes={theme.components} style={theme.style}
-              trigger={<button className={s.phoneSpace} aria-label={"Workspace, " + space}>
-                {space}<Icon name="chevron-right" size={14} />
-              </button>}
-              actions={spaces.map(label => ({ label, run: () => changeSpace(label) }))} />
-          ))}
+          feedback={feedback}
+          luna={luna.settings}
+          phoneControls={phone && (selectionTools ?? <></>)}
           selectMessages={stream && !tool && !busy && !recording && !editing && !replyId ? () => select([]) : undefined}
           collapsed={collapsed || phone}
           toggle={() => {
@@ -1307,7 +1273,6 @@ export function Desk({
           search={() => setSearch(true)}
           collections={names}
           collection={collection}
-          create={() => setGrouping("new")}
           onLogout={onLogout && (() => {
             if (busy || recording) return;
             if (editing && (dirty || saving) && hasContent && !saveError) setFinishing("logout");
@@ -1316,6 +1281,7 @@ export function Desk({
         />
         {!tool && <title>{demo ? "Workbench demo" : "Workbench"}</title>}
         {photo.picker}
+        {luna.dialog}
         {deletion && <DeleteDialog
           rows={deletion.page && editing && hasContent ? [{ ...editing, body, meta }] : deletion.rows}
           attachments={deletion.page ? !!(files.length || meta.files?.length || editing?.meta?.files?.length) : undefined}
@@ -1324,7 +1290,7 @@ export function Desk({
           <>
             <title>{pageItem?.meta?.draft ? "Draft · Workbench" : "Entry · Workbench"}</title>
             {toast}
-            {pageItem ? editing && reader(pageItem, false) : (
+            {pageItem ? reader(pageItem) : (
               <div className={s.tool}>
                 <p>This entry is unavailable</p>
                 <Button variant="outline" onClick={backFromEntry}>Back to {returns[hash] ?? page}</Button>
@@ -1336,28 +1302,24 @@ export function Desk({
             {toast}
             {archive ? <Archive demoRows={demo ? demoArchive : undefined} restore={restoreArchived} busy={busy} /> :
             profile ? <Profile entries={memories} photo={photo.src} demo={demo} persist={persist} notify={notify} /> :
-            taste ? <Taste requestDelete={(item, after) => setDeletion({ rows: [item], after })} notes={items} entries={memories} demo={demo} persist={persist} notify={notify} /> :
+            taste ? <Taste initialReference={reference} requestDelete={(item, after) => setDeletion({ rows: [item], after })} notes={items} entries={memories} demo={demo} persist={persist} notify={notify} /> :
               changelog ? <Changelog key={hash} feed={feed} target={hash.slice("#changelog/".length)} /> : <SystemTool theme={theme} sounds={sounds} />}
           </div>
         )}
-        <div className={s.canvas} hidden={tool} data-stream={stream}>
+        <div className={s.canvas} hidden={tool} data-stream={stream} data-thoughts={!home}>
           {!phone && <header className={s.top}>
             <span>
-              {view}
+              {home?"Home":"Thoughts"}
               {demo ? " · Demo" : local ? " · Local preview" : ""}
             </span>
             {selectionTools ?? <div className={s.bulk}>
-            {stream&&<Button size="sm" disabled={busy||recording||!!editing||!!replyId} onClick={()=>select([])}>Select</Button>}
-            <SpaceTabs
-              label="Workspace"
-              edits={theme.components.tabs}
-              value={space}
-              change={changeSpace}
-            /></div>}
+            {stream&&<Button size="lg" disabled={busy||recording||!!editing||!!replyId} onClick={()=>select([])}>Select</Button>}
+            {viewTabs}</div>}
           </header>}
+          {phone && !home && <div className={d.phone}>{viewTabs}</div>}
           {view === "Graph" ? (
-            <ThoughtMap scan={space==="Clueso"?undefined:related} key={space} entries={scoped} previews={previews} suggestions={suggestions}
-              changes={theme.components} open={setReading} />
+            <ThoughtMap scan={related} entries={scoped} previews={previews} suggestions={suggestions}
+              changes={theme.components} open={openResult} />
           ) : <ScrollArea className={s.scroll} viewport={scroll}>
             {theme.trial && (
               <div className={s.trial}>
@@ -1368,60 +1330,31 @@ export function Desk({
             )}
             <div className={s.content}>
               {home ? (
-                <>
-                  <div className={s.title}>
-                    <HomeTitle />
-                    <Button
-                      size="sm"
-                      trailing={<Icon name="chevron-right" size={14} />}
-                      onClick={() => go("Stream")}
-                    >
-                      Open stream
-                    </Button>
-                  </div>
-                  {space !== "Clueso" && (
-                    <AskWorkbench entries={scoped} changes={theme.components} demo={demo} />
-                  )}
-                  {scoped.some(i=>i.meta?.attention)&&section("Needs your attention",scoped.filter(i=>i.meta?.attention),"","Attention")}
-                  {cloud&&!demo&&space!=="Clueso"&&<Morning entries={scoped} open={setReading} disabled={busy||recording||!!editing} dismiss={dismissReview}/>}
-                  {scoped.some(i=>i.meta?.draft&&!i.meta.attention)&&section("Finish writing",scoped.filter(i=>i.meta?.draft&&!i.meta.attention),"","Drafts")}
-                  {scoped.some(i=>i.meta?.queued)&&section("Up next",scoped.filter(i=>i.meta?.queued),"","Queue")}
-                  {space!=="Clueso" && related.status && <div role="status">{related.status} {related.status.startsWith("Couldn")&&<Button size="sm" onClick={related.retry}>Retry</Button>}</div>}
-                  {roots.length>0&&<section className={s.section}>
-                    <h2>Related thoughts <Button size="sm" onClick={()=>go("Graph")}>Open graph</Button></h2>
-                    {suggestions.filter(m=>m.evidence&&roots.some(e=>e.id===m.a||e.id===m.b)).slice(0,3).map(m=>{
-                      const a=scoped.find(e=>e.id===m.a&&e.revision===m.ra),b=scoped.find(e=>e.id===m.b&&e.revision===m.rb);
-                      if(!a||!b||!m.evidence)return null;
-                      return <div className={s.pair} key={m.a+m.b}>
-                      {[a,b].map((entry,index)=><button key={entry.id} onClick={()=>setReading(entry)}>
-                        <Icon name={index?"arrow-turn-left":"note"} size={14}/>
-                        <span>{index===0 && m.topic && `Shared topic · ${m.topic} · `}{m.evidence?.[index]}</span>
-                      </button>)}</div>
-                    })}
-                    {!suggestions.some(m=>m.evidence)&&section("Suggested connections",roots,"")}
-                  </section>}
-                  {section("Pick up where you left off",scoped.filter(i=>!i.meta?.attention&&!i.meta?.queued&&!i.meta?.draft),
-                    scoped.length?"Open Stream to see all your thoughts":"Send a message below to get started","All")}
-                </>
+                <Today allContent={luna.all} luna={tool ? undefined : luna.owner} invite={luna.invite} attached={replyId} items={scoped} memories={memories} tasks={tasks} open={openResult}
+                  edit={editTask} save={updateTask} attach={attachPrompt} skip={dismissReview}
+                  taste={id=>{showReference(id);location.hash="taste"}}
+                  disabled={busy||recording||!!editing}/>
               ) : stream ? (
                 <Stream
                   previews={previews}
                   suggestions={suggestions}
-                  items={scoped}
-                  showSpace={space === "All"}
+                  items={threads.visible}
+                  comments={threads.comments}
+                  thread={openThread}
+                  showSpace={false}
                   disabled={busy || recording || !!selection}
                   actions={entryMenu}
                   reply={reply}
-                  open={setReading}
+                  open={openEntryPage}
                 />
               ) : (
                 <>
                   <div className={s.title}>
-                    <h1 className="text-balance">{collection || "Library"}</h1>
+                    <h1 className="text-balance">{project || collection || "Thoughts"}</h1>
                     <SingleSelect
                       changes={theme.components}
-                      options={filters}
-                      label="Filter library"
+                      options={filters.filter(f=>f!=="Queue"&&f!=="Attention" || scoped.some(e=>matches(e,f)))}
+                      label="Filter thoughts"
                       format={(item) => (item === "All" ? "Everything" : item)}
                       value={filter}
                       change={(next) => {
@@ -1429,27 +1362,17 @@ export function Desk({
                         setFilter(next);
                       }}
                     />
-                    <Menu
-                      label="Collections"
-                      changes={theme.components}
-                      style={theme.style}
+                    {(names.length>0||groups.length>0||collection||project)&&<Menu label="Collections"
+                      changes={theme.components} style={theme.style}
                       actions={[
-                        {
-                          label: "New collection",
-                          icon: "plus",
-                          run: () => setGrouping("new"),
-                        },
-                        ...names.map((name) => ({
-                          label: name,
-                          icon: "Collection" as const,
-                          run: () => go("Library", name),
-                        })),
-                      ]}
-                    />
+                        {label:"All thoughts",run:()=>go("Library")},
+                        ...groups.map(name=>({label:name,run:()=>{go("Library");setProject(name)}})),
+                        ...names.map(name=>({label:name,run:()=>go("Library",name)}))
+                      ]}/>}
                   </div>
-                  {process.env.NODE_ENV === "development" && space !== "Clueso" && (
+                  {process.env.NODE_ENV === "development" && (
                     <ContextShare
-                      key={JSON.stringify([collection, filter, space])}
+                      key={JSON.stringify([collection, filter])}
                       collection={collection}
                       entries={results}
                       demo={demo}
@@ -1466,44 +1389,30 @@ export function Desk({
           </ScrollArea>}
           {!editing && composerPanel}
         </div>
-        {search && (
-          <SearchDialog
-            items={items.toSorted(
-              (a, b) => Date.parse(b.updated) - Date.parse(a.updated),
-            )}
-            open={setReading}
-            close={() => setSearch(false)}
-          />
-        )}
-        {grouping && (
-          <CollectionDialog
-            item={grouping === "new" ? undefined : grouping}
-            items={scoped}
-            editingId={editing?.id}
-            names={names}
-            close={() => setGrouping(null)}
-            save={async (item, groups) => {
-              await persist({
-                ...item,
-                revision: item.revision + 1,
-                meta: { ...item.meta, collections: groups },
-              });
-              notify(
-                grouping === "new"
-                  ? "Collection created"
-                  : "Collections updated",
-              );
-              if (grouping === "new") go("Library", groups[groups.length - 1]);
-              else if (
-                collection &&
-                !groups.includes(collection) &&
-                library.length === 1
-              )
-                go("Library");
-            }}
-          />
-        )}
-        {reading && reader(reading, true)}
+        {search && <ThoughtSearch key={luna.all ? "all" : "personal"} allContent={luna.all} memories={memories} tasks={tasks} openAIConfigured={openAIConfigured} items={scoped} links={suggestions} compare={related.compare} demo={demo}
+          feedback={feedback} open={item=>{
+            setSearch(false);
+            if(isTask(item))editTask(item);
+            else if(item.meta?.memory?.page)location.hash="profile";
+            else if(item.meta?.memory){showReference(item.id);location.hash="taste";}
+            else openResult(item);
+          }} close={()=>setSearch(false)}/>}
+        {taskSource && <TaskReview allContent={luna.all} luna={editing?.id===taskSource.id && (dirty||saving) ? undefined : luna.owner}
+          source={editing?.id===taskSource.id && !dirty && !saving ? editing : taskSource} tasks={tasks} close={() => reviewTasks(undefined)}
+          save={async drafts => {
+            const added = await insertTasks(drafts, demo);
+            setTasks(current => [...added, ...current]);
+            reviewTasks(undefined);
+            notify(added.length === 1 ? "To-do added to Today" : added.length + " to-dos added to Today");
+          }} />}
+        {task&&<TaskEditor task={task} remove={()=>{editTask(undefined);setDeletion({rows:[task]})}} close={()=>editTask(undefined)} accounts={accounts}
+          setAccounts={setAccounts} demo={demo} open={openResult}
+          source={items.find(e=>e.id===task.meta.todo.sourceId)}
+          save={async todo=>{
+            await saveTask(task,todo);
+            editTask(undefined);
+            notify(todo.event&&!task.meta.todo.event?"Added to Google Calendar":"To-do saved");
+          }}/>}
       </main>
     </Controls>
   );

@@ -62,6 +62,7 @@ export function Editor({
   body,
   doc,
   change,
+  createTodo,
   insertRef,
   inline = false,
   trailingParagraph = true,
@@ -75,6 +76,7 @@ export function Editor({
   placeholder = "What’s on your mind?",
   disabled = false,
 }: {
+  createTodo?: (text: string) => void;
   inline?: boolean;
   trailingParagraph?: boolean;
   media?: DocumentMedia;
@@ -291,7 +293,12 @@ export function Editor({
             actions={options.map(([label, icon], i) => ({ label, icon, run: () => choose(i) }))}
           />
         ) : url === null ? (
-        <FormattingToolbar active={mark => editor.isActive(mark)} actions={{
+        <FormattingToolbar active={mark => editor.isActive(mark)}
+          createTodo={createTodo && !selection.empty ? () => {
+            const text = editor.state.doc.textBetween(from, selection.to, " ").trim();
+            if (text) createTodo(text);
+          } : undefined}
+          actions={{
           bold: () => editor.chain().focus().toggleBold().run(),
           italic: () => editor.chain().focus().toggleItalic().run(),
           underline: () => editor.chain().focus().toggleUnderline().run(),

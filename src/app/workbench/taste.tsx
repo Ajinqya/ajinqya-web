@@ -513,17 +513,18 @@ function Why({
 }
 
 export function Taste({
+  initialReference,
   entries: all,
   notes,
   ...storage
-}: StorageProps & { entries: Entry[]; notes: Entry[] }) {
+}: StorageProps & { entries: Entry[]; notes: Entry[]; initialReference?:string }) {
   const entries = all.filter((item) => !item.meta?.memory?.page);
   const [kind, setKind] = useState<Kind | "All">("All");
   const [status, setStatus] = useState<
     "All notes" | "Missing notes" | "With notes"
   >("All notes");
   const [order, sort] = useState<(typeof orders)[number]>(orders[0]);
-  const [reading, read] = useState<string>();
+  const [reading, read] = useState<string|undefined>(initialReference);
   const selected = entries.find((item) => item.id === reading);
   const memory = selected?.meta?.memory;
   const [source, setSource] = useState<Entry>();

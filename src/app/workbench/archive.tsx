@@ -8,7 +8,7 @@ import s from "./workspace.module.css";
 
 function label(entry: Entry) {
   const memory = entry.meta?.memory;
-  return memory?.title || memory?.observation || memory?.url || noteTitle(entry.meta) ||
+  return entry.meta?.todo?.title || memory?.title || memory?.observation || memory?.url || noteTitle(entry.meta) ||
     entry.body.trim().split("\n")[0] || entry.meta?.files?.[0]?.name || "Untitled";
 }
 
@@ -20,10 +20,11 @@ export function DeleteDialog({ rows, busy, close, confirm, attachments }: {
   attachments?: boolean;
 }) {
   const single = rows.length === 1;
-  const subject = single ? rows[0].meta?.memory ? "reference" : rows[0].meta?.draft ? "draft" : "entry" : "entries";
+  const subject = single ? rows[0].meta?.todo ? "to-do" : rows[0].meta?.memory ? "reference" : rows[0].meta?.draft ? "draft" : "entry" : "entries";
   const files = attachments ?? rows.some(row => row.meta?.files?.length);
   return <Modal title={single ? "Delete this " + subject + "?" : "Delete " + rows.length + " entries?"}
     close={close} busy={busy} className={s.deleteDialog}>
+    {single && rows[0].meta?.todo?.event && <p>The Google Calendar event stays on your calendar.</p>}
     {single && <strong>{label(rows[0])}</strong>}
     <p>You can restore {single ? "it" : "them"}{files ? " and any attachments" : ""} from Archive for 30 days. After that, {single ? "it’s" : "they’re"} permanently deleted.</p>
     <footer>

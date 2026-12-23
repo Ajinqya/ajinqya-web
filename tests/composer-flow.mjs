@@ -103,7 +103,7 @@ export async function checkComposer(page) {
   await page.setViewportSize({ width: 1440, height: 920 });
 
   const desk = page.locator("main > aside");
-  await button(desk, "Stream").click();
+  await button(desk, "Thoughts").click();
   const form = page.locator("form[data-dirty]");
   const input = form.locator("[contenteditable=true]");
   await input.click();

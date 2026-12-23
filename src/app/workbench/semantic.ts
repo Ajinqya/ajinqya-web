@@ -4,8 +4,8 @@ import type { Suggestion } from "./thoughts";
 type Passage = { text: string; vector: Float32Array };
 type Indexed = { entry: Entry; passages: Passage[] };
 
-export function passagesFor(entry: Entry) {
-  if (entry.meta?.draft || entry.meta?.work) return [];
+export function passagesFor(entry: Entry, includeWork = false) {
+  if (entry.meta?.draft || (entry.meta?.work && !includeWork)) return [];
   let text = entry.body;
   for (const file of entry.meta?.files ?? [])
     text = text.replaceAll(file.name, " ");
@@ -71,6 +71,7 @@ export function rankConnections(notes: Indexed[]): Suggestion[] {
         continue;
       let score = 0;
       let words: string[] = [];
+      let recurring: string[] | undefined;
       let topic: string | undefined;
       let topicScore = 0;
       let evidence: [string, string] = ["", ""];
@@ -86,6 +87,10 @@ export function rankConnections(notes: Indexed[]): Suggestion[] {
           const subject = shared.find((word) => word.length >= 6);
           if (similarity >= 0.43 && similarity > score) {
             score = similarity;
+            // Graph labels favor distinctive pairs. Collections need a third related note.
+            recurring = [...terms.get(u)!].filter(
+              (w) => terms.get(v)!.has(w) && (frequency.get(w) ?? 0) >= 3,
+            );
             topic = undefined;
             words = shared;
             evidence = [u.text, v.text];
@@ -111,6 +116,7 @@ export function rankConnections(notes: Indexed[]): Suggestion[] {
             ra: a.revision,
             rb: b.revision,
             words,
+            recurring,
             evidence,
           },
         });

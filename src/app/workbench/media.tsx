@@ -195,7 +195,7 @@ export function Preview({
         // eslint-disable-next-line @next/next/no-img-element
         <img src={url} alt="" />
       ))}
-      {expanded && url && file.type.startsWith("video/") && <video controls preload="metadata" src={url} />}
+      {expanded && url && file.type.startsWith("video/") && <video controls playsInline preload="metadata" src={url} />}
       {url && file.type.startsWith("audio/") && <audio controls src={url} />}
       {hideFilename ? (failed && <span>Unavailable</span>) : <a href={url || undefined} download={file.name}>
         {file.name}

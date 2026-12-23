@@ -79,7 +79,7 @@ function linkedUrl(node: EntryMeta["doc"]): string | undefined {
 export const urlOf = (item: Entry) =>
   linkedUrl(item.meta?.doc) ?? item.body.match(/https?:\/\/[^\s]+/i)?.[0];
 
-export type Recovery = Pick<Entry, "body"> & Pick<EntryMeta, "doc" | "work"> & {
+export type Recovery = Pick<Entry, "body"> & Pick<EntryMeta, "doc" | "work" | "question" | "feedback"> & {
   formatting?: boolean;
   note?: boolean;
   replyId?: string;

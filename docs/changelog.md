@@ -6,7 +6,13 @@ This is the Workbench-wide log. Use the project histories for changes someone wo
 
 [Workbench web](changes/workbench.md) · [Design System](changes/design-system.md) · [Voice for Mac](changes/voice.md) · [Guitar tuner](changes/tuner.md) · [ajinqya.com](changes/site.md)
 
+## 2026-12-23
+
+- [Workbench search](changes/workbench.md#2026-12-23) sends [relevant matches](workbench.md#search-and-openai) when you ask a question. Follow-ups search again within the same privacy settings.
+
 ## 2026-12-22
+
+- Added [Today](workbench.md#today), [Google Calendar](workbench.md#google-calendar) and [reviewed OpenAI sources](workbench.md#search-and-openai) to [Workbench web](changes/workbench.md#2026-12-22). Added [Luna suggestions and weekly reflections](workbench.md#luna-on-home). Sharing with Codex still excludes to-dos and Taste.
 
 - Added [30-day recovery](workbench.md#archive-retention) for deleted [Workbench entries](changes/workbench.md).
 

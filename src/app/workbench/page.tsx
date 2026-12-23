@@ -5,5 +5,5 @@ export const metadata = {
 };
 
 export default function Workbench() {
-  return <Workspace />;
+  return <Workspace openAIConfigured={!!process.env.OPENAI_API_KEY?.trim()} />;
 }

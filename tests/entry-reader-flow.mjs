@@ -146,13 +146,78 @@ export async function checkLongNoteOutline(page) {
   }
 }
 
-async function openLibrary(page) {
+async function openThoughtList(page) {
   const button = name => page.getByRole("button", { name, exact: true });
   await button("Open as page").waitFor();
   if (page.viewportSize().width <= 760) {
     await button("Home, navigation").click();
-    await page.getByRole("menuitem", { name: "Library", exact: true }).click();
-  } else await button("Library").click();
+    await page.getByRole("menuitem", { name: "Thoughts", exact: true }).click();
+  } else await button("Thoughts").click();
+  await button("List").click();
+}
+
+// Use a fresh Home demo at desktop and phone widths. Demo entries stay in memory.
+export async function checkToday(page) {
+  assert.equal(new URL(page.url()).pathname, "/workbench/demo");
+  const button = name => page.getByRole("button", { name, exact: true });
+  const input = name => page.getByRole("textbox", { name, exact: true });
+  const image = page.getByRole("button", { name: /^Open in Taste/ }).locator("img");
+  await image.waitFor({ state: "visible" });
+  assert.ok(await image.evaluate(el => el.naturalWidth > 0 &&
+    el.clientWidth === el.closest("[data-expanded]").clientWidth &&
+    Math.abs(el.clientHeight - el.clientWidth * el.naturalHeight / el.naturalWidth) <= 1));
+  await button("Search").click();
+  const search = input("Search thoughts");
+  const ask = button("Ask OpenAI");
+  await ask.waitFor({ state: "visible" });
+  assert.ok(await ask.isDisabled());
+  await search.fill("guitar");
+  await ask.waitFor({ state: "visible" });
+  const field = await search.boundingBox();
+  const action = await ask.boundingBox();
+  assert.ok(field.x + field.width < action.x);
+  assert.ok(Math.abs(field.y + field.height / 2 - action.y - action.height / 2) < 1);
+  await search.fill("give feedback");
+  assert.ok(await ask.isVisible() && await ask.isDisabled());
+  await button("Give feedback").waitFor({ state: "visible" });
+  await search.press("Escape");
+
+  await input("Message").fill("Workshop planning.\n- Find a space\n1. Invite guests\n- [x] Choose the date");
+  await button("Send").click();
+  await button("View").click();
+  const note = input("Note");
+  await note.waitFor({ state: "visible" });
+  const controls = page.getByRole("group", { name: "Note actions" }).getByRole("button");
+  const sizes = await controls.evaluateAll(rows => rows.map(el => [
+    el.innerText, el.offsetWidth, el.offsetHeight, el.querySelector("svg").getBoundingClientRect().width,
+  ]));
+  assert.equal(sizes.length, 6);
+  assert.equal(sizes[0][0], "");
+  for (const size of sizes) assert.deepEqual(size, sizes[0]);
+  const original = await note.innerText();
+  await button("Create to-do").click();
+  assert.equal(await input("To-do 1").inputValue(), "Find a space");
+  assert.equal(await input("To-do 2").inputValue(), "Invite guests");
+  assert.equal(await input("To-do 3").count(), 0);
+  await input("To-do 1").fill("Book the venue");
+  await button("Remove to-do 2").click();
+  await button("Add row").click();
+  await input("To-do 2").fill("Ask about catering");
+  await button("Add to Today").click();
+  assert.equal(await note.innerText(), original);
+  await button("Create to-do").click();
+  assert.equal(await input("To-do 1").inputValue(), "Invite guests");
+  assert.equal(await input("To-do 2").count(), 0);
+  await button("Close").click();
+  await note.click();
+  await note.press("ControlOrMeta+a");
+  await button("Create to-do from selection").click();
+  assert.match(await input("To-do").inputValue(), /^Workshop planning/);
+  await button("Close").click();
+  await button("Back to Home").click();
+  await button("Book the venue").waitFor({ state: "visible" });
+  assert.equal(await button("Ask about catering").count(), 1);
+  assert.equal(await button("Invite guests").count(), 0);
 }
 
 export async function checkEntryReader(page) {
@@ -170,7 +235,7 @@ export async function checkEntryReader(page) {
     ];
   });
 
-  await openLibrary(page);
+  await openThoughtList(page);
   await input.click();
   await page.keyboard.insertText(heading);
   await page.keyboard.press("ControlOrMeta+Alt+2");
@@ -184,7 +249,7 @@ export async function checkEntryReader(page) {
     if (index) await page.keyboard.press("Enter");
     await page.keyboard.insertText("List item " + index);
   }
-  // The page and preview preserve quick-add spacing and use the note type scale.
+  // The page preserves quick-add spacing and use the note type scale.
   const original = await typography(input);
   // Phone quick-add has a larger input font. The reader uses its normal
   // base font, with the same paragraph and heading sizes as on desktop.
@@ -202,8 +267,8 @@ export async function checkEntryReader(page) {
 
   async function checkView(selector) {
     const reader = page.locator(selector);
-    const modal = selector === "dialog[open]";
-    const text = reader.locator(`article [contenteditable=${!modal}]`);
+    assert.equal(await page.locator("dialog[open]").count(), 0);
+    const text = reader.locator("article [contenteditable=true]");
     await text.locator("li").last().waitFor();
     assert.deepEqual(await typography(text), original);
     assert.ok(await reader.evaluate(root => {
@@ -213,15 +278,15 @@ export async function checkEntryReader(page) {
       const gaps = [box.top - outer.top, outer.bottom - box.bottom,
         box.left - outer.left, outer.right - box.right];
       return [root, sheet].every(el => getComputedStyle(el).borderRadius === "0px") &&
-        gaps[0] > 0 && gaps[2] > 0 && (root.matches("dialog") ? Math.abs(gaps[0] - gaps[1]) < 1 : Math.abs(gaps[1]) < 1) &&
-        Math.abs(gaps[2] - gaps[3]) < 1 && (root.matches("dialog") || box.width <= 800);
+        gaps[0] > 0 && gaps[2] > 0 && Math.abs(gaps[1]) < 1 &&
+        Math.abs(gaps[2] - gaps[3]) < 1 && box.width <= 800;
     }));
-    const action = button(modal ? "Edit" : "Back to Library");
+    const action = button("Back to Thoughts");
     assert.equal(await action.getAttribute("data-variant"), "outline");
-    if (!modal) assert.equal(await button("Edit").count(), 0);
+    assert.equal(await button("Edit").count(), 0);
     const before = await action.boundingBox();
     const footer = reader.getByRole("group", { name: "Note actions" });
-    const pinned = modal ? null : await footer.boundingBox();
+    const pinned = await footer.boundingBox();
     const viewport = reader.locator("[data-radix-scroll-area-viewport]").first();
     assert.ok(await viewport.evaluate(el => {
       el.scrollTop = el.scrollHeight;
@@ -229,7 +294,7 @@ export async function checkEntryReader(page) {
         el.getBoundingClientRect().bottom <= el.closest("dialog, section").getBoundingClientRect().bottom + 1;
     }));
     assert.deepEqual(await action.boundingBox(), before);
-    if (!modal) {
+    {
       assert.deepEqual(await footer.boundingBox(), pinned);
       const pane = await reader.boundingBox();
       assert.ok(pinned.width < pane.width && pinned.width > pinned.height);
@@ -242,8 +307,6 @@ export async function checkEntryReader(page) {
     }
   }
 
-  await checkView("dialog[open]");
-  await page.locator("dialog[open]").getByRole("button", { name: "Open as page" }).click();
   await page.waitForURL(/#entry\//);
   await checkView('section[aria-label="Entry"]');
   const field = page.getByRole("textbox", { name: "Note", exact: true });
@@ -251,10 +314,10 @@ export async function checkEntryReader(page) {
   await field.locator("li").last().click();
   assert.ok(await field.evaluate(el => el.matches(":focus")));
   await page.getByRole("button", {name: /^Back to /}).first().click();
-  await page.getByRole("heading", { name: "Library" }).or(button("Library, navigation")).first().waitFor();
+  await page.getByRole("heading", { name: "Thoughts" }).or(button("Thoughts, navigation")).first().waitFor();
   assert.equal(await input.innerText(), "An unfinished quick add");
   await row.click();
-  await button("Edit").click();
+  await page.getByRole("textbox", { name:"Note", exact:true }).waitFor();
   const note = page.locator('section[aria-label="Entry"] article [contenteditable=true]');
   await note.locator("h2").waitFor();
   assert.equal(await note.locator("li").count(), 32);
@@ -286,7 +349,7 @@ export async function checkComposerPage(page) {
   const button = name => page.getByRole("button", { name, exact: true });
   const quick = page.getByRole("textbox", { name: "Message", exact: true });
   const note = page.getByRole("textbox", { name: "Note", exact: true });
-  await openLibrary(page);
+  await openThoughtList(page);
   const count = page.getByRole("heading", { name: /Recently updated/ }).locator("small");
   const before = await count.innerText();
   await button("Open as page").click();
@@ -323,7 +386,7 @@ export async function checkComposerPage(page) {
   const rows = page.getByRole("button", { name: /^Longer thought/ });
   assert.equal(await rows.count(), 1);
   await rows.first().click();
-  const preview = page.getByRole("dialog", { name: "Draft preview" });
+  const preview = page.getByRole("region", { name: "Draft" });
   await preview.locator("h2").waitFor();
   assert.equal(await preview.locator("article p").first().innerText(), "Continue here");
   await preview.locator("a[download='reference.txt']").waitFor();
@@ -344,9 +407,9 @@ export async function checkNoteAutosave(page) {
     }));
   }, { id, key });
   await page.reload();
-  await button("Library").click();
+  await openThoughtList(page);
   await page.getByText("Original draft", { exact: true }).first().click();
-  await button("Edit").click();
+  await page.getByRole("textbox", { name:"Note", exact:true }).waitFor();
   const note = page.getByRole("textbox", { name: "Note", exact: true });
   await note.waitFor();
 
@@ -438,7 +501,7 @@ export async function checkSlashMenu(page) {
   assert.ok(await note.evaluate(el => el.matches(":focus")));
 }
 
-// Exercise real file insertion, image controls and reopening from Library.
+// Exercise real file insertion, image controls and reopening from Thoughts.
 export async function checkDocumentWriting(page) {
   const button = name => page.getByRole("button", { name, exact: true });
   const note = page.getByRole("textbox", { name: "Note", exact: true });
@@ -446,7 +509,7 @@ export async function checkDocumentWriting(page) {
     await page.keyboard.type("/" + name);
     await page.keyboard.press("Enter");
   };
-  await openLibrary(page);
+  await openThoughtList(page);
   await button("Open as page").click();
   await note.click();
   for (const [format, text] of [["h1", "Heading one"], ["h2", "Heading two"], ["divider", "A paragraph"]]) {
@@ -502,7 +565,7 @@ export async function checkDocumentWriting(page) {
   assert.equal(await image.count(), 1);
   await page.getByRole("button", {name: /^Back to /}).first().click();
   await page.getByText("Heading one", { exact: true }).first().click();
-  const dialog = page.locator("dialog[open]");
+  const dialog = page.locator("section[aria-label=Draft], section[aria-label=Entry]");
   await dialog.locator("figcaption").waitFor();
   assert.match(await dialog.innerText(), /Heading one/);
   assert.equal(await dialog.locator("figcaption").innerText(), "Test caption");
@@ -694,7 +757,7 @@ export async function checkPageTools(page) {
 
 export async function checkImageRow(page) {
   const button = name => page.getByRole("button", { name, exact: true });
-  await button("Library").click();
+  await openThoughtList(page);
   await button("Open as page").click();
   const note = page.getByRole("textbox", { name: "Note", exact: true });
   await note.click();
@@ -754,8 +817,8 @@ export async function checkImageRow(page) {
   assert.ok(left.right < right.left);
   await page.getByRole("button", {name: /^Back to /}).first().click();
   await page.getByText("Image row example", { exact: true }).first().click();
-  await page.locator("dialog figure").nth(1).waitFor();
-  await button("Edit").click();
+  await page.locator("article figure").nth(1).waitFor();
+  await page.getByRole("textbox", { name:"Note", exact:true }).waitFor();
   await figures.first().hover();
   await drag(1, 0, .5, 1.15, false);
   await button("Place beside previous image").waitFor();
@@ -780,10 +843,10 @@ export async function checkImageRow(page) {
   await page.getByText("Saved", { exact: true }).waitFor();
 }
 
-// Start from a fresh desktop Library. The note stays in demo memory.
+// Start from a fresh desktop Thoughts list. The note stays in demo memory.
 export async function checkColumns(page) {
   const button = name => page.getByRole("button", { name, exact: true });
-  await button("Library").click();
+  await openThoughtList(page);
   await button("Open as page").click();
   const note = page.getByRole("textbox", { name: "Note", exact: true });
   await note.click();
@@ -829,9 +892,9 @@ export async function checkColumns(page) {
   assert.equal(width - (await block("Second idea").boundingBox()).width, 120);
   await page.getByText("Saved", { exact: true }).waitFor();
   await page.getByRole("button", {name: /^Back to /}).first().click();
-  await page.getByRole("heading", { name: "Library", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "Thoughts", exact: true }).waitFor();
   await page.getByText(title, { exact: true }).first().click();
-  await button("Edit").click();
+  await page.getByRole("textbox", { name:"Note", exact:true }).waitFor();
   await divider.waitFor();
   assert.equal((await block("First idea").boundingBox()).width, width);
   await divider.press("ArrowLeft");
@@ -908,7 +971,7 @@ export async function checkBlockActions(page) {
 
 export async function checkColumnStacks(page) {
   const button = name => page.getByRole("button", { name, exact: true });
-  await button("Library").click();
+  await openThoughtList(page);
   await button("Open as page").click();
   const note = page.getByRole("textbox", { name: "Note", exact: true });
   const block = text => note.getByText(text, { exact: true });
@@ -988,9 +1051,9 @@ export async function checkColumnStacks(page) {
   assert.equal(await divider.getAttribute("aria-valuenow"), savedWidth);
   await page.getByText("Saved", {exact:true}).waitFor();
   await page.getByRole("button", {name: /^Back to /}).first().click();
-  await page.getByRole("heading", {name:"Library", exact:true}).waitFor();
+  await page.getByRole("heading", {name:"Thoughts", exact:true}).waitFor();
   await page.getByText("Mixed block stacks", {exact:true}).first().click();
-  await button("Edit").click();
+  await page.getByRole("textbox", { name:"Note", exact:true }).waitFor();
   await divider.waitFor();
   await image.waitFor();
   assert.deepEqual(await stacks(), [["Gamma", "Alpha"], ["Beta", "image", "Delta"]]);
@@ -1049,9 +1112,9 @@ export async function checkArchive(page) {
   await page.getByText("No deleted entries").waitFor();
   await page.goto(page.url().split("#")[0]);
   await page.reload();
-  await openLibrary(page);
+  await openThoughtList(page);
   await page.getByText("Keep the latest words today", {exact:true}).first().click();
-  await button("Edit").click();
+  await page.getByRole("textbox", { name:"Note", exact:true }).waitFor();
   await note.locator("h1").filter({hasText:"Keep the latest words today"}).waitFor();
 }
 
@@ -1070,7 +1133,7 @@ export async function checkBulkArchive(page) {
     }
   });
   await page.reload();
-  await button("Stream").click();
+  await button("Thoughts").click();
   await button("Select").click();
   for (const id of ["first","third"])
     await page.getByRole("checkbox",{name:"Select Item " + id}).check();

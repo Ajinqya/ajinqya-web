@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Entry } from "./store";
 import type { Suggestion } from "./thoughts";
 import { findRelated, passagesFor } from "./semantic";
@@ -16,10 +16,9 @@ export function useRelated(items: Entry[], demo: boolean) {
     const controller = new AbortController();
     const { signal } = controller;
     async function run() {
-      const groups = items.map(passagesFor).filter((group) => group.length);
+      const groups = items.map((entry) => passagesFor(entry)).filter((group) => group.length);
       const current = new Set(groups.flat());
-      for (const key of vectors.current.keys())
-        if (!current.has(key)) vectors.current.delete(key);
+      for (const key of vectors.current.keys()) if (!current.has(key)) vectors.current.delete(key);
       if (groups.length < 2) {
         setScan({ matches: [], status: "" });
         return;
@@ -36,12 +35,31 @@ export function useRelated(items: Entry[], demo: boolean) {
         });
         if (!signal.aborted) setScan({ matches, status: "" });
       } catch {
-        if (!signal.aborted)
-          setScan({ matches: [], status: "Couldn’t compare thoughts" });
+        if (!signal.aborted) setScan({ matches: [], status: "Couldn’t compare thoughts" });
       }
     }
     void run();
     return () => controller.abort();
   }, [items, demo, retry]);
-  return { ...scan, retry: () => setRetry((v) => v + 1) };
+  const compare = useCallback(
+    async (query: string, signal: AbortSignal, workspace?: Entry[]) => {
+      const scores = new Map<string, number>();
+      if (demo) return scores;
+      const { embed } = await import("./embedding");
+      const vector = await embed(query);
+      for (const entry of workspace ?? items) {
+        for (const text of passagesFor(entry, !!workspace)) {
+          signal.throwIfAborted();
+          const row = vectors.current.get(text) ?? (await embed(text));
+          signal.throwIfAborted();
+          vectors.current.set(text, row);
+          const score = row.reduce((sum, n, i) => sum + n * vector[i], 0);
+          scores.set(entry.id, Math.max(scores.get(entry.id) ?? 0, score));
+        }
+      }
+      return scores;
+    },
+    [items, demo],
+  );
+  return { ...scan, compare, retry: () => setRetry((v) => v + 1) };
 }

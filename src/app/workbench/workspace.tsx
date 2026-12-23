@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { sharedLink } from "./thoughts";
 import { Desk } from "./desk";
+import { clearLuna } from "./luna-client";
 import { disconnectContext } from "./context-share";
 import { useAppearance } from "./appearance";
 import { Button, ButtonRules } from "./button";
@@ -13,13 +14,14 @@ import styles from "./workspace.module.css";
 const signedOut = "Sign in to open your workspace";
 const signInFailed = "Couldn't sign you in. Reload Workbench and try again";
 
-export function Workspace() {
+export function Workspace({openAIConfigured}: {openAIConfigured: boolean}) {
   const [state, setState] = useState("Loading…");
+  const [owner, setOwner] = useState<string>();
   const [entries, setEntries] = useState<Entry[] | null>(null);
 
   useEffect(() => {
     let version = 0;
-    async function open(signedIn: boolean) {
+    async function open(signedIn: string | null) {
       const attempt = ++version;
       setEntries(null);
       setState("Loading…");
@@ -46,6 +48,7 @@ export function Workspace() {
             // Storage restrictions should never block sign-in.
           }
           setState("Ready");
+          setOwner(signedIn ?? undefined);
           setEntries(items);
         }
       } catch {
@@ -55,13 +58,14 @@ export function Workspace() {
           );
       }
     }
-    if (local || !cloud) void open(false);
+    if (local || !cloud) void open(null);
     let current: string | null | undefined;
     const subscription = cloud?.auth.onAuthStateChange((_, session) => {
       const id = session?.user.id ?? null;
       if (id === current) return;
+      if (current) clearLuna(current);
       current = id;
-      void open(!!id);
+      void open(id);
     });
     return () => {
       version++;
@@ -108,7 +112,7 @@ export function Workspace() {
   }
 
   if (entries)
-    return <Desk initial={entries} onLogout={cloud ? logout : undefined} />;
+    return <Desk key={owner} owner={owner} initial={entries} openAIConfigured={openAIConfigured} onLogout={cloud ? logout : undefined} />;
   return <SignIn state={state} login={login} logout={logout} />;
 }
 

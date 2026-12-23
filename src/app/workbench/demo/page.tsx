@@ -71,5 +71,14 @@ export default function Demo() {
       },
     });
   });
+  const now=new Date();
+  const day=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Kolkata"}).format(now);
+  initial.push({id:"prototype",kind:"note",revision:1,updated:now.toISOString(),
+    body:"Build one prototype a month.",meta:{work:false}});
+  for(const [i,title] of ["Make the first guitar string playable","Check the mobile layout","Review the type proofs"].entries()){
+    initial.push({id:"task-"+i,kind:"note",revision:1,updated:now.toISOString(),body:"To-do",
+      meta:{todo:{title,day,estimate:30,sourceId:["thought-1","thought-3","1"][i],
+        completed:i===2?now.toISOString():undefined}}});
+  }
   return <DemoDesk initial={initial} />;
 }

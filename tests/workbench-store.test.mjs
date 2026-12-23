@@ -19,6 +19,44 @@ function store(client, storage, locks, idb = {}) {
   return api;
 }
 
+test("reviewed to-dos save in one insert, preserving order, source and privacy", async () => {
+  const batches = [];
+  const api = store({
+    storage: { from() {} },
+    from(table) {
+      assert.equal(table, "entries");
+      return { insert(rows) {
+        batches.push(rows);
+        return { select: async () => ({ data: rows.map(({ id }) => ({ id })) }) };
+      } };
+    },
+  });
+  const drafts = ["a", "b"].map(id => ({
+    id, body: "To-do", kind: "note", revision: 0, meta: { work: true, todo: { title: "  " + id, sourceId: "note" } },
+  }));
+  await api.insertTasks(drafts, true);
+  assert.equal(batches.length, 0);
+  const saved = await api.insertTasks(drafts, false);
+  assert.deepEqual(batches, [saved]);
+  assert.deepEqual(saved.map(row => row.id), ["a", "b"]);
+  for (const row of saved) {
+    assert.equal(row.revision, 1);
+    assert.deepEqual(row.meta, { work: true, todo: { title: row.id, sourceId: "note" } });
+  }
+  assert.equal(drafts[0].revision, 0);
+});
+
+test("local to-do creation rolls back the batch on failure and preserves existing entries", async () => {
+  const values = new Map([["workbench:entry:b", "existing"]]);
+  const api = store(null, {
+    getItem: key => values.get(key) ?? null, setItem: (key, data) => values.set(key, data),
+    removeItem: key => values.delete(key),
+  });
+  const drafts = ["a", "b"].map(id => ({ id, meta: { todo: { title: id } } }));
+  await assert.rejects(api.insertTasks(drafts, false), /changed elsewhere/);
+  assert.deepEqual([...values], [["workbench:entry:b", "existing"]]);
+});
+
 function photoFixture() {
   const files = new Map();
   const user = { id: "owner", user_metadata: { other: "keep" } };

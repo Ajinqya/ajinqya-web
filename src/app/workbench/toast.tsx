@@ -4,7 +4,7 @@ import { toastDefaults, type Changes } from "@/lib/workbench-foundations";
 import { Button } from "./button";
 import s from "./workspace.module.css";
 
-type NoticeOptions = { detail?: string; persistent?: boolean };
+type NoticeOptions = { action?: {label:string; run:()=>void}; detail?: string; persistent?: boolean };
 export type Notice = NoticeOptions & { text: string; tone: "success" | "error" | "neutral" };
 type Item = Notice & { id: number; leaving?: boolean };
 
@@ -129,6 +129,7 @@ export function useToast(changes: Changes, { composer = false, pinned, initial }
                     {text}
                     {detail && <span className={s.toastDetail}>{detail}</span>}
                   </span>
+                  {item.action && <Button size="sm" onClick={()=>{item.action?.run();dismiss(id)}}>{item.action.label}</Button>}
                   <Button size="sm" aria-label="Dismiss notification" leading={<Icon name="x" size={16} />}
                     onClick={() => dismiss(id)} />
                 </div>

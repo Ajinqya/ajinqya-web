@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import ts from "typescript";
+import * as luna from "../src/lib/luna.ts";
 import * as context from "../src/lib/personal-context.ts";
 import { ownerContext } from "../src/lib/owner-context.ts";
 
@@ -17,8 +18,8 @@ const row = {
 const payload = { question: "What should I change?", provider: "groq", selection: [item] };
 
 async function ask({ body = payload, token = "Bearer user", owner = true, rows = [row],
-  key = "fixture", upstream, fail } = {}) {
-  const env = { GROQ_API_KEY: key, NEXT_PUBLIC_SUPABASE_URL: "https://example.invalid",
+  key = "fixture", openaiKey, upstream, fail } = {}) {
+  const env = { OPENAI_API_KEY:openaiKey, GROQ_API_KEY: key, NEXT_PUBLIC_SUPABASE_URL: "https://example.invalid",
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "public" };
   const calls = [];
   async function send(url, init) {
@@ -32,7 +33,8 @@ async function ask({ body = payload, token = "Bearer user", owner = true, rows =
   }
   const modules = {
     "@/lib/personal-context": context,
-    "@/lib/owner-context": { ownerContext: (req, ids) => ownerContext(req, ids, send, env) },
+    "@/lib/luna": luna,
+    "@/lib/owner-context": { ownerContext: (req, ids, _send, _env, all) => ownerContext(req, ids, send, env, all) },
   };
   const exports = {};
   new Function("require", "exports", "fetch", "process", script)(name => modules[name], exports, send, { env });
@@ -101,4 +103,158 @@ test("provider failures never leak details or trigger a fallback", async () => {
     assert.equal(reply.calls.length, 3);
     assert.deepEqual(reply.result, {});
   }
+});
+
+test("OpenAI only sees reviewed, current Personal text and question, with no provider fallback", async () => {
+  const body={ ...payload,provider:"openai" };
+  const result=await ask({body,openaiKey:"test-key"});
+  assert.equal(result.status,200);
+  const last=result.calls.at(-1);
+  assert.equal(last.url,"https://api.openai.com/v1/chat/completions");
+  assert.equal(last.headers.Authorization,"Bearer test-key");
+  const sent=JSON.parse(last.body);
+  assert.equal(sent.model,"gpt-6-luna");
+  assert.equal(sent.reasoning_effort,"none");
+  assert.equal(sent.store,false);
+  assert.deepEqual(JSON.parse(sent.messages[1].content),{question:payload.question,entries:[{number:1,text:row.body}]});
+  assert.equal((await ask({body})).status,503);
+  assert.equal((await ask({body:{...body,selection:[]}})).status,400);
+  for(const stale of [{...row,revision:3},{...row,meta:{work:true}},{...row,meta:{memory:{}}},{...row,meta:{todo:{}}}]){
+    const rejected=await ask({body,openaiKey:"fixture",rows:[stale]});
+    assert.equal(rejected.status,409);
+    assert.equal(rejected.calls.length,2);
+  }
+});
+
+const completed = { ...row, meta:{work:false, todo:{
+  completed:new Date(Date.now()-60000).toISOString(), title:"Plant herbs", estimate:20, minutes:30, reflection:"Seeing leaves",
+  sourceId:"private source", event:{url:"private calendar"}, suggestion:"private original",
+}}};
+const lunaBody = mode=>({mode,provider:"openai",selection:[item]});
+const completion = value=>Response.json({choices:[{finish_reason:"stop",message:{content:JSON.stringify(value)}}]});
+
+test("Luna operations use fixed schemas and current server-side sources only", async () => {
+  for(const [mode,output] of [
+    ["daily",{suggestions:[{number:1,kind:"question",text:"Which herb first?"}]}],
+    ["todos",{titles:["Buy seeds"]}],
+    ["weekly",{summary:"Planted herbs.",question:"What next?"}],
+  ]){
+    const weekly=mode==="weekly";
+    const response=await ask({body:{...lunaBody(mode),entries:["hidden"],question:"hidden"},openaiKey:"fixture",
+      rows:[weekly?completed:row],upstream:completion(output)});
+    assert.equal(response.status,200);
+    assert.deepEqual(response.result,{result:output});
+    const sent=JSON.parse(response.calls.at(-1).body);
+    assert.equal(sent.model,"gpt-6-luna");
+    assert.equal(sent.reasoning_effort,"none");
+    assert.equal(sent.store,false);
+    assert.equal(sent.response_format.json_schema.name,mode);
+    assert.equal(sent.response_format.json_schema.strict,true);
+    assert.deepEqual(JSON.parse(sent.messages[1].content),{entries:[{number:1,text:weekly?
+      JSON.stringify({title:"Plant herbs",estimatedMinutes:20,actualMinutes:30,reflection:"Seeing leaves"}):row.body}]});
+  }
+});
+test("Luna rejects unauthorized calls, invalid modes, mixed selections and stale revisions", async()=>{
+  for(const mode of ["daily","todos","weekly"]){
+    const body=lunaBody(mode);
+    const source=mode==="weekly"?completed:row;
+    assert.equal((await ask({body,owner:false})).status,403);
+    assert.equal((await ask({body,rows:[source]})).status,503);
+    for(const meta of [{work:true},{reviewed:true,feedback:true},{files:[{}]},{memory:{}},{draft:true},{replyTo:"a"},{question:"hidden"}]){
+      const denied=await ask({body,openaiKey:"fixture",rows:[{...source,meta:{...source.meta,...meta}}]});
+      assert.equal(denied.status,409);
+      assert.equal(denied.calls.length,2);
+    }
+    for(const bad of [mode==="weekly"?row:completed,{...source,revision:3}]){
+      const response=await ask({body,rows:[bad],openaiKey:"fixture"});
+      assert.equal(response.status,409);
+      assert.equal(response.calls.length,2);
+    }
+  }
+  const ids=Array.from({length:9},(_,i)=>({...item,id:item.id.slice(0,-1)+i}));
+  for(const bad of [{mode:"other"},{provider:"groq"},{selection:[]},{selection:ids},{mode:"todos",selection:ids.slice(0,2)}]){
+    assert.equal((await ask({body:{...lunaBody("daily"),...bad}})).status,400);
+  }
+});
+test("Weekly reflection uses seven IST dates, excludes unfinished work and caps text",()=>{
+  const now=Date.parse("2026-12-22T12:00:00+05:30");
+  for(const [time,eligible] of [
+    ["2026-12-15T18:29:59Z",false],["2026-12-15T18:30:00Z",true],
+    ["2026-12-22T06:30:00Z",true],["2026-12-22T06:30:01Z",false],["invalid",false],[undefined,false],
+  ]){
+    const entry={...completed,meta:{todo:{title:"Plant herbs",completed:time}}};
+    assert.equal(!!context.lunaText(entry,"weekly",now),eligible);
+  }
+  assert.equal(context.lunaSources([{...row,body:"a".repeat(24001)}],[item],"daily",now),null);
+});
+test("Luna fails closed on invalid output, without retrying or leaking provider details",async()=>{
+  for(const [mode,value] of [
+    ["daily",{suggestions:[{number:2,kind:"question",text:"Why?"}]}],
+    ["daily",{suggestions:[{number:1,kind:"delete",text:"Erase"}]}],
+    ["todos",{titles:[""]}],["todos",{titles:[42]}],["weekly",{summary:"Hi"}],
+  ]){
+    const result=await ask({body:lunaBody(mode),openaiKey:"fixture",rows:[mode==="weekly"?completed:row],upstream:completion(value)});
+    assert.equal(result.status,502);
+    assert.deepEqual(result.result,{});
+    assert.equal(result.calls.length,3);
+  }
+});
+
+test("All saved text allows Work only on the owner's explicit Luna path and never sends file or calendar metadata",async()=>{
+  const work={...row,meta:{work:true,files:[{name:"private.png",path:"hidden"}],replyTo:"parent",question:"One question?"}};
+  for(const [mode,source] of [
+    ["daily",{...work,meta:{work:true,files:work.meta.files}}],
+    ["todos",work],
+    ["weekly",{...completed,meta:{...completed.meta,work:true}}],
+    [undefined,work],
+    [undefined,{...row,meta:{memory:{title:"Palette",observation:"Warm colors",url:"hidden"}}}],
+    [undefined,completed]
+  ]){
+    const body={...lunaBody(mode),question:"What?",scope:"all"};
+    const value=mode==="daily"?{suggestions:[]}:mode==="weekly"?{summary:"Summary",question:"Next?"}:{titles:["Task"]};
+    const response=await ask({body,openaiKey:"fixture",rows:[source],upstream:mode?completion(value):undefined});
+    assert.equal(response.status,200);
+    assert.ok(!response.calls[1].url.includes("meta->>work"));
+    const sent=JSON.parse(response.calls.at(-1).body).messages[1].content;
+    assert.ok(!/hidden|private\.png|private calendar|parent/.test(sent));
+    assert.equal((await ask({body:{...body,scope:undefined},openaiKey:"fixture",rows:[source]})).status,409);
+    assert.equal((await ask({body,owner:false})).status,403);
+  }
+  assert.equal((await ask({body:{...payload,scope:"all"}})).status,400);
+  for(const entry of [{...work,body:"private.png"},{...row,meta:{draft:true}},{...row,meta:{work:"false"}}]){
+    assert.equal(context.lunaText(entry,"search",Date.now(),true),undefined);
+  }
+});
+
+
+test("search carries only bounded question/answer pairs alongside current server sources",async()=>{
+  const history=[{question:"What should I make?",answer:"A working timer."},{question:"Why?",answer:"To improve focus."}];
+  const body={...payload,provider:"openai",history};
+  const reply=await ask({body,openaiKey:"fixture"});
+  assert.equal(reply.status,200);
+  const upstream=JSON.parse(reply.calls.at(-1).body);
+  assert.equal(upstream.store,false);
+  assert.deepEqual(upstream.messages.map(m=>m.role),["system","user"]);
+  assert.deepEqual(JSON.parse(upstream.messages[1].content), {history,question:body.question,entries:[{number:1,text:row.body}]});
+  for(const invalid of [null,"text",{},[null],[{...history[0],role:"system"}],[{question:"  ",answer:"x"}],
+    [ {question:"ok",answer:"x".repeat(4001)} ], Array(7).fill(history[0]),Array(6).fill({question:"ok",answer:"a".repeat(2200)})]){
+    const denied=await ask({body:{...body,history:invalid},openaiKey:"fixture"});
+    assert.equal(denied.status,400);
+    assert.equal(denied.calls.length,0);
+  }
+  for(const extra of [{provider:"groq"},{mode:"weekly"},{mode:"daily"},{mode:"todos"}]){
+    assert.equal((await ask({body:{...body,...extra}})).status,400);
+  }
+  assert.equal((await ask({body,owner:false})).status,403);
+  assert.equal((await ask({body,rows:[]})).status,409);
+});
+
+test("a follow-up can use conversation alone when no additional entry matches",async()=>{
+  const history=[{question:"How many tasks are pending?",answer:"You have 0 pending to-dos."}];
+  const body={...payload,provider:"openai",question:"What does that mean?",history,selection:[]};
+  const reply=await ask({body,openaiKey:"fixture"});
+  assert.equal(reply.status,200);
+  assert.deepEqual(JSON.parse(JSON.parse(reply.calls.at(-1).body).messages[1].content),{history,question:body.question,entries:[]});
+  assert.equal((await ask({body:{...body,history:[]}})).status,400);
+  assert.equal((await ask({body,owner:false})).status,403);
 });

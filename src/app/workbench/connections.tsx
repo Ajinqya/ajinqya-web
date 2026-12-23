@@ -94,7 +94,7 @@ export function Connections({
         </button>
         {!reason && words && query === null && (
           <Button
-            size="sm"
+            size="lg"
             disabled={pending || item.id === editingId}
             onClick={() => toggle(entry, undefined, true)}
           >
@@ -103,7 +103,7 @@ export function Connections({
         )}
         {(!reason || owner) && (
           <Button
-            size="sm"
+            size="lg"
             variant="outline"
             disabled={pending || (owner ?? item).id === editingId}
             onClick={() => toggle(entry, owner)}
@@ -119,7 +119,7 @@ export function Connections({
       <div className={s.root}>
         <strong>Connections · {linked.length}</strong>
         <Button
-          size="sm"
+          size="lg"
           disabled={pending}
           onClick={() => search(query === null ? "" : null)}
         >

@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import type { Task } from "./daily";
 import type { JSONContent } from "@tiptap/react";
 import { set, get, del } from "idb-keyval";
 
@@ -19,6 +20,9 @@ export type EntryMeta = {
   links?: string[];
   hiddenLinks?: string[];
   reviewed?: boolean;
+  todo?: import("./daily").Todo;
+  question?: string;
+  feedback?: boolean;
   replyTo?: string;
   created?: string;
   collections?: string[];
@@ -215,7 +219,7 @@ export async function changeEntry(next: Entry) {
       meta?.draft ||
       meta?.links ||
       meta?.hiddenLinks ||
-      meta?.reviewed ||
+      meta?.reviewed || meta?.todo || meta?.question || meta?.feedback ||
       meta?.replyTo ||
       meta?.collections?.length ||
       meta?.work ||
@@ -235,6 +239,36 @@ export async function changeEntry(next: Entry) {
   if (error?.code === "23505") throw Error(conflict);
   if (error || !data) throw uncertain;
   if (!data.length) throw Error(conflict);
+}
+
+// A reviewed list is one insert. Keep the draft IDs on retry so a lost
+// response can never turn the same confirmation into duplicate tasks.
+export async function insertTasks(drafts: Task[], demo: boolean) {
+  const updated = new Date().toISOString();
+  const rows = drafts.map(({id,meta,body,kind}) => ({
+    id, body, kind, updated, revision: 1,
+    meta: { ...meta, todo: { ...meta.todo, title: meta.todo.title.trim() } },
+  }));
+  if (!rows.length || demo) return rows;
+  if (local) {
+    const written: string[] = [];
+    try {
+      for (const row of rows) {
+        const key = prefix + row.id;
+        if (localStorage.getItem(key) !== null) throw Error(conflict);
+        localStorage.setItem(key, JSON.stringify(row));
+        written.push(key);
+      }
+    } catch (error) {
+      for (const key of written) localStorage.removeItem(key);
+      throw error;
+    }
+  } else {
+    if (!cloud) throw Error("Storage unavailable");
+    const { error, data } = await cloud.from("entries").insert(rows).select("id");
+    if (error || data?.length !== rows.length) throw new UnconfirmedWrite();
+  }
+  return rows;
 }
 
 export class ArchiveUnavailable extends Error {}
