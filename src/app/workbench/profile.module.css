@@ -41,6 +41,11 @@
 .page a:hover {
   text-decoration: underline;
 }
+.inlineIcon[data-icon] {
+  display: inline-block;
+  vertical-align: -0.15em;
+  color: inherit;
+}
 .row {
   justify-content: space-between;
 }
@@ -300,4 +305,39 @@ dialog.document {
 .document article p {
   padding: 0;
   color: inherit;
+}
+
+.sharedLink {
+  font: var(--font-sm);
+  color: var(--dim);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.sharedLink:hover { text-decoration: underline; }
+.shareActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.shareActions > button {
+  flex: 1 0 auto;
+}
+.linkImage {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+.focusView .linkImage {
+  max-height: 60dvh;
+}
+.sharedLink .linkImage {
+  float: left;
+  width: 48px;
+  height: 48px;
+  margin-inline-end: var(--space-2);
+  object-fit: cover;
 }

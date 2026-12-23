@@ -23,9 +23,23 @@ export function inferKind(url: string, type?: string): Kind {
   if (type?.startsWith("image/")) return "Visual";
   if (URL.canParse(url)) {
     const host = new URL(url).hostname;
-    if (/(^|\.)(spotify\.com|music\.apple\.com)$/.test(host)) return "Song";
+    if (
+      /(^|\.)(spotify\.com|spotify\.link|spotify\.app\.link|music\.apple\.com)$/.test(
+        host,
+      )
+    )
+      return "Song";
     if (/(^|\.)(youtube\.com|youtu\.be)$/.test(host)) return "Video";
-    if (/(^|\.)(pinterest\.com|pin\.it|instagram\.com)$/.test(host))
+    if (
+      /(^|\.)instagram\.com$/.test(host) &&
+      /^\/(?:share\/|[\w.]+\/)?reels?\//i.test(new URL(url).pathname)
+    )
+      return "Video";
+    if (
+      /(^|\.)(pinterest\.(?:com|co\.uk|com\.au|com\.mx|com\.br|[a-z]{2})|pin\.it|instagram\.com)$/.test(
+        host,
+      )
+    )
       return "Visual";
   }
   return "Other";
@@ -68,10 +82,11 @@ export const orders = [
   "Recently updated",
   "Title A–Z",
 ] as const;
-export function referenceTitle(item: Entry) {
+export function referenceTitle(item: Entry, generated?: string) {
   const memory = item.meta!.memory!;
   const title = memory.title.trim();
   if (title && title !== item.meta?.files?.[0]?.name) return title;
+  if (generated) return generated;
   if (URL.canParse(memory.url)) {
     const host = new URL(memory.url).hostname.replace(/^www\./, "");
     if (host) return host;
@@ -79,7 +94,10 @@ export function referenceTitle(item: Entry) {
   return item.meta?.collections?.[0] || "Untitled";
 }
 
-export function compareReferences(order: (typeof orders)[number]) {
+export function compareReferences(
+  order: (typeof orders)[number],
+  titleOf = referenceTitle,
+) {
   const byTitle = new Intl.Collator("en", {
     numeric: true,
     sensitivity: "base",
@@ -89,8 +107,46 @@ export function compareReferences(order: (typeof orders)[number]) {
       b.meta?.created ?? b.updated,
     );
     if (order === "Title A–Z")
-      return byTitle.compare(referenceTitle(a), referenceTitle(b)) || -created;
+      return byTitle.compare(titleOf(a), titleOf(b)) || -created;
     if (order === "Recently updated") return b.updated.localeCompare(a.updated);
     return order === "Oldest first" ? created : -created;
+  };
+}
+
+export function collectionList(groups: string) {
+  return [...new Set(groups.split(",").map((name) => name.trim()).filter(Boolean))];
+}
+
+export type CaptureDestination = "Taste" | "Stream";
+export type CaptureFields = { url: string; note: string } & (
+  | { destination: CaptureDestination; category: Kind; title: string; source?: never; collections?: never }
+  | { destination: "Stream"; source: "Chrome"; collections?: string[]; category?: never; title?: never }
+);
+
+export function sharedEntry({
+  id, url, note, category, title = "", destination, source, collections,
+}: CaptureFields & { id: string }): Entry {
+  const updated = new Date().toISOString();
+  const base = { id, updated, revision: 1 };
+  const meta = {
+    created: updated,
+    work: false,
+    ...(collections?.length ? { collections } : {}),
+  };
+  if (destination === "Stream")
+    return {
+      ...base,
+      kind: "inbox",
+      body: [title.trim(), url, note.trim()].filter(Boolean).join("\n"),
+      meta: { ...meta, reviewed: false, ...(source ? { source } : {}) },
+    };
+  return {
+    ...base,
+    kind: "note",
+    body: "Memory",
+    meta: {
+      ...meta,
+      memory: { title: title.trim(), url, observation: note.trim(), category },
+    },
   };
 }

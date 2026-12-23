@@ -17,12 +17,14 @@ export function SectionNavigation({ changes, current, select, onWidthChange, pre
   onWidthChange: (width: number) => void;
 }) {
   const panel = useRef<HTMLDivElement>(null);
+  const widthTarget = useRef<HTMLElement>(null);
   const [min, max] = sectionRanges.width;
   const [limit, setLimit] = useState<number>(max);
   const { sectionNavigation, resizeHandle, accordion, scrollArea } = navigationRecipes(changes);
   useLayoutEffect(() => {
     const parent = panel.current!.parentElement!;
     const container = preview ? parent : parent.closest<HTMLElement>("." + s.system)!;
+    widthTarget.current = preview ? panel.current : container;
     const observer = new ResizeObserver(([entry]) => {
       const available = entry.contentRect.width * (preview ? 1 : 0.3);
       setLimit(Math.max(min, Math.min(max, Math.floor(available))));
@@ -54,6 +56,11 @@ export function SectionNavigation({ changes, current, select, onWidthChange, pre
     if (row.bottom > bottom) list.scrollTop += row.bottom - bottom;
     else if (row.top < top) list.scrollTop += row.top - top;
   }, [current, open, query, scrollArea.topFade, scrollArea.bottomFade]);
+
+  function previewWidth(width: number) {
+    const property = preview ? "--section-nav-width" : "--studio-sidebar-width";
+    widthTarget.current?.style.setProperty(property, width + "px");
+  }
 
   function close() {
     setQuery("");
@@ -133,7 +140,8 @@ export function SectionNavigation({ changes, current, select, onWidthChange, pre
         </ScrollArea>
       </nav>
       <ResizeHandle label={preview ? "Preview width" : "Section navigation width"} controls={id}
-        width={sectionNavigation.width} min={min} max={limit} settings={resizeHandle} onChange={onWidthChange} />
+        width={sectionNavigation.width} min={min} max={limit} settings={resizeHandle}
+        onPreview={previewWidth} onChange={onWidthChange} />
     </div>
   );
 }

@@ -11,6 +11,7 @@ header span,#frequency{font:13px ui-monospace,Menlo,monospace;color:var(--quiet)
 button{background:none;color:inherit;border:1px solid var(--edge);font:inherit;cursor:pointer;touch-action:manipulation;border-radius:7px;-webkit-tap-highlight-color:transparent}
 button:active{opacity:.72}
 button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+body[data-pointer-focus] button:focus-visible{outline:none}
 .meter{text-align:center;--signal:var(--quiet)}
 body[data-status=tuned] .meter{--signal:var(--good)}
 body[data-status=flat] .meter,body[data-status=sharp] .meter{--signal:var(--accent)}

@@ -39,7 +39,7 @@ export function parseShare(hash: string): Share {
         /^(?:www\.|m\.)?instagram\.com$/i.test(url.host) &&
         /^\/reels?\/([\w-]+)\/?$/.exec(url.pathname);
       const social =
-        /^(?:www\.|m\.|mobile\.)?(?:x\.com|twitter\.com|youtube\.com|youtu\.be|pin\.it|pinterest\.com|instagram\.com)$/i.test(
+        /^(?:(?:www\.|m\.|mobile\.)?(?:x\.com|twitter\.com|youtube\.com|youtu\.be|pin\.it|instagram\.com)|(?:[a-z]{2,3}\.)?pinterest\.(?:com|co\.uk|com\.au|com\.mx|com\.br|[a-z]{2})|music\.youtube\.com|(?:open\.)?spotify\.com|spotify\.link|spotify\.app\.link|t\.co)$/i.test(
           url.host,
         );
       if (!social && candidates.length === 1 && candidate !== text)
@@ -58,6 +58,19 @@ export function parseShare(hash: string): Share {
 export function sharedLink(hash: string) {
   const result = parseShare(hash);
   return "link" in result ? result.link : undefined;
+}
+
+export const browserCaptureSearch = "?via=chrome";
+
+// Only restore an internal destination. The link stays in the fragment
+// and never becomes part of the Google redirect URL.
+export function loginDestination(path: string) {
+  if (["#graph", "#taste", "#profile", browserCaptureSearch].includes(path))
+    return path;
+  const hash = path.startsWith(browserCaptureSearch)
+    ? path.slice(browserCaptureSearch.length)
+    : path;
+  return sharedLink(hash) ? path : undefined;
 }
 
 export type Suggestion = {

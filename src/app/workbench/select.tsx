@@ -102,7 +102,7 @@ export function SingleSelect<T extends string>({
     if (swatch) return <span aria-hidden="true" style={{ display: "block", width: 14, height: 14, flex: "none",
       background: swatch(item), boxShadow: "inset 0 0 0 1px var(--border-neutral-normal)" }} />;
     const name = icons?.[item];
-    return name ? glyph(name) : null;
+    return name ? glyph(name, r.icon) : null;
   };
   return (
     <div className={s.picker} style={style}>
@@ -137,7 +137,7 @@ export function SingleSelect<T extends string>({
           </span>
           <Select.Icon asChild>
             <span className={s.chevron}>
-              <Icon name="chevron-right" />
+              <Icon name="chevron-right" size={r.icon} />
             </span>
           </Select.Icon>
         </Select.Trigger>
@@ -162,7 +162,7 @@ export function SingleSelect<T extends string>({
                   <Select.ItemText>{format(item)}{count && <Count value={count(item)} />}</Select.ItemText>
                   <span className={s.pickCheck}>
                     <Select.ItemIndicator>
-                      <Icon name="check" />
+                      <Icon name="check" size={r.icon} />
                     </Select.ItemIndicator>
                   </span>
                 </Select.Item>
@@ -189,7 +189,7 @@ export function SingleSelect<T extends string>({
               {mark(item)}
               <span>{format(item)}{count && <Count value={count(item)} />}</span>
               <span className={s.pickCheck}>
-                {value === item && <Icon name="check" />}
+                {value === item && <Icon name="check" size={r.icon} />}
               </span>
             </button>
           ))}

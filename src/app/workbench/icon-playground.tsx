@@ -26,7 +26,10 @@ type Note = {
 
 const key = "workbench:icon-notes:v1";
 const uses: Partial<Record<DrawingName, string>> = {
-  "speech-bubble": "stream discord chat",
+  "speech-bubble": "stream thoughts discord chat",
+  "connected-circles": "graph connections network",
+  "six-dots": "grip drag move reorder block",
+  tongue: "taste mouth",
   "stacked-sheets": "linear layers",
   paperclip: "attach attachment",
   microphone: "dictate mic voice",

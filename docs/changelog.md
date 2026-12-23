@@ -12,7 +12,17 @@ This is the Workbench-wide log. Use the project histories for changes someone wo
 
 ## 2026-12-22
 
-- Added [Today](workbench.md#today), [Google Calendar](workbench.md#google-calendar) and [reviewed OpenAI sources](workbench.md#search-and-openai) to [Workbench web](changes/workbench.md#2026-12-22). Added [Luna suggestions and weekly reflections](workbench.md#luna-on-home). Sharing with Codex still excludes to-dos and Taste.
+- Added [Today](workbench.md#today), [Google Calendar](workbench.md#google-calendar) and [OpenAI search](workbench.md#search-and-openai) to [Workbench web](changes/workbench.md#2026-12-23). Added [Luna suggestions and weekly reflections](workbench.md#luna-on-home). Sharing with Codex still excludes to-dos and Taste.
+
+- Added one-click [Chrome capture](workbench.md#chrome-capture) with inline notes for X, Pinterest and YouTube in the Personal Stream of [Workbench](changes/workbench.md#2026-12-22).
+
+- [Keyboard focus](design-system.md#focus) stays visible during keyboard navigation. Clicks and taps no longer leave a focus ring in [Studio](changes/design-system.md#2026-12-22), Workbench, ajinqya.com or the web tuner.
+
+- Moved design checks to the end of a [Studio sidebar drag](changes/design-system.md#2026-12-22). The shared resize handle still updates note columns while dragging.
+
+- Added [draw-workbench-icon](../.agents/skills/draw-workbench-icon/SKILL.md) for new and revised icons. The [Design System](changes/design-system.md), [Workbench](changes/workbench.md) and [tuner](changes/tuner.md) share the [reviewed drawings](icon-library-plan.md#family-review).
+
+- Restored distinct [illustrations](workbench.md#changelog) across all five project histories and the [New in Workbench card](changes/workbench.md#2026-12-22). The changelog tests flag missing and reused drawings.
 
 - Added [30-day recovery](workbench.md#archive-retention) for deleted [Workbench entries](changes/workbench.md).
 

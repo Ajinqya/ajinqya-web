@@ -11,6 +11,7 @@ export const sidebarIcons = {
   Home: "house",
   Stream: "speech-bubble",
   Library: "books",
+  Graph: "connected-circles",
   Collection: "folder",
   Search: "magnifying-glass",
   Settings: "sliders",
@@ -45,9 +46,9 @@ export function objectName(name: IconName): DrawingName {
 
 export function drawing(name: IconName, size: number) {
   const paths: Drawing = drawings[objectName(name)];
-  if (size === 14 || size === 16 || size === 18) {
-    const path = paths[size];
-    if (path) return { path, grid: size };
-  }
+  // Use the simpler fit in small controls, including intermediate recipe sizes.
+  const grid = size < 16 ? 14 : size < 18 ? 16 : size < 20 ? 18 : 20;
+  const path = paths[grid];
+  if (path) return { path, grid };
   return { path: paths[20], grid: 20 };
 }

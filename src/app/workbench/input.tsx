@@ -49,9 +49,9 @@ export function Input({
       data-disabled={props.disabled || undefined}
       data-readonly={props.readOnly || undefined}
     >
-      {leading && <span aria-hidden="true">{glyph(leading)}</span>}
+      {leading && <span aria-hidden="true">{glyph(leading, recipe.icon)}</span>}
       <input type="text" {...props} />
-      {trailing && <span aria-hidden="true">{glyph(trailing)}</span>}
+      {trailing && <span aria-hidden="true">{glyph(trailing, recipe.icon)}</span>}
     </span>
   );
 }

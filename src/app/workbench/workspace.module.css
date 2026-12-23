@@ -116,7 +116,6 @@
   outline-offset: -1px;
 }
 .shell :is(input, textarea)[data-pointer-focus]:focus {
-  outline: none;
   border-color: var(--input-active);
 }
 .side {
@@ -1206,6 +1205,7 @@
   opacity: 0;
 }
 .writing .blockGrip svg {
+  color: inherit;
   width: var(--writer-grip, 12px);
   height: var(--writer-grip, 12px);
 }
@@ -1613,7 +1613,7 @@ section.reader > .pageScroll > .pageViewport > div {
 }
 .noteTitle::placeholder { color: inherit; opacity: 1; }
 .noteTitle:hover { background: var(--bg-neutral-subtle); }
-.noteTitle:focus { outline: 1px solid var(--ring-focus); }
+.noteTitle:focus-visible { outline: 1px solid var(--ring-focus); }
 .readerBack span { max-width: min(28vw, 240px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .saveError { flex-basis: 100%; }
 .reader > header small {
@@ -2127,6 +2127,8 @@ section.reader:has(.writerDock) > .pageScroll::before {
   grid-template-columns: var(--sidebar-column) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
 }
+/* Direct resizing must also bypass the global 0.01ms reduced-motion transition. */
+.system, .navigationSamples .systemNav { transition-property: none; }
 .studioPages { display: contents; }
 .system[data-panel] { grid-template-columns: var(--sidebar-column) minmax(0, 1fr) 320px; }
 .systemNav {
@@ -2496,7 +2498,7 @@ button.pageRow[aria-current]::before {
 .resizeHandle {
   color: var(--resize-rest);
 }
-.resizeHandle:is(:hover, :focus-visible, [data-preview="Hover"]) { color: var(--resize-hover); }
+.resizeHandle:is(:hover, :focus-visible:not([data-pointer-focus]), [data-preview="Hover"]) { color: var(--resize-hover); }
 .resizeHandle:is([data-dragging], [data-preview="Dragging"]) { color: var(--resize-dragging); }
 .resizeHandle::before, .resizeHandle::after {
   grid-area: 1 / 1;
@@ -2811,7 +2813,7 @@ button.pageRow[aria-current]::before {
 .range:enabled:is(:active, [data-preview="Pressed"]) {
   --scale: 0.94;
 }
-.shell .range:is(:focus-visible, [data-preview="Focus"]) {
+.shell .range:is(:focus-visible:not([data-pointer-focus]), [data-preview="Focus"]) {
   outline: none;
   --halo: 0 0 0 2px var(--canvas), 0 0 0 4px var(--ring-focus);
 }
@@ -4017,8 +4019,10 @@ button.pageRow[aria-current]::before {
 @keyframes featureIn {
   from { opacity: 0; transform: translateY(6px); filter: blur(3px); }
 }
-.featureTitle {
+.side .featureCard a > .featureTitle {
   display: -webkit-box;
+  white-space: normal;
+  min-height: 2lh;
   padding-inline: 6px;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;

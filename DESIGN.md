@@ -77,6 +77,11 @@ These rules cover Workbench and its [Design Studio](docs/design-system.md#studio
 Use the [Workbench sidebar reveal](docs/design-system.md#workbench-sidebar) as the starting point for new layout motion. Move the edge, padding and row backgrounds together over 250ms with `cubic-bezier(0.2, 0.7, 0.2, 1)`. Keep controls at their original size. Clip labels as space changes and fade them over 150ms with ease-out. Reveal incoming content from 6px below and clear a 3px blur over the same 250ms. Keep stationary content sharp. Reverse from the visible position when interrupted. Direct dragging follows the pointer. The sidebar switches instantly for keyboard activation and reduced motion. Adjust the defaults when an interaction needs different timing.
 <!-- 2026-12-20: "That is exactly the kind of motion we want to aim for by default." "That also has a blur effect." -->
 
+## Iconography
+
+22. **Keep icons recognisable at the same level of detail as their neighbours.** Compare the smallest identifying features, visual weight and open spaces at the size people see. A detailed drawing can match its neighbours' ink and still look crowded. Check it without labels. Follow the [icon drawing workflow](.agents/skills/draw-workbench-icon/SKILL.md) and see the [Taste comparison](docs/icon-library-plan.md#taste-at-14px).
+   <!-- 2026-12-22: "keep something distinguishable yet use the same amount of ink" and "D still reads as a tongue to me. Let's go ahead with D." -->
+
 ## Verification
 
 [Studio browser checks](tests/studio-navigation.mjs) cover navigation, sticky actions, first-line alignment, colour search, pinned progress, stack movement, uniform scaling and mixed variants. [Design system tests](tests/design-system.test.mjs) cover shortcut reuse, token families, saved recipes and scoped payloads. Check that scrubbing alone leaves copied decisions unchanged. Check token use, editor coverage, resize states, clipped edges, Input hover precedence and interrupted layout transitions in the same suites. [Composer checks](tests/composer-flow.mjs) compare surface colours before and after focus. Review new uses of shared primitives in the diff.

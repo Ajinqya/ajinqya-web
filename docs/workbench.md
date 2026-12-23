@@ -19,6 +19,10 @@ Open [Taste](/workbench#taste) from the sidebar or phone navigation. Add a refer
 
 Import folder previews the file count and size before saving. Each image or video up to 20 MB becomes a reference in a collection named for its containing folder. Hidden paths are ignored. A repeated import skips matches on collection folder, filename, size and modification time. This is a quick repeat check, not a comparison of file contents. Import saves one file at a time. After a failure, reload and select the folder again. The Taste grid downloads videos only when you open them.
 
+Share a link and add what you like. Use Edit title to give it your own name. Taste looks up public titles and thumbnails in the background, including for existing links when you open the grid. A private page or a site that blocks previews may show just the domain. Your title and uploaded files take precedence.
+
+Apply [the preview cache](workbench-taste-previews.sql) after the entries setup. The owner-only cache stores titles and image URLs separately from observations. Taste checks for updates after a day and retries a broken thumbnail once per visit. Workbench requests the public page or provider metadata with the link alone. Your browser loads the image from its host.
+
 Taste places the next reference in the shortest column. Choose newest first, oldest first, recently updated or title order. Filter by note status, category or collection. Category counts reflect the other filters. Read why expands the observation in place. Write why opens an inline note field. Open the thumbnail (or title for a reference without media) to inspect, edit or delete the reference. Filenames stay off the cards.
 
 For a design session with authorised private access, read the signed-in owner's active Profile entry with `meta.memory.page` equal to `Taste`. The Markdown is in `meta.memory.observation`. Use the same owner's active references without a page for supporting observations. Treat the page timestamp as a starting point for review. Save approved edits through Profile with its revision check. There is no background rewrite.
@@ -39,7 +43,7 @@ New in Workbench shows one of the three latest Workbench additions in the expand
 
 Write each update as `- **Headline** What changed for the reader.` Indent supporting bullets by two spaces to keep technical details in the file. Add one top-level bullet per update under a `## YYYY-MM-DD` heading in the relevant [project file](changelog.md#projects). Use `### Added`, `### Changed`, `### Fixed` or `### Removed` to group entries. Without a group, the first word sets the type if it matches a category. Other entries default to Changed. Keep each bullet on one line. Links appear as plain text on the page.
 
-Append a drawing marker such as `<!-- preview: sheets -->` to the bullet. Pick a name from [previews](../src/lib/changelog.ts). The sidebar and changelog use the same [drawing](../src/app/workbench/feature-preview.tsx). The marker stays out of the text and link. Entries without a recognised marker fall back to the stack of release notes.
+Give each update its own drawing of the feature or action. Register a new name in [previews](../src/lib/changelog.ts), add the [drawing](../src/app/workbench/feature-preview.tsx) and end the bullet with `<!-- preview: name -->` using that name. The sidebar and changelog share the illustration. The marker stays out of the text and link. Run `node --test tests/changelog.test.mjs` to catch missing, unknown or repeated markers across all five histories. The stack of release notes remains a fallback for incomplete data.
 
 Hover over an illustration or the sidebar card to move one detail. The drawing returns to rest when the pointer leaves. Touch and reduced motion keep the illustration still. [Browser checks](../tests/changelog-flow.mjs) cover both surfaces.
 
@@ -195,11 +199,27 @@ The browser downloads a pinned MiniLM model from Hugging Face and compares up to
 
 Select a node to see its neighbors in a floating panel on the right. Follow a neighbor on the map or in the list, use the back arrow to retrace your steps and choose Open for the full entry and link controls. Search matches note text. Drag to pan, use the wheel or zoom buttons and choose Fit to return to the whole graph. Escape closes the panel without changing the zoom or position. Selecting a visible node keeps it in place. Multiple connections on the same side of a card use separate endpoints. Reload to see changes made on other devices.
 
+### Chrome capture
+
+Run `npm run build:chrome` with Node 22.18+ and the repository dependencies installed. The production build needs the matching Workbench app deployed on ajinqya.com. For an isolated local preview run `npm run dev -- --hostname 127.0.0.1 --port 3187` and `npm run build:chrome -- --local` without cloud credentials.
+
+1. Open `chrome://extensions`, enable Developer mode, choose **Load unpacked** and select `out/save-to-workbench` or `out/save-to-workbench-local`. After replacing the files in that folder, click Reload and refresh any open feeds.
+2. Click the toolbar icon or press Option+Shift+W on Mac or Alt+Shift+W elsewhere. Toggle once per site. Chrome remembers each choice. Change the key at `chrome://extensions/shortcuts` if it's taken.
+3. Hover over a post, Pin, video card or player. Click **Save** to add the link to Personal Stream. The YouTube player includes the current time when available. Hovering alone saves nothing.
+4. Add a thought by typing or using system dictation in the focused field. Choose **Done** or press Command+Enter or Ctrl+Enter. Mark **#taste** for review or choose **Undo** to move the entry to the archive. Click **Saved** on the same page to revisit those controls. Open Stream tabs in the same Chrome profile receive the saved ID and read the change from Workbench. Refresh to see changes from other devices.
+5. For collections, boards or a custom start time, right-click the link and choose **Save to Workbench**. On X, use the timestamp. The toolbar on other sites opens the paste form.
+
+Choose **#taste** or type it in the note to revisit a reference in Taste → From your notes. The existing phrase matches can also suggest notes such as “I like the spacing”. Saving a link alone says nothing about your preferences. Public captions are preview text only. Review separates the link and tag from your observation. Add what caught your eye to save a separate Taste reference. Deleting that reference keeps the Stream message, which can be suggested again. These actions leave your Profile Markdown unchanged.
+
+The [extension](../chrome/manifest.json) runs a content script on supported sites. Only enabled sites show the floating control. Chrome 116 or later hosts the Workbench capture frame in an [offscreen document](https://developer.chrome.com/docs/extensions/reference/api/offscreen). No visible tab is needed. The Workbench host permission lets the frame use [first-party storage](https://developer.chrome.com/docs/extensions/develop/concepts/storage-and-cookies#partitioning) with the same owner and revision checks as the regular app. Sign in through Workbench first if cloud storage is enabled. A local preview still needs the dev server running. The extension stores per-site switches and keeps no credentials. A Pin or board stays a link. Workbench does not download the media or import the board.
+
+[Capture tests](../tests/browser-capture.test.mjs) check the packaged worker, link handling, sign-in destinations and entry formats. For a local form check without credentials, open [a sample capture](http://localhost:3000/workbench?via=chrome#capture=https%3A%2F%2Fwww.pinterest.com%2Fexample%2Flettering%2F) in the development server. Use test content only.
+
 ### iPhone capture
 
-Sign into Workbench in your default browser. Install Save to Workbench or build it in Shortcuts. Receive one URL from the share sheet, URL Encode the shortcut input, append the encoded result to `https://ajinqya.com/workbench#capture=` and open that URL. Share a public web link, add your observation if you like, and tap Send. The shared link follows sign-in in the same browser tab when session storage is available. If the composer opens empty, share again.
+Sign into Workbench in your default browser. Install Save to Workbench or build it in Shortcuts. Receive one URL from the share sheet, URL Encode the shortcut input, append the encoded result to `https://ajinqya.com/workbench#capture=` and open that URL. The existing shortcut works without reinstalling. Sign in in the same tab to keep the shared link. If the link is missing, share again.
 
-Shared links open in the Stream composer. Nothing is saved until you send.
+Check the suggested category and optionally add why you like the reference and a title. Save to Taste stores the link and observation together in your private library. Send to Stream creates a Personal message instead. Closing the dialog saves nothing. The shortcut shares a link, leaving the original media with the source app.
 
 ### Post previews
 

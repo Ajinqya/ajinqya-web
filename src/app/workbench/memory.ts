@@ -8,6 +8,28 @@ export const pageIds = {
 } as const;
 export type StylePage = keyof typeof pageIds;
 
+// A reminder to review is not itself an observation.
+const tasteTag = /(^|\s)#taste\b/gi;
+
+export function hasTasteTag(note: string) {
+  return /(?:^|\s)#taste\b/i.test(note);
+}
+
+export function toggleTasteTag(note: string) {
+  return hasTasteTag(note)
+    ? note.replace(tasteTag, "").trim()
+    : [note.trimEnd(), "#taste"].filter(Boolean).join("\n");
+}
+
+export function reviewObservation(entry: Entry) {
+  if (entry.meta?.source !== "Chrome") return entry.body;
+  return entry.body.replace(/^https?:\/\/\S+\s*/i, "").replace(tasteTag, "").trim();
+}
+
+export function hasObservation(note: string) {
+  return !!note.replace(/https?:\/\/\S+|(?:^|\s)#[^\s]+/gi, "").trim();
+}
+
 export function suggestions(notes: Entry[], memories: Entry[]) {
   const kept = new Set(memories.map((item) => item.meta?.memory?.sourceId));
   return notes

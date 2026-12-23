@@ -17,7 +17,10 @@ const labels: Partial<Record<DrawingName, string[]>> = {
   "arrow-out-of-door": ["Door", "Shaft", "Arrowhead"],
   books: ["Left book", "Middle book", "Leaning book"],
   pause: ["Left bar", "Right bar"],
-  "speech-bubble": ["Bubble", "First line", "Second line"],
+  "connected-circles": ["Top node", "Bottom node", "Right node", "Left edge", "Top edge", "Bottom edge"],
+  "six-dots": ["Top left", "Top right", "Middle left", "Middle right", "Bottom left", "Bottom right"],
+  swatches: ["Front card", "Middle card", "Back card"],
+  tongue: ["Mouth", "Tongue", "Crease"],
   "trash-can": ["Lid", "Handle", "Bin", "Left line", "Right line"],
   "magnifying-glass": ["Lens", "Handle"],
   pencil: ["Pencil", "Ferrule", "Baseline"],
@@ -324,8 +327,8 @@ export function IconEditor({ name, size, theme, mode, note, close }: Props) {
             <div className={s.chips}>
               {paths.map((path, i) => {
                 const hidden = frame.parts[i].hidden;
-                const names = labels[name];
-                const label = names && (names.length === paths.length || name === "speech-bubble" || (name === "trash-can" && i < 3))
+                const names = name === "pencil" && paths.length === 2 ? ["Pencil", "Baseline"] : labels[name];
+                const label = names && (names.length === paths.length || (name === "trash-can" && i < 3))
                   ? names[i] : "Path " + (i + 1);
                 return <button key={i} aria-pressed={ids.includes(i)}
                   onClick={e => {

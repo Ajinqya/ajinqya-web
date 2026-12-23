@@ -3,6 +3,7 @@ import { webMotion } from "@/lib/workbench-foundations";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 
+import { FocusBody } from "@/components/pointer-focus";
 import { ThemeProvider } from "@/components/theme-provider";
 import { brandCss, starterPalettes } from "@/lib/brand";
 import { starterSystem, systemCss } from "@/lib/design-system";
@@ -47,9 +48,9 @@ export default function RootLayout({
   return (
     <html lang="en" style={webMotion as CSSProperties} className={`${aspekta.variable} ${aileron.variable}`} suppressHydrationWarning>
       <head><style>{brandCss() + systemCss(starterSystem, starterPalettes)}</style></head>
-      <body>
+      <FocusBody>
         <ThemeProvider>{children}</ThemeProvider>
-      </body>
+      </FocusBody>
     </html>
   );
 }

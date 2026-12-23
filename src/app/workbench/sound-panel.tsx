@@ -1,5 +1,6 @@
 import { CopyDecisions, Properties } from "./studio-properties";
 import { useState } from "react";
+import { Icon } from "@/components/ui/icon";
 import { Button } from "./button";
 import { SingleSelect } from "./select";
 import { cues, defaults, interactions, labels, levels, themes, type Choice, type Interaction } from "./sound-map";
@@ -84,9 +85,7 @@ export function SoundPanel({ sounds, active }: { sounds: WorkbenchSounds; active
                       aria-label={`Preview ${theme} ${cue}, ${level}`}
                       aria-pressed={candidate?.theme === theme && candidate.cue === cue}
                       onClick={() => audition({ cue, theme, emphasis: level })}>
-                      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16">
-                        <path fill="currentColor" d="M4 3.6Q4 2 5.4 2.8L13 7.2Q14.4 8 13 8.8L5.4 13.2Q4 14 4 12.4Z" />
-                      </svg>
+                      <Icon name="play" size={14} />
                     </button>
                   </td>
                 ))}

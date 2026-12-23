@@ -1,17 +1,20 @@
+import { LinkImage, useTastePreviews } from "./taste-previews";
 import { useId, useEffect, useRef, useState } from "react";
+import { Icon } from "@/components/ui/icon";
 import { entryFailure } from "@/lib/product-copy";
 import { useControlChanges } from "./controls";
 import { Button } from "./button";
 import { Accordion, AccordionGroup, AccordionPanel } from "./accordion";
 import { FilePicker } from "./file-picker";
 import { SingleSelect } from "./select";
-import { suggestions } from "./memory";
+import { hasObservation, reviewObservation, suggestions } from "./memory";
 import { Count, Tag } from "./labels";
 import { Masonry } from "./masonry";
 import {
   orders,
   referenceTitle,
   compareReferences,
+  collectionList,
   inferKind,
   kindOf,
   kinds,
@@ -156,7 +159,8 @@ function ReferenceEditor({
   const [link, setLink] = useState(
     previous?.url ?? (source && urlOf(source)) ?? "",
   );
-  const [note, setNote] = useState(previous?.observation ?? source?.body ?? "");
+  const fromChrome = source?.meta?.source === "Chrome";
+  const [note, setNote] = useState(previous?.observation ?? (source ? reviewObservation(source) : ""));
   const [groups, setGroups] = useState(
     entry?.meta?.collections?.join(", ") ?? group,
   );
@@ -172,6 +176,8 @@ function ReferenceEditor({
   const hasContent = !!(title.trim() || url || note.trim() || file || existing);
   async function save() {
     if (busy || !hasContent) return;
+    if (fromChrome && !hasObservation(note))
+      return setError("Add what caught your eye before saving to Taste");
     if (url && !sourceName(url))
       return setError("Use a link that starts with https:// or http://");
     if (
@@ -196,14 +202,7 @@ function ReferenceEditor({
             created: entry?.meta?.created ?? updated,
             work: false,
             files: file ? uploaded : entry?.meta?.files,
-            collections: [
-              ...new Set(
-                groups
-                  .split(",")
-                  .map((name) => name.trim())
-                  .filter(Boolean),
-              ),
-            ],
+            collections: collectionList(groups),
             memory: {
               category: resolved,
               point,
@@ -300,10 +299,10 @@ function ReferenceEditor({
             What do you like about it?
             <Textarea
               data-initial-focus={
-                entry && !previous?.observation.trim() ? true : undefined
+                fromChrome || (entry && !previous?.observation.trim()) ? true : undefined
               }
               changes={changes}
-              placeholder="Write a thought or paste a link…"
+              placeholder={fromChrome ? "What caught your eye?" : "Write a thought or paste a link…"}
               value={note}
               onChange={(e) => setNote(e.target.value)}
             />
@@ -412,7 +411,7 @@ function Thumbnail({
         />
       )}
       <button type="button" aria-label={"Open " + title} onClick={open}>
-        {video && <span>▶ View video</span>}
+        {video && <span><Icon className={s.inlineIcon} name="play" size={14} /> View video</span>}
       </button>
     </div>
   );
@@ -519,6 +518,9 @@ export function Taste({
   ...storage
 }: StorageProps & { entries: Entry[]; notes: Entry[]; initialReference?:string }) {
   const entries = all.filter((item) => !item.meta?.memory?.page);
+  const { values, refresh } = useTastePreviews(entries, storage.demo);
+  const titleOf = (item: Entry) =>
+    referenceTitle(item, values.get(item.meta!.memory!.url)?.title);
   const [kind, setKind] = useState<Kind | "All">("All");
   const [status, setStatus] = useState<
     "All notes" | "Missing notes" | "With notes"
@@ -544,7 +546,7 @@ export function Taste({
       (!current || item.meta?.collections?.includes(current)) &&
       [
         kindOf(item),
-        item.meta?.memory?.title,
+        titleOf(item),
         item.meta?.memory?.url,
         item.meta?.memory?.observation,
         item.meta?.files?.[0]?.name,
@@ -559,7 +561,7 @@ export function Taste({
     totals.set(kindOf(item), (totals.get(kindOf(item)) ?? 0) + 1);
   const results = matches
     .filter((item) => kind === "All" || kindOf(item) === kind)
-    .sort(compareReferences(order));
+    .sort(compareReferences(order, titleOf));
   const viewport = useRef<HTMLDivElement>(null);
   return (
     <>
@@ -702,10 +704,18 @@ export function Taste({
                 {results.map((item) => {
                   const { url, point } = item.meta!.memory!;
                   const file = item.meta?.files?.[0];
-                  const title = referenceTitle(item);
+                  const title = titleOf(item);
 
                   return (
                     <article className={s.card} key={item.id}>
+                      {!file && (
+                        <LinkImage
+                          src={values.get(url)?.image}
+                          title={title}
+                          open={() => read(item.id)}
+                          refresh={() => refresh(item)}
+                        />
+                      )}
                       {file && (
                         <Thumbnail
                           open={() => read(item.id)}
@@ -735,7 +745,7 @@ export function Taste({
                               rel="noopener noreferrer"
                             >
                               {" "}
-                              ↗
+                              <Icon className={s.inlineIcon} name="arrow-up-right" size={14} />
                             </a>
                           )}
                         </h3>
@@ -756,9 +766,16 @@ export function Taste({
       {selected && memory && (
         <Dialog
           className={s.focusView}
-          title={referenceTitle(selected)}
+          title={titleOf(selected)}
           close={() => read(undefined)}
         >
+          {!selected.meta?.files?.[0] && (
+            <LinkImage
+              src={values.get(memory.url)?.image}
+              title={titleOf(selected)}
+              refresh={() => refresh(selected)}
+            />
+          )}
           {selected.meta?.files?.[0] && (
             <Preview
               file={selected.meta.files[0]}
@@ -767,7 +784,7 @@ export function Taste({
               imagePreview={(url) =>
                 referenceImage(
                   url,
-                  referenceTitle(selected),
+                  titleOf(selected),
                   memory.point,
                   undefined,
                   true,
@@ -780,7 +797,7 @@ export function Taste({
           )}
           {sourceName(memory.url) && (
             <a href={memory.url} target="_blank" rel="noopener noreferrer">
-              {sourceName(memory.url)} ↗
+              {sourceName(memory.url)} <Icon className={s.inlineIcon} name="arrow-up-right" size={14} />
             </a>
           )}
           <div className={s.row}>

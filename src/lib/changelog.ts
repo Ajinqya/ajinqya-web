@@ -6,13 +6,30 @@ export const projects = {
   site: "ajinqya.com",
 };
 export const kinds = ["Added", "Changed", "Fixed", "Removed"] as const;
+
+const browserPreviews = [
+  "navigation", "resize", "compare", "tabs", "homepage", "footer", "cursor", "erase", "input",
+] as const;
+export type BrowserPreview = (typeof browserPreviews)[number];
+
+const panelPreviews = [
+  ...browserPreviews,
+  "keyboard-focus", "title", "back", "leading", "caret", "undo", "button", "account", "tab-title",
+  "layout", "underline", "scale", "tuner", "sliders", "contrast", "theme",
+  "type", "tracks", "recorder", "alert", "transcript",
+] as const;
+export type PanelPreview = (typeof panelPreviews)[number];
+
+// The renderer narrows each group so a new name needs a matching drawing.
 export const previews = [
-  "carousel", "sheets", "avatar", "sound", "erase", "toasts",
-  "keys", "ask", "share", "theme", "alert", "library",
-  "reply", "dictate", "palette", "navigation", "pause", "compare",
-  "input", "type", "tabs", "sliders", "contrast", "microphone",
-  "recorder", "transcript", "cursor", "tracks", "tuner", "homepage",
-  "vinyl", "footer", "phone",
+  ...panelPreviews,
+  "today", "conversation", "threads", "taste-preview", "chrome-capture", "retired-portrait", "illustrations", "taste-share", "profile-editor", "masonry", "taste", "archive",
+  "outline", "blocks", "page", "columns", "profile", "controls", "memory", "post",
+  "link-share", "graph", "cleanup", "block-menu", "reel", "keyboard", "sort",
+  "portrait", "spacing", "tag", "slash", "press", "avatar-grid", "shared-theme",
+  "swatches", "carousel", "sheets", "avatar", "sound", "toasts", "keys", "ask",
+  "share", "library", "reply", "dictate", "palette", "pause", "microphone",
+  "vinyl", "phone", "sidebar-icons", "icon-family", "tuner-waveform",
 ] as const;
 export type Preview = (typeof previews)[number];
 type Kind = (typeof kinds)[number];

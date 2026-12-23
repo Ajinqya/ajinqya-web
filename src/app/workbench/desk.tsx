@@ -1,5 +1,6 @@
 "use client";
 
+import { readCapture } from "./store";
 import { Archive, DeleteDialog } from "./archive";
 import { EntryReader } from "./entry-reader";
 import { Today, TaskEditor, newTodo } from "./today";
@@ -19,6 +20,7 @@ import { Connections } from "./connections";
 import { parseShare, type Suggestion } from "./thoughts";
 import { useWorkbenchSounds } from "./sounds";
 import { Changelog, useChangelog } from "./changelog";
+import { SharedCapture } from "./shared-capture";
 import { Taste } from "./taste";
 import { Profile } from "./profile";
 import { Sidebar, type View } from "./sidebar";
@@ -194,6 +196,31 @@ export function Desk({
   const [project,setProject]=useState("");
   const chip=useRef<HTMLDivElement>(null);
   const origin=useRef<DOMRect|undefined>(undefined);
+  useEffect(() => {
+    if (demo || typeof BroadcastChannel === "undefined") return;
+    const channel = new BroadcastChannel("workbench:chrome");
+    const pending = new Map<string, Promise<Entry | null>>();
+    channel.onmessage = async ({data: id}) => {
+      if (typeof id !== "string" || !/^[a-f0-9-]{36}$/i.test(id)) return;
+      const read = readCapture(id);
+      pending.set(id, read);
+      try {
+        const row = await read;
+        if (pending.get(id) !== read || (row && (row.meta?.source !== "Chrome" || row.meta.work))) return;
+        setItems(previous => {
+          const old = previous.find(item => item.id === id);
+          if (old && (old.meta?.source !== "Chrome" || (row && old.revision >= row.revision))) return previous;
+          const rest = previous.filter(item => item.id !== id);
+          return row ? [row, ...rest] : rest;
+        });
+      } catch {
+        // The next normal workspace load will pick up the committed change.
+      } finally {
+        if (pending.get(id) === read) pending.delete(id);
+      }
+    };
+    return () => { pending.clear(); channel.close(); };
+  }, [demo]);
   const pageItem = editing ?? (entryPage ? items.find(item => entryHash(item) === hash) : null);
   const [returns, setReturns] = useState<Record<string, string>>({});
   const [panel, showPanel] = useState<{ id:string; view:"thread"|"connections"; focusId?:string }>();
@@ -243,6 +270,7 @@ export function Desk({
     };
   }, [phone]);
   const [selection,select]=useState<string[]|null>(null);
+  const [shared, setShared] = useState<string>();
   const [page, setPage] = useState<View>("Home");
   const view = hash === "#graph" ? "Graph" : page;
   function setView(next: View) {
@@ -438,14 +466,12 @@ export function Desk({
       notify(share.error === "multiple" ? "Share one web link at a time" : "Couldn’t read the link. Copy it and paste it here.", "error");
       return;
     }
-    if (hasContent || busy || recording || editing || replyId) {
+    if (shared || hasContent || busy || recording || editing || replyId) {
       notify("Finish this message, then share the link again", "error");
       return;
     }
-    setPage("Stream");
-    setBody(share.link);
-    setEpoch(v => v + 1);
-  }, [hash, hasContent, busy, recording, editing, replyId, notify, setBody]);
+    setShared(share.link);
+  }, [hash, shared, hasContent, busy, recording, editing, replyId, notify]);
   useEffect(() => {
     if (!saving && !dirty && !capture.body && !capture.files.length && !Object.values(commentDrafts).some(Boolean)) return;
     function warn(event: BeforeUnloadEvent) {
@@ -1234,22 +1260,7 @@ export function Desk({
       change={next=>go(next==="List"?"Library":next)}/>;
   return (
     <Controls changes={theme.components} style={theme.style}>
-      <main ref={shell} className={s.shell} data-collapsed={collapsed} style={theme.style}
-        onPointerDownCapture={event => {
-          // Browsers match :focus-visible on clicked text fields too. Remember
-          // how editing started, including clicks on labels and field padding.
-          const target = event.target;
-          if (!(target instanceof Element) || event.button !== 0) return;
-          const field = target.closest("input, textarea") ??
-            target.closest("." + s.inputField)?.querySelector("input,textarea") ??
-            target.closest("label")?.control;
-          if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) return;
-          field.dataset.pointerFocus = "";
-          requestAnimationFrame(() => {
-            if (!field.matches(":focus")) delete field.dataset.pointerFocus;
-          });
-        }}
-        onBlurCapture={event => { delete event.target.dataset.pointerFocus; }}>
+      <main ref={shell} className={s.shell} data-collapsed={collapsed} style={theme.style}>
         <ButtonRules changes={theme.components} />
         <TabRules changes={theme.components} />
         <ComposerRules changes={theme.components} />
@@ -1282,6 +1293,18 @@ export function Desk({
         {!tool && <title>{demo ? "Workbench demo" : "Workbench"}</title>}
         {photo.picker}
         {luna.dialog}
+        {shared && <SharedCapture url={shared} close={() => setShared(undefined)} persist={persist}
+          saved={entry => {
+            setShared(undefined);
+            if (entry.meta?.memory) {
+              location.hash = "taste";
+              notify("Saved to Taste");
+            } else {
+              go("Stream");
+              notify("Sent to Stream");
+              requestAnimationFrame(() => document.getElementById("message-" + entry.id)?.scrollIntoView({ block: "nearest" }));
+            }
+          }} />}
         {deletion && <DeleteDialog
           rows={deletion.page && editing && hasContent ? [{ ...editing, body, meta }] : deletion.rows}
           attachments={deletion.page ? !!(files.length || meta.files?.length || editing?.meta?.files?.length) : undefined}

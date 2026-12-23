@@ -1,12 +1,12 @@
 import { useId, type ReactNode } from "react";
-import type { Preview } from "@/lib/changelog";
+import { drawing } from "@/lib/icon-drawings";
+import type { BrowserPreview, PanelPreview, Preview } from "@/lib/changelog";
+import {
+  accent, ink, paper, tint, Archive, Bin, Blocks, Controls, Easel, Graph, Masonry, Memory,
+  Menu, Outline, Page, Person, Photograph, Portrait, Post, Press, Profile, Routing, Ruler,
+  SharedTheme, Swatches, Tag, Taste,
+} from "./feature-objects";
 import s from "./workspace.module.css";
-
-// Keep the drawings on the same 180 × 108 drafting grid.
-const paper = "var(--canvas)";
-const ink = "currentColor";
-const tint = "color-mix(in srgb, currentColor 9%, var(--canvas))";
-const accent = "var(--bg-brand-strong)";
 
 function Sheets({ hatch }: { hatch: string }) {
   return (
@@ -324,7 +324,7 @@ function Palette({ hatch }: { hatch: string }) {
   );
 }
 
-function Phone({ hatch }: { hatch: string }) {
+function Phone({ hatch, preview }: { hatch: string; preview: Preview }) {
   return (
     <>
       <path fill={hatch} stroke="none" d="M38 81 96 52 141 77 86 105Z" />
@@ -332,15 +332,168 @@ function Phone({ hatch }: { hatch: string }) {
         <rect x="-7" y="-6" width="50" height="78" rx="6" fill={tint} />
         <rect width="50" height="78" rx="6" fill={paper} />
         <path d="M20 6h10M17 72h16" strokeWidth="2" />
-        <g transform="translate(0 18) scale(.59 .75)"><Meter /></g>
-        <path d="M14 61h22" strokeDasharray="1 3" strokeWidth="2" />
+        {preview === "phone" ? (
+          <>
+            <g transform="translate(0 18) scale(.59 .75)"><Meter /></g>
+            <path d="M14 61h22" strokeDasharray="1 3" strokeWidth="2" />
+          </>
+        ) : preview === "keyboard" ? (
+          <>
+            <path d="M6 15h31v14H17l-6 5v-5H6Z" fill={tint} />
+            <path d="M11 22h19" />
+            <path d="M7 39H30" strokeWidth="1.8" />
+            <path d="m34 34 11 5-11 5 2-5Z" fill={accent} />
+            <g data-move="press">
+              <rect x="-8" y="46" width="66" height="23" rx="2" fill={paper} />
+              <path d="M-2 51H53M-2 57H53" strokeWidth="3" strokeDasharray="2 5" />
+              <path d="M12 64h26" stroke={accent} strokeWidth="4" />
+            </g>
+          </>
+        ) : preview === "taste-share" ? (
+          <>
+            <g transform="translate(6 14) scale(.8)"><Photograph /></g>
+            <path d="M7 51h34M7 57h20" />
+            <g data-move="lift">
+              <path d="M28 39H75V69H28Z" fill={paper} />
+              <path d="M51 64 40 53C33 44 47 40 51 49 55 40 69 44 62 53Z" fill={accent} />
+            </g>
+          </>
+        ) : (
+          <>
+            <path d="M9 32v-9h8m16 0h8v9M9 43v17h32V43" strokeWidth="2" />
+            <g data-move="lift">
+              <path d="M25 12 37 26H29V48H21V26H13Z" fill={accent} />
+            </g>
+            <path d="M34 54h24q9 0 9-8V34m-6 6 6-6 6 6" strokeWidth="2" />
+          </>
+        )}
       </g>
     </>
   );
 }
 
-function ConsoleFace({ preview }: { preview: Preview }) {
+function ConsoleFace({ preview }: { preview: PanelPreview }) {
   switch (preview) {
+    case "keyboard-focus": return (
+      <>
+        <path d="M7 10h36M7 16h23" strokeWidth="2" />
+        <rect x="7" y="28" width="28" height="14" fill={tint} />
+        <rect x="49" y="28" width="28" height="14" fill={accent} />
+        <path d="M14 35h14" strokeWidth="2" />
+        <path d="M56 35h14" stroke={paper} strokeWidth="2" />
+        <rect x="45" y="24" width="36" height="22" stroke={accent} strokeWidth="2" data-move="pulse" />
+      </>
+    );
+    case "title": return (
+      <>
+        <path d="M8 12h41m7 0h.1m5 0h.1m5 0h.1" strokeWidth="3" />
+        <path d="M8 38h66M8 44h38" />
+        <g data-move="lift">
+          <path d="M-9 19H93V34H-9Z" fill={paper} />
+          <path d="M0 26h41m6 0h15m6 0h15" stroke={accent} strokeWidth="3.5" />
+        </g>
+      </>
+    );
+    case "back": return (
+      <>
+        <path d="M0 22H84M9 32h41M9 39h63M9 45h51" />
+        <rect x="5" y="5" width="42" height="12" fill={tint} />
+        <path d="M20 11h21M62 11h14" strokeWidth="2" />
+        <g data-move="lift">
+          <path d="M-6 14-23 29l17 15v-9h12q12 0 17 11-1-22-22-22h-7Z" fill={accent} />
+        </g>
+      </>
+    );
+    case "leading": return (
+      <>
+        <path d="M0 9h84M0 43h84" strokeDasharray="2 3" />
+        <path d="M12 9h37v9h-5v-4H34v24h5v5H22v-5h5V14H17v4h-5Z" fill={ink} />
+        <g data-move="slide">
+          <path d="M65 9v34m-6-27 6-7 6 7m-12 20 6 7 6-7" stroke={accent} strokeWidth="3" />
+        </g>
+      </>
+    );
+    case "caret": return (
+      <>
+        <path d="M18 9h53M18 17h42M18 27h32M18 37h49M18 45h32" strokeWidth="2" />
+        <path d="M9 9h.1M9 27h.1M9 37h.1" strokeWidth="4" />
+        <path d="M47 20h16v14H47Z" fill={paper} stroke="none" />
+        <g data-move="slide">
+          <path d="M50 17h12m-6 0v20m-6 0h12" stroke={accent} strokeWidth="3" />
+        </g>
+        <path d="M78 7v40" strokeWidth="2" opacity=".25" />
+        <path d="M78 20v11" strokeWidth="2" />
+      </>
+    );
+    case "undo": return (
+      <>
+        <path d="M7 12h22M7 19h16M7 43h25" />
+        <g transform="translate(30 7)"><Photograph /></g>
+        <g data-move="turn">
+          <path d="M20 23C52 16 59 51 20 57v-8q32-9 0-16v9L4 30l16-16Z" fill={accent} />
+        </g>
+      </>
+    );
+    case "button": return (
+      <>
+        <path d="M7 8h42M7 14h65M7 20h55M7 26h47" />
+        <path d="M6 34H37M6 44H27" strokeWidth="2" />
+        <g data-move="slide">
+          <rect x="42" y="33" width="37" height="15" fill={accent} />
+          <path d="M48 40h24" stroke={paper} strokeWidth="2.5" />
+        </g>
+        <path d="M34 61h56m-6-5 6 5-6 5m-44 0-6-5 6-5" />
+      </>
+    );
+    case "account": return (
+      <>
+        <path d="M32 0v54M0 37h32M8 8h16M8 15h11M8 22h16M41 10h26M41 17h34" />
+        <g data-move="lift">
+          <path d="M-14 32H36V57H-14Z" fill={paper} />
+          <g transform="translate(-1 44) scale(.72)"><Person /></g>
+          <path d="M13 41h17M13 47h10" strokeWidth="2" />
+        </g>
+        <path d="M63 24v18a7 7 0 0 1-14 0V29a4 4 0 0 1 8 0v11"
+          stroke={accent} strokeWidth="2.5" />
+      </>
+    );
+    case "tab-title": return (
+      <>
+        <path d="M0 12H84M44 12l3-9h25l4 9M8 23h32M8 31h65M8 38h55M8 45h60" />
+        <g data-move="lift">
+          <path d="M-6 11V-7H46L50 11Z" fill={paper} />
+          <rect x="0" y="-2" width="8" height="8" fill={accent} />
+          <path d="M13 2h22m4-2 4 4m0-4-4 4" strokeWidth="1.8" />
+        </g>
+      </>
+    );
+    case "layout": return (
+      <>
+        <path d="M21 0v54M63 0v54M0 10h84M5 17h9M5 23h12M68 17h11M68 23h8" />
+        <rect x="26" y="16" width="32" height="31" fill={tint} />
+        <path d="M31 24h22M31 30h14M31 36h18" />
+        <g data-move="slide">
+          <path d="M23 59H61m-5-5 5 5-5 5m-28 0-5-5 5-5" stroke={accent} strokeWidth="2" />
+        </g>
+      </>
+    );
+    case "underline": return (
+      <>
+        <path d="M9 12h56M9 20h41M9 32h11M60 32h14M9 45h26" strokeWidth="2" />
+        <path d="M26 32h28" strokeWidth="3" />
+        <path d="M25 37h30" stroke={accent} strokeWidth="2.5" />
+        <path data-move="lift" d="M41 31 65 44l-10 2 6 11-6 3-6-11-8 7Z" fill={accent} />
+      </>
+    );
+    case "scale": return (
+      <>
+        <rect width="84" height="54" fill={ink} />
+        <path d="M8 40V13h6v10h13V13h6v27h-6V28H14v12Zm31-17h5v17h-5Z" fill={paper} />
+        <circle cx="41.5" cy="16" r="3.5" fill={accent} data-move="lift" />
+        <path d="M53 28h22M53 34h18M53 40h12" stroke={paper} />
+        <path d="M5 44h74" stroke={paper} strokeDasharray="2 3" />
+      </>
+    );
     case "tuner": return <Meter />;
     case "sliders": return (
       <>
@@ -413,7 +566,7 @@ function ConsoleFace({ preview }: { preview: Preview }) {
   }
 }
 
-function BrowserFace({ preview }: { preview: Preview }) {
+function BrowserFace({ preview }: { preview: BrowserPreview }) {
   return (
     <>
       <path d="M0 10H84M5 5h1m3 0h1m3 0h1" />
@@ -422,6 +575,14 @@ function BrowserFace({ preview }: { preview: Preview }) {
           <path d="M30 10v44M6 18h14M6 38h17M6 45h10M38 21h37M38 28h24" />
           <rect x="4" y="24" width="20" height="7" data-move="slide" fill={accent} />
           <rect x="38" y="35" width="36" height="12" fill={tint} />
+        </>
+      ) : preview === "resize" ? (
+        <>
+          <path d="M6 18h14M6 25h10M6 39h10M6 46h14M55 18h21M55 25h14M55 44h21" strokeWidth="1.6" />
+          <g data-move="slide">
+            <path d="M33 10v44" strokeWidth="2" />
+            <path d="M17 32l8-8v5h16v-5l8 8-8 8v-5H25v5Z" fill={accent} />
+          </g>
         </>
       ) : preview === "compare" ? (
         <>
@@ -473,6 +634,107 @@ function BrowserFace({ preview }: { preview: Preview }) {
 
 function Drawing({ preview, hatch }: { preview: Preview; hatch: string }) {
   switch (preview) {
+    case "today": return (
+      <Panel hatch={hatch}>
+        <path d="M0 10H84M6 5H26" />
+        {[16, 29, 42].map((y, i) => (
+          <g key={y} transform={`translate(7 ${y})`}>
+            <rect width="7" height="7" fill={i === 0 ? accent : paper} />
+            <path d={i === 1 ? "M13 3H67" : "M13 3H51"} strokeWidth="2" />
+          </g>
+        ))}
+      </Panel>
+    );
+    case "conversation": return (
+      <Panel hatch={hatch}>
+        <rect x="5" y="5" width="74" height="13" fill={tint} />
+        <path d={drawing("Search", 20).path} transform="translate(7 6) scale(.55)" strokeWidth="2" />
+        <path d="M22 12H52M9 27H61M9 34H71M9 41H47" strokeWidth="1.8" />
+        <rect x="61" y="5" width="18" height="13" fill={accent} />
+      </Panel>
+    );
+    case "threads": return (
+      <Panel hatch={hatch}>
+        <g transform="translate(5 4) scale(.56)"><Message /></g>
+        <path d="M12 28V37H34" strokeDasharray="2 2" />
+        <g transform="translate(40 26) scale(.59)"><Message second /></g>
+      </Panel>
+    );
+    case "sidebar-icons": return (
+      <Panel hatch={hatch}>
+        <path d="M54 0V54M61 11H76M61 17H71M61 23H75" opacity=".5" />
+        <rect x="3" y="36" width="48" height="16" rx="3" fill={tint} stroke="none" data-move="lift" />
+        {(["Home", "Stream", "tongue"] as const).map((name, i) => (
+          <g key={name} transform={`translate(5 ${3 + i * 17})`}>
+            <path d={drawing(name, 20).path} transform="scale(.7)" strokeWidth="1.7" />
+            <path d={i === 1 ? "M18 7H40" : "M18 7H35"} stroke={i === 2 ? accent : ink} strokeWidth="2" />
+          </g>
+        ))}
+      </Panel>
+    );
+    case "icon-family": return (
+      <g transform="translate(19 42) skewY(-13)">
+        {(["house", "speech-bubble", "tongue"] as const).map((name, i) => (
+          <g key={name} transform={`translate(${i * 50} 0)`}>
+            <rect x="5" y="7" width="42" height="54" fill={hatch} stroke="none" />
+            <g data-move={i === 2 ? "lift" : undefined}>
+              <rect width="42" height="54" rx="3" fill={paper} />
+              <path d="M0 9H42M0 45H42M7 0V54M35 0V54" opacity=".25" strokeDasharray="2 2" />
+              <path d={drawing(name, 20).path} transform="translate(5 11) scale(1.6)" stroke={i === 2 ? accent : ink} />
+            </g>
+          </g>
+        ))}
+      </g>
+    );
+    case "tuner-waveform": return (
+      <Panel hatch={hatch}>
+        <path d="M8 32H22M62 32H76M0 10H84M6 5H8M12 5H14M18 5H20" />
+        <g transform="translate(22 12) scale(2)">
+          <path data-move="lift" stroke={accent} d={drawing("waveform", 20).path} />
+        </g>
+      </Panel>
+    );
+    case "slash":
+    case "block-menu": return <Menu slash={preview === "slash"} />;
+    case "portrait":
+    case "avatar-grid": return <Portrait grid={preview === "avatar-grid"} />;
+    case "swatches": return <Swatches hatch={hatch} />;
+    case "shared-theme": return <SharedTheme />;
+    case "controls": return <Controls />;
+    case "taste": return <Taste hatch={hatch} />;
+    case "archive": return <Archive hatch={hatch} />;
+    case "outline": return <Outline hatch={hatch} />;
+    case "masonry": return <Masonry hatch={hatch} />;
+    case "taste-preview": return (
+      <Panel hatch={hatch}>
+        <path d="M7 14h16M7 22h11M7 30h19" opacity=".5" />
+        <path d="M15 40h23m-6-6 6 6-6 6" stroke={accent} strokeWidth="2" />
+        <g data-move="lift">
+          <g transform="translate(43 5) scale(.78)"><Photograph /></g>
+          <path d="M43 40h34M43 46h21" strokeWidth="2" />
+        </g>
+      </Panel>
+    );
+    case "chrome-capture": return (
+      <Panel hatch={hatch}>
+        <path d="M0 10H84M5 5h1m3 0h1m3 0h1M48 21h27M48 28h19M48 35h23" />
+        <g transform="translate(6 17) scale(.74)"><Photograph /></g>
+        <g transform="translate(54 28)">
+          <g data-move="lift">
+            <rect width="24" height="24" fill={accent} />
+            <path d={drawing("bookmark", 20).path} transform="translate(2 2)" stroke={paper} strokeWidth="1.6" />
+          </g>
+        </g>
+      </Panel>
+    );
+    case "retired-portrait": return (
+      <Panel hatch={hatch}>
+        <rect x="9" y="7" width="34" height="40" fill={tint} strokeDasharray="3 2" />
+        <circle cx="26" cy="22" r="7" fill={paper} />
+        <path d="M14 41a12 10 0 0 1 24 0M52 16h21M52 23h14M52 30h18" />
+        <path d="M5 50 47 4" stroke={accent} strokeWidth="3" />
+      </Panel>
+    );
     case "sheets": return <Sheets hatch={hatch} />;
     case "avatar": return <AvatarHead hatch={hatch} />;
     case "sound": return <Speaker hatch={hatch} />;
@@ -480,7 +742,25 @@ function Drawing({ preview, hatch }: { preview: Preview; hatch: string }) {
     case "palette": return <Palette hatch={hatch} />;
     case "microphone": return <Microphone hatch={hatch} />;
     case "vinyl": return <Vinyl hatch={hatch} />;
-    case "phone": return <Phone hatch={hatch} />;
+    case "illustrations": return <Easel hatch={hatch} />;
+    case "profile-editor":
+    case "profile": return <Profile hatch={hatch} editing={preview === "profile-editor"} />;
+    case "memory": return <Memory hatch={hatch} />;
+    case "graph": return <Graph />;
+    case "cleanup": return <Bin hatch={hatch} />;
+    case "tag": return <Tag hatch={hatch} />;
+    case "press": return <Press hatch={hatch} />;
+    case "blocks": return <Blocks hatch={hatch} />;
+    case "page":
+    case "columns": return <Page hatch={hatch} columns={preview === "columns"} />;
+    case "post":
+    case "reel": return <Post hatch={hatch} reel={preview === "reel"} />;
+    case "sort": return <Routing />;
+    case "spacing": return <Ruler hatch={hatch} />;
+    case "taste-share":
+    case "link-share":
+    case "keyboard":
+    case "phone": return <Phone hatch={hatch} preview={preview} />;
     case "share":
     case "library": return <Folder hatch={hatch} share={preview === "share"} />;
     case "ask":

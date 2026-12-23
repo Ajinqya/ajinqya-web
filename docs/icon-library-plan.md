@@ -4,13 +4,31 @@ Start with a small shared vocabulary. Grow it one family at a time. A family is 
 
 ## Resume here
 
-**Custom drawings are in use.** Review the 65 objects in Design System > Icons before growing the next batch. The app now uses the working variants, including the doorless house, cut paper corners, lower-right folder plus and two-sheet stack. Shipping a variant for review does not settle the open decisions below.
+**Custom drawings are in use.** Review the [current collection](../src/lib/icon-paths.json) in Design System > Icons before growing the next batch. The app now uses the working variants, including the doorless house, cut paper corners, lower-right folder plus and two-sheet stack. Shipping a variant for review does not settle the open decisions below.
+
+**Taste uses Single arc.** The [14px sidebar comparison](#taste-at-14px) shows how the tongue kept its identity with fewer lines.
 
 **Batch 04 is in review.** Compare [folder corners and paper folds](icon-organization-details.svg) at actual size. The open folder and two-layer stack stay as drawn. The 14px tag loses the eyelet. Batches 02 and 03 remain in review. Time and scheduling are next.
 
 The longer spans, steeper diagonals and 2px dots are the agreed starting point. Keep the standalone plus centered provisionally. Use the [comparison method](iconography.md#test-a-close-call) if it needs another pass.
 
-Before expanding the collection, review the two arrows, books, pause, speech bubble and trash can. Ajinkya adjusts existing drawings. The assistant studies the changes, documents confirmed rules and applies them when drawing and optically balancing new icons.
+The [family review](#family-review) covers all 72 current objects. Use the live library to judge the current drawings. The batch sheets preserve earlier alternatives.
+
+## Family review
+
+On 2026-12-22, the review covered the 70 library objects, the Graph symbol and the six-dot block grip. Of the existing objects, 40 changed in at least one size, including the [approved tongue](#taste-at-14px). The other 30 kept their paths. The rest of the revisions are available for review in Design System > Icons.
+
+| Group | Changes | What stayed |
+| --- | --- | --- |
+| Navigation | Kept the bubble empty at every size. Opened the space around the leaning book, fitted the roof, flag, lens and panel frames, and stopped the Graph connectors at the circles. | The 14px house and bubble used in the Taste comparison. Both panel states share a frame. |
+| Objects | Rounded the swatch joins and removed the small archive handle at 14px. | Folder tabs, cut paper corners, two sheets, the bookmark notch and the tag without an eyelet at 14px. |
+| Actions | Centred the download arrow, extended the small external link arrow and fitted the check, minus, double chevron and reset arrow. Removed the small pencil band at 14px. | The four directional arrows, single chevrons, plus, cross, ellipsis, chain, copy, sign out and trash. |
+| Media and status | Opened the paperclip turns and fitted the envelope, microphone, gamepad, play, pause, waveform, devices and status circles. | The saved 20px waveform and the clock, sun and moon. |
+| Editing | Fitted the type and list controls, made the three alignment positions easier to distinguish and dropped the slash between the code brackets at 16px. The grip uses six round dots. | The mixed-case Aa and the rectangle that represents an image in the alignment controls. |
+
+Small controls pass their icon size into the renderer. Below 16px it starts with the 14px path. At 16 and 17px it uses the 16px fit, and at 18 and 19px the 18px fit. A missing fit uses the 20px master. Check the glyph without its label first, then check the selected state and the neighbouring controls.
+
+The standalone [tuner](../public/tuner/index.html) keeps a local copy of the waveform for offline use. The [drawing tests](../tests/icon-drawings.test.mjs) compare it with the master. Preserve the separate app icon and the original [Tweak assets](../public/icons/tweak/README.md).
 
 ## Scope
 
@@ -39,12 +57,38 @@ Reuse the right arrow and down chevron from Batch 01 in Batch 02. Study modifier
 
 ## How to grow a family
 
+Use [draw-workbench-icon](../.agents/skills/draw-workbench-icon/SKILL.md) for each new drawing and revision. It includes an actual-size comparison tool for the shared library.
+
 1. Inventory real uses and search existing drawings by object and synonyms. Record the control's meaning separately.
 2. Study how established libraries solve the same drawing problem. Compare proportions and construction, then draw original geometry.
 3. Explore two or three alternatives for the decisions that will repeat. Keep the other properties steady.
 4. Fit the 20px master to the actual component sizes. The author handles optical corrections using two comparable references. Review family decisions and exceptions together.
 5. Check actual size in light and dark, both alone and with labels. Inspect 1× and 2× pixels, keyboard focus and the relevant interaction states before adoption. Confirm the action still reads without a label.
 6. Record the accepted construction, contexts, exceptions and editable paths. Adopt a family only after review, preserve saved selections and retire equivalent temporary artwork as consumers move over.
+
+### Taste at 14px
+
+![Five Taste drawings beside Home and Thoughts, with and without labels](icon-taste.svg)
+
+Open the [editable sheet](icon-taste.svg) at 100%. The first two rows use the [Graphite sidebar](design-system.md#workbench-sidebar) dimensions and the labels from the example. The third row enlarges the same paths 5×. Each named path in `defs` updates every instance of that drawing.
+
+The roof identifies Home. The tail identifies Thoughts. At 14px neither needs an interior mark. The original tongue described both lips, the opening, the tongue and its crease. Several strokes met across the middle, leaving two tiny pockets at the sides.
+
+**Ajinkya chose D, Single arc, on 2026-12-22.** One curve serves as the mouth and the top of the tongue. The rounded tip and short crease were enough for Ajinkya to recognise the tongue. The upper lip could go. Eye risked suggesting Show or Hide.
+
+| Drawing on the 14px canvas | Ink (px²) | Ink in the densest three rows (px²) |
+| --- | ---: | ---: |
+| Home | 35.6 | 14.1 |
+| Thoughts | 35.8 | 14.2 |
+| Original tongue | 52.4 | 23.0 |
+| Scaled to 70% | 35.5 | 18.3 |
+| Lip outline | 37.3 | 13.2 |
+| Single arc | 34.5 | 14.1 |
+| Eye | 35.8 | 12.4 |
+
+The smaller copy matches Home's total ink almost exactly. Its outline is only 9.4px wide and the middle still looks crowded. Single arc spans 12px and leaves the sides open. The bottom row compares its 14, 16, 18 and 20px fits. The study predates the decision to keep the speech bubble empty at larger sizes.
+
+These estimates use the [12× alpha method](iconography.md#evidence-from-the-18px-study) with a 1px stroke. Home uses the 20px master at 14px. For the last column, sum every group of three consecutive pixel rows starting at a whole pixel and keep the largest sum. This isolates the horizontal crowding in this example. Neither measurement sets a target for the library.
 
 ## Batch 01
 

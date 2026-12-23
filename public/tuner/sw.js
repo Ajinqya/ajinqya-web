@@ -1,4 +1,4 @@
-const cacheName = "workbench-guitar-v1";
+const cacheName = "workbench-guitar-v3";
 const files = ["index.html", "tuner.css", "tuner.js", "pitch.js", "icon.svg", "manifest.webmanifest"];
 self.addEventListener("install", e => e.waitUntil(caches.open(cacheName).then(cache => cache.addAll(files))));
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));

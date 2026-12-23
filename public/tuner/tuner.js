@@ -6,6 +6,10 @@
   const directions = { flat: "Tighten slightly", sharp: "Loosen slightly", tuned: "In tune", check: "Check the string" };
   let selected = null, active = false, generation = 0, stream, context, frame, lastSignal = 0;
   const buttons = [];
+
+  // The standalone tuner runs outside the web app's focus handler.
+  document.addEventListener("pointerdown", () => document.body.setAttribute("data-pointer-focus", ""));
+  document.addEventListener("keydown", () => document.body.removeAttribute("data-pointer-focus"));
   function draw(type, attributes, text = "") {
     const item = document.createElementNS("http://www.w3.org/2000/svg", type);
     for (const [key, value] of Object.entries(attributes)) item.setAttribute(key, value);

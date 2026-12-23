@@ -35,6 +35,7 @@ The repository is in Sprint 1 platform foundation.
 - Fetch again if needed before creating the branch. Cut each new task from the latest fetched `origin/main`, never from another task or a stale local branch. If the fetch fails, report it before building. If resuming an existing branch, confirm that with Ajinkya, check divergence and preserve its work. Never reset a branch to reuse a name.
 - Use a separate Git worktree for each parallel build thread. Check the branch and path before editing and before committing. Leave unrelated local changes alone. Coordinate overlapping files and merge dependent changes in order. See [Parallel work](docs/parallel-work.md).
 - Before building or changing UI, read [Design system](docs/design-system.md) and [approved design rules](DESIGN.md). Follow approved rules within their stated scope.
+- Whenever drawing a new interface icon or redrawing an existing one, use [draw-workbench-icon](.agents/skills/draw-workbench-icon/SKILL.md), including icons needed inside a larger feature. Reusing an existing drawing needs no drawing pass.
 
 ## Designing with Ajinkya
 

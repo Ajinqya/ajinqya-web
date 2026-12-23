@@ -1,4 +1,5 @@
 import { closeHistory } from "@tiptap/pm/history";
+import { Icon } from "@/components/ui/icon";
 import type { EntryMeta } from "./store";
 import { blockActions } from "./block-actions";
 import { Menu } from "./menu";
@@ -239,9 +240,7 @@ export function BlockGrip({ editor, images }: { editor: Editor; images?: EntryMe
       }}
       onPointerCancel={cancel}
       onLostPointerCapture={cancel}>
-      <svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true">
-        {[3,8,13].flatMap(y => [4,10].map(x => <circle key={x+"-"+y} cx={x} cy={y} r="1.4" fill="currentColor"/>))}
-      </svg>
+      <Icon name="six-dots" size={12} />
     </button>} />
   </>;
 }

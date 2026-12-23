@@ -1,0 +1,4 @@
+interface:
+  display_name: "Draw Workbench icons"
+  short_description: "Draw, fit and compare custom Workbench icons"
+  default_prompt: "Use $draw-workbench-icon to draw a new Workbench icon and check it against its neighbours at actual size."
