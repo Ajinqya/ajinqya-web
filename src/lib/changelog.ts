@@ -23,7 +23,7 @@ export type PanelPreview = (typeof panelPreviews)[number];
 // The renderer narrows each group so a new name needs a matching drawing.
 export const previews = [
   ...panelPreviews,
-  "calendars", "today", "conversation", "threads", "taste-preview", "chrome-capture", "retired-portrait", "illustrations", "taste-share", "profile-editor", "masonry", "taste", "archive",
+  "daily-plan", "calendars", "today", "conversation", "threads", "taste-preview", "chrome-capture", "retired-portrait", "illustrations", "taste-share", "profile-editor", "masonry", "taste", "archive",
   "outline", "blocks", "page", "columns", "profile", "controls", "memory", "post",
   "link-share", "graph", "cleanup", "block-menu", "reel", "keyboard", "sort",
   "portrait", "spacing", "tag", "slash", "press", "avatar-grid", "shared-theme",

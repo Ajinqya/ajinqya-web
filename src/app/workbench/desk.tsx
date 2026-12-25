@@ -1351,7 +1351,7 @@ export function Desk({
             )}
             <div className={s.content}>
               {home ? (
-                <Today allContent={luna.all} luna={tool ? undefined : luna.owner} invite={luna.invite} attached={replyId} items={scoped} memories={memories} tasks={tasks} open={openResult}
+                <Today demo={demo} allContent={luna.all} luna={tool ? undefined : luna.owner} invite={luna.invite} attached={replyId} items={scoped} memories={memories} tasks={tasks} open={openResult}
                   edit={editTask} save={updateTask} attach={attachPrompt} skip={dismissReview}
                   taste={id=>{showReference(id);location.hash="taste"}}
                   disabled={busy||recording||!!editing}/>

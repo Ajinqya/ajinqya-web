@@ -300,6 +300,41 @@ export function available(day: string, minutes: number, busy: Range[], now: numb
   }
   return slots;
 }
+
+// A suggestion is a possible calendar block, never a change to the user's planned day.
+export function nextBlock(tasks: Task[], day: string, now: number, busy: Range[], skipped: string[] = []) {
+  const openings = new Map<number, Range | undefined>();
+  const candidates = tasks.flatMap((task) => {
+    const todo = task.meta.todo;
+    if (
+      todo.completed ||
+      todo.event ||
+      !todo.title.trim() ||
+      skipped.includes(task.id) ||
+      (todo.day && todo.day > day)
+    )
+      return [];
+    const minutes = todo.estimate ?? 30;
+    if (!Number.isInteger(minutes) || minutes < 1 || minutes > 600) return [];
+    // The first free start for a duration is shared. A deadline can only rule it out.
+    if (!openings.has(minutes)) openings.set(minutes, available(day, minutes, busy, now + 1)[0]);
+    const slot = openings.get(minutes);
+    if (
+      !slot ||
+      (todo.due && !(Date.parse(slot.end) <= indiaTime(todo.due.slice(0, 10), todo.due.slice(11, 16))))
+    )
+      return [];
+    return [{ task, slot, minutes, priority: belongsToday(todo, day) ? 0 : 1 }];
+  });
+  return candidates.sort(
+    (a, b) =>
+      a.priority - b.priority ||
+      a.slot.start.localeCompare(b.slot.start) ||
+      (a.task.meta.todo.due ?? "z").localeCompare(b.task.meta.todo.due ?? "z") ||
+      b.minutes - a.minutes,
+  )[0];
+}
+
 const stamp = (iso: string) => new Date(iso).toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
 export function calendarLink(title: string, range: Range) {
   return (

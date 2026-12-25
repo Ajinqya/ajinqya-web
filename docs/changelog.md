@@ -8,6 +8,7 @@ This is the Workbench-wide log. Use the project histories for changes someone wo
 
 ## 2026-12-25
 
+- [Workbench](changes/workbench.md#2026-12-25) suggests a [time for one to-do](workbench.md#daily-planning) across connected calendars.
 - [Workbench](changes/workbench.md#2026-12-25) now restores [Google Calendar connections](workbench.md#google-calendar) across sessions and renews access on the server.
 
 ## 2026-12-23

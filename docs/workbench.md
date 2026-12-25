@@ -73,6 +73,14 @@ From your thoughts shows one suggestion at a time. Use the previous and next arr
 
 Choose Give feedback from Account or press Cmd/Ctrl+K, type “give feedback” and press Enter. This command is available even with no matching notes or AI connection. Write normally, attach a screenshot or expand into a full page. To use something you already wrote, open the thought and choose Save as feedback. Remove from feedback keeps the thought. Find it under Thoughts → List → Collections → Workbench feedback. Saving feedback shares nothing with Codex. See [Personal Codex context](#personal-codex-context) for deliberate, time-limited sharing of eligible text.
 
+### Daily planning
+
+When you open Today, Workbench suggests one block that fits across all connected primary calendars. It checks availability while Home is visible, refreshing every five minutes and after connection changes. Only busy intervals are needed. The browser compares them with your to-dos. Calendar details stay out of Luna. There is no scheduled background job.
+
+Suggestions start on quarter hours between 9 am and 7 pm IST and must finish by the deadline. Workbench uses the estimate or suggests 30 minutes. It tries to-dos planned or due by today before undated ideas, then prefers an earlier start, an earlier deadline and a longer fit. Future plans, completed tasks and existing bookings stay out. Maybe later skips that suggestion for this visit without changing the to-do. Show suggestions again resets skipped items.
+
+Schedule opens a review. Choose the destination and confirm. Workbench checks all calendars again before adding the event. If a calendar fails, no booking goes ahead. In the development demo, sample accounts and bookings reset on reload. After 5 pm the demo simulates a morning.
+
 ### Google Calendar
 
 1. Enable the Google Calendar API and set up a [web client with popup authorization](https://developers.google.com/identity/oauth2/web/guides/use-code-model). Register each exact JavaScript origin, such as `https://ajinqya.com` or `http://127.0.0.1:3000` for local development. An external app needs both accounts as test users while testing. [Testing grants for Calendar expire after seven days](https://developers.google.com/identity/protocols/oauth2). Switch the audience to In production before connecting for ongoing use. A work administrator can still limit access.

@@ -3,6 +3,7 @@ import { Icon } from "@/components/ui/icon";
 import { AccordionPanel } from "./accordion";
 import { Button } from "./button";
 import { Modal } from "./modal";
+import { PlanReview, useDailyPlan, type Suggestion } from "./planning";
 import { Schedule, timeLabel } from "./schedule";
 import {
   type Task,
@@ -228,7 +229,9 @@ export function TaskEditor({
               />
             </label>
           </div>
-          {todo.event ? (
+          {todo.event && demo ? (
+            <span>Sample event · {timeLabel(todo.event)}</span>
+          ) : todo.event ? (
             <a href={todo.event.url} target="_blank" rel="noreferrer">
               View event · {dayOf(new Date(todo.event.start))} · {timeLabel(todo.event)}
             </a>
@@ -244,9 +247,7 @@ export function TaskEditor({
               </Button>
             )
           )}
-          {calendar && valid && (
-            <Schedule {...{ todo, task, save, demo, locked, setLocked: lock }} />
-          )}
+          {calendar && valid && <Schedule {...{ todo, task, save, demo, locked, setLocked: lock }} />}
           {error && <p role="alert">{error}</p>}
           <div className={d.end}>
             {!!task.revision && (
@@ -316,6 +317,7 @@ function Reflection({
   );
 }
 export function Today({
+  demo,
   luna,
   allContent,
   invite,
@@ -331,6 +333,7 @@ export function Today({
   skip,
   disabled,
 }: {
+  demo: boolean;
   luna?: string;
   allContent: boolean;
   invite?: () => void;
@@ -350,12 +353,20 @@ export function Today({
   const [all, setAll] = useState(false);
   const [reflect, setReflect] = useState("");
 
+  const [review, setReview] = useState<Suggestion>();
+  const plan = useDailyPlan(day, tasks, demo, !all);
+  const pick = plan.suggestion;
+  const recommended = pick?.task.id;
   const rows = useMemo(
     () =>
       tasks
-        .filter((t) => all || belongsToday(t.meta.todo, day))
-        .sort((a, b) => Number(!!a.meta.todo.completed) - Number(!!b.meta.todo.completed)),
-    [tasks, all, day],
+        .filter((t) => all || t.id === recommended || belongsToday(t.meta.todo, day))
+        .sort(
+          (a, b) =>
+            Number(b.id === recommended) - Number(a.id === recommended) ||
+            Number(!!a.meta.todo.completed) - Number(!!b.meta.todo.completed),
+        ),
+    [tasks, all, day, recommended],
   );
   const local = useMemo(() => dailyPrompts(items, tasks), [items, tasks]);
   const candidates = useMemo(() => dailyCandidates(items, tasks, local), [items, tasks, local]);
@@ -407,6 +418,25 @@ export function Today({
             Add to-do
           </Button>
         </div>
+        {plan.failure && (
+          <div className={d.line}>
+            <small role="status">{plan.failure}</small>
+            <Button size="lg" onClick={plan.retry}>
+              Retry
+            </Button>
+          </div>
+        )}
+        {review && (
+          <PlanReview
+            plan={review}
+            demo={demo}
+            save={save}
+            close={(recheck) => {
+              setReview(undefined);
+              if (recheck) plan.retry();
+            }}
+          />
+        )}
         {!rows.length && (
           <p className={d.empty}>{all ? "Add your first to-do" : "Nothing planned for today"}</p>
         )}
@@ -415,7 +445,11 @@ export function Today({
           const source = t.sourceId ? sources.get(t.sourceId) : undefined;
           return (
             <div key={task.id} className={d.row}>
-              <div className={d.task} data-complete={!!t.completed}>
+              <div
+                className={d.task}
+                data-suggested={task.id === recommended}
+                data-complete={!!t.completed}
+              >
                 <input
                   type="checkbox"
                   checked={!!t.completed}
@@ -462,6 +496,29 @@ export function Today({
                   />
                 )}
               </div>
+              {pick && pick.task.id === task.id && (
+                <div className={d.plan}>
+                  <div>
+                    <span>{timeLabel(pick.slot)}</span>
+                    <small>
+                      {demo
+                        ? pick.morning
+                          ? "Sample morning · 2 calendars"
+                          : "2 sample calendars"
+                        : pick.accounts.length === 1
+                          ? "Free on your calendar"
+                          : "Free across " + pick.accounts.length + " calendars"}{" "}
+                      · {pick.minutes} min{t.estimate ? "" : " suggested"}
+                    </small>
+                  </div>
+                  <Button size="lg" variant="outline" disabled={disabled} onClick={() => setReview(pick)}>
+                    Schedule
+                  </Button>
+                  <Button size="lg" disabled={disabled} onClick={() => plan.later(task.id)}>
+                    Maybe later
+                  </Button>
+                </div>
+              )}
               <AccordionPanel id={"reflect-" + task.id} open={!!t.completed && reflect === task.id}>
                 {t.completed && (
                   <Reflection
@@ -478,6 +535,11 @@ export function Today({
             </div>
           );
         })}
+        {plan.skipped && !pick && (
+          <Button size="lg" onClick={plan.reset}>
+            Show suggestions again
+          </Button>
+        )}
         {!!recent.length && (
           <details
             className={d.week}

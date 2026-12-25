@@ -513,3 +513,34 @@ button.command {
     font-size: 16px;
   }
 }
+
+.task[data-suggested="true"] .name {
+  font-weight: 600;
+}
+.plan {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 0 2px 14px 29px;
+  gap: var(--space-2, 8px);
+  font: var(--font-md);
+  font-variant-numeric: tabular-nums;
+}
+.plan > div {
+  flex: 1 1 190px;
+}
+.plan small {
+  display: block;
+  color: var(--dim);
+  font: var(--font-sm);
+  margin-top: 2px;
+}
+.fields .planTitle {
+  font: var(--font-lg);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .plan > div {
+    flex-basis: 100%;
+  }
+}

@@ -81,5 +81,7 @@ export async function calendar<T extends keyof Result>(
   });
   const result = await response.json();
   if (!response.ok) throw Error(result.error || "Couldn’t check Google Calendar");
+  if (action === "connect" || action === "disconnect" || action === "book")
+    window.dispatchEvent(new Event("workbench:calendars"));
   return result;
 }

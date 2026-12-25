@@ -4,6 +4,10 @@
 
 ## 2026-12-25
 
+### Added
+
+- **Find time for a to-do** Today suggests a time that works across your calendars. Choose Schedule to review it or Maybe later to try another to-do. <!-- preview: daily-plan -->
+
 ### Changed
 
 - **Keep your calendars connected** Connect your personal and work accounts once. Open Schedule on any signed-in device to find time across both calendars and choose where to add the event. <!-- preview: calendars -->
