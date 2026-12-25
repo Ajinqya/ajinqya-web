@@ -7,7 +7,6 @@ import { Today, TaskEditor, newTodo } from "./today";
 import { useLunaSettings } from "./luna-settings";
 import { TaskReview } from "./task-review";
 import { asFeedback, feedbackGroup, isTask, type Task, type Todo, type Prompt } from "./daily";
-import type { CalendarAccount } from "./calendar-client";
 import { ThoughtSearch, useMatches } from "./thought-search";
 import { automaticCollections } from "./find-thoughts";
 import d from "./daily.module.css";
@@ -190,7 +189,6 @@ export function Desk({
   const [tasks,setTasks]=useState<Task[]>(()=>initial.filter(isTask));
   const [task,editTask]=useState<Task>();
   const [taskSource, reviewTasks] = useState<Entry>();
-  const [accounts,setAccounts]=useState<CalendarAccount[]>([]);
   const [reference,showReference]=useState<string>();
   useEffect(()=>{if(!taste)showReference(undefined)},[taste]);
   const [project,setProject]=useState("");
@@ -1428,8 +1426,7 @@ export function Desk({
             reviewTasks(undefined);
             notify(added.length === 1 ? "To-do added to Today" : added.length + " to-dos added to Today");
           }} />}
-        {task&&<TaskEditor task={task} remove={()=>{editTask(undefined);setDeletion({rows:[task]})}} close={()=>editTask(undefined)} accounts={accounts}
-          setAccounts={setAccounts} demo={demo} open={openResult}
+        {task&&<TaskEditor task={task} remove={()=>{editTask(undefined);setDeletion({rows:[task]})}} close={()=>editTask(undefined)} demo={demo} open={openResult}
           source={items.find(e=>e.id===task.meta.todo.sourceId)}
           save={async todo=>{
             await saveTask(task,todo);

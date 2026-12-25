@@ -2,6 +2,12 @@
 
 [All projects](../changelog.md#projects) · [Workspace guide](../workbench.md)
 
+## 2026-12-25
+
+### Changed
+
+- **Keep your calendars connected** Connect your personal and work accounts once. Open Schedule on any signed-in device to find time across both calendars and choose where to add the event. <!-- preview: calendars -->
+
 ## 2026-12-23
 
 ### Added

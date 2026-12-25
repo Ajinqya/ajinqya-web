@@ -4,7 +4,6 @@ import { AccordionPanel } from "./accordion";
 import { Button } from "./button";
 import { Modal } from "./modal";
 import { Schedule, timeLabel } from "./schedule";
-import type { CalendarAccount } from "./calendar-client";
 import {
   type Task,
   type Todo,
@@ -142,8 +141,6 @@ export function TaskEditor({
   close,
   remove,
   save,
-  accounts,
-  setAccounts,
   demo,
   source,
   open,
@@ -152,8 +149,6 @@ export function TaskEditor({
   close: () => void;
   remove: () => void;
   save: (todo: Todo) => Promise<void>;
-  accounts: CalendarAccount[];
-  setAccounts: (accounts: CalendarAccount[]) => void;
   demo: boolean;
   source?: Entry;
   open: (entry: Entry) => void;
@@ -250,7 +245,7 @@ export function TaskEditor({
             )
           )}
           {calendar && valid && (
-            <Schedule {...{ todo, task, save, accounts, setAccounts, demo, locked, setLocked: lock }} />
+            <Schedule {...{ todo, task, save, demo, locked, setLocked: lock }} />
           )}
           {error && <p role="alert">{error}</p>}
           <div className={d.end}>

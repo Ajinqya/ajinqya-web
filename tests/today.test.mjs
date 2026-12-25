@@ -25,7 +25,7 @@ import {
   matchesFeedbackCommand,
 } from "../src/app/workbench/find-thoughts.ts";
 import { findRelated } from "../src/app/workbench/semantic.ts";
-import { book, conflicts } from "../src/app/workbench/calendar-client.ts";
+import { book, conflicts } from "../src/lib/google-calendar.ts";
 import { personalText } from "../src/lib/personal-context.ts";
 
 const date = "2026-12-22";

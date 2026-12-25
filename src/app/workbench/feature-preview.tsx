@@ -634,6 +634,14 @@ function BrowserFace({ preview }: { preview: BrowserPreview }) {
 
 function Drawing({ preview, hatch }: { preview: Preview; hatch: string }) {
   switch (preview) {
+    case "calendars": return (
+      <Panel hatch={hatch}>
+        <path d="M0 10H84M42 0V54M6 5H21M48 5H65" />
+        <rect x="5" y="14" width="32" height="8" fill={tint} />
+        <rect x="47" y="40" width="32" height="9" fill={tint} />
+        <rect x="5" y="27" width="74" height="8" fill={accent} data-move="slide" />
+      </Panel>
+    );
     case "today": return (
       <Panel hatch={hatch}>
         <path d="M0 10H84M6 5H26" />
