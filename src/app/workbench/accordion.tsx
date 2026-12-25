@@ -13,8 +13,10 @@ export function AccordionGroup({ changes, children }: { changes: Changes; childr
 }
 
 // Each parent gives its immediate children a private native disclosure group.
-export function Accordion({ label, level, children, defaultOpen, icon, iconSize, iconPosition, preferred }: {
+export function Accordion({ label, level, children, defaultOpen, icon, iconSize, iconPosition, preferred, className, onToggle }: {
   label: ReactNode;
+  className?: string;
+  onToggle?: (open: boolean) => void;
   level?: AccordionLevel;
   children: ReactNode;
   defaultOpen?: boolean;
@@ -30,7 +32,8 @@ export function Accordion({ label, level, children, defaultOpen, icon, iconSize,
   const glyph = icon === undefined ? r.glyph : icon;
   const open = defaultOpen ?? (r.expanded && (!r.exclusive || preferred !== false));
   return (
-    <details className={s.accordion} data-level={depth} open={open}
+    <details className={[s.accordion, className].filter(Boolean).join(" ")}
+      onToggle={onToggle && (event => onToggle(event.currentTarget.open))} data-level={depth} open={open}
       name={r.exclusive ? id : undefined}>
       <summary data-placement={iconPosition ?? r.placement}
         style={iconSize === undefined ? undefined : { "--chevron": iconSize + "px" } as CSSProperties}>

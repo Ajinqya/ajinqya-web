@@ -4,7 +4,7 @@ import { Avatar } from "./controls";
 import { Modal } from "./modal";
 import { FilePicker } from "./file-picker";
 import { Button } from "./button";
-import { ButtonEditor } from "./button-design";
+
 import { InputEditor } from "./input-design";
 import { Properties, PropertyGroup } from "./studio-properties";
 import { MetricFields } from "./component-fields";
@@ -14,38 +14,32 @@ import s from "./workspace.module.css";
 export function TextareaEditor({ theme }: { theme: Theme }) {
   return <InputEditor theme={theme} multiline />;
 }
-export function ModalEditor({ theme }: { theme: Theme }) {
-  const [open, setOpen] = useState(false);
+export function ModalEditor() {
+  const [mode, setMode] = useState<"inline" | "open" | "closed">("inline");
+  const close = () => setMode(mode === "open" ? "inline" : "closed");
   return (
-    <ButtonEditor
-      theme={theme}
-      specimen={
-        <>
-          <Button variant="outline" onClick={() => setOpen(true)}>
-            Open modal
-          </Button>
-          {open && (
-            <Modal title="Modal" close={() => setOpen(false)}>
-              <p>Press Escape to close this window</p>
-              <Button variant="solid" onClick={() => setOpen(false)}>
-                Done
-              </Button>
-            </Modal>
-          )}
-        </>
-      }
-    />
+    <div className={s.buttonPreview}>
+      {mode !== "closed" && (
+        <Modal key={mode} title="Replace file?" inlinePreview={mode === "inline"} close={close}>
+          <p>A file named Recording.mp4 already exists in this folder.</p>
+          <div className={s.modalActions}>
+            <Button variant="outline" onClick={close}>Cancel</Button>
+            <Button variant="solid" onClick={close}>Replace</Button>
+          </div>
+        </Modal>
+      )}
+      <div className={s.buttonOptions}>
+        <Button variant="outline" onClick={() => setMode("open")}>Open modal</Button>
+      </div>
+    </div>
   );
 }
-export function FilePickerEditor({ theme }: { theme: Theme }) {
+
+export function FilePickerEditor() {
   const [file, setFile] = useState<File>();
-  return (
-    <ButtonEditor
-      theme={theme}
-      specimen={<FilePicker file={file} change={setFile} />}
-    />
-  );
+  return <div className={s.buttonPreview}><FilePicker file={file} change={setFile} /></div>;
 }
+
 export function AvatarEditor({ theme: { changes, stage } }: { theme: Theme }) {
   const values = { ...sidebarDefaults, ...changes.sidebarLayout };
   const { avatarSize, avatarRadius } = sidebarRanges;

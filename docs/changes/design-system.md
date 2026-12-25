@@ -2,6 +2,12 @@
 
 [All projects](../changelog.md#projects) · [Component guide](../design-system.md)
 
+## 2026-12-23
+
+### Added
+
+- **Usage guidelines** Read the purpose under each component name, compare alternatives below its preview, record a suggestion in this browser and copy it for review. Agents can [read the same guidance](../design-system.md#choosing-components) from the private package, which also includes the React Kbd control. <!-- preview: usage-guide -->
+
 ## 2026-12-22
 
 ### Fixed

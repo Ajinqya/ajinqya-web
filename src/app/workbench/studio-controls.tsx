@@ -1,3 +1,4 @@
+import { Accordion } from "./accordion";
 import { useState } from "react";
 import { Slider } from "./controls";
 import { Button } from "./button";
@@ -59,15 +60,13 @@ function TypeControls({ draft, change, step, choose, palette }: Props) {
   const update = (part: typeof c.typography) => change({ ...draft,
     changes: { ...c, typography: { ...c.typography, ...part } } });
   return <>
-    <details open>
-      <summary>Type scale</summary>
+    <Accordion defaultOpen label="Type scale">
       <div className={x.controls}>
         <div className={x.between}>{draft.localFace ? "Fallback" : "Typeface"}
           <SingleSelect label="Typeface" options={faces} value={face}
             change={family => change({ ...draft, changes: { ...c, family } })} />
         </div>
-        <details>
-          <summary>Use an installed font</summary>
+        <Accordion defaultOpen={false} label="Use an installed font">
           <div className={x.row}>
             <Input changes={c} aria-label="Installed font" value={local} maxLength={80}
               placeholder="Family name" onChange={e => setLocal(e.target.value)} />
@@ -75,7 +74,7 @@ function TypeControls({ draft, change, step, choose, palette }: Props) {
               onClick={() => change({ ...draft, localFace: local.trim() || undefined })}>Set family</Button>
           </div>
           <small>Clear the name to use the bundled font. If the browser can’t find the family, it uses {face}. No font files are copied.</small>
-        </details>
+        </Accordion>
         <Tune label="Base" min={14} max={17} value={scale.base} change={base => change(rescale(draft, { ...scale, base }))} />
         <Tune label="Ratio" min={1.12} max={1.27} step={0.01} value={scale.ratio} change={ratio => change(rescale(draft, { ...scale, ratio }))} />
         <Tune label="Phone %" min={60} max={100} value={draft.narrow} change={narrow => change({ ...draft, narrow })} />
@@ -84,10 +83,9 @@ function TypeControls({ draft, change, step, choose, palette }: Props) {
         <Button size="sm" variant="outline" disabled={!!draft.scale && !scale.fixed.length}
           onClick={() => change(rescale(draft, { ...scale, fixed: [] }))}>Link all sizes</Button>
       </div>
-    </details>
+    </Accordion>
     <hr />
-    <details open>
-      <summary>Text style</summary>
+    <Accordion defaultOpen label="Text style">
       <div className={x.controls}>
         <div className={x.between}>
           <SingleSelect label="Type step" options={steps} value={step} change={choose} format={key => "text-" + key} />
@@ -121,10 +119,9 @@ function TypeControls({ draft, change, step, choose, palette }: Props) {
         <small>Optical sizing, numerals and ligatures depend on the font. Italics may be simulated.</small>
         <Button variant="outline" onClick={() => change({ ...draft, styles: { ...draft.styles, [step]: undefined } })}>Reset style</Button>
       </div>
-    </details>
+    </Accordion>
     <hr />
-    <details open>
-      <summary>Shared weights and leading</summary>
+    <Accordion defaultOpen label="Shared weights and leading">
       <div className={x.controls}>
         {(Object.keys(weights) as (keyof typeof weights)[]).map(id =>
           <Tune key={id} label={id} min={300} max={900} value={type.weights[id]}
@@ -133,7 +130,7 @@ function TypeControls({ draft, change, step, choose, palette }: Props) {
           <Tune key={id} label={id} min={1} max={2} step={0.01} value={type.leading[id]}
             change={n => update({ leading: { ...c.typography?.leading, [id]: n } })} />)}
       </div>
-    </details>
+    </Accordion>
   </>;
 }
 
@@ -149,8 +146,7 @@ function CornerControls({ draft, change }: Props) {
     </div>;
   }
   return <div className={x.controls}>
-    <details open>
-      <summary>Nested surfaces</summary>
+    <Accordion defaultOpen label="Nested surfaces">
       <div className={x.controls}>
         <Tune label="Frame" min={0} max={48} value={corners.frame} change={frame => update({ frame })} />
         <Tune label="Frame inset" min={4} max={24} value={corners.frameInset} change={frameInset => update({ frameInset })} />
@@ -159,10 +155,9 @@ function CornerControls({ draft, change }: Props) {
         {linked("surface", "Surface")}
         <Tune label="Border" min={0} max={3} value={corners.border} change={border => update({ border })} />
       </div>
-    </details>
+    </Accordion>
     <hr />
-    <details open>
-      <summary>Draft controls</summary>
+    <Accordion defaultOpen label="Draft controls">
       <div className={x.controls}>
         <Tune label="Controls" min={0} max={20} value={draft.changes.button?.sizes?.md?.radius ?? 0}
           change={radius => change({ ...draft, changes: sizeGroup(draft.changes, "md", { radius }) })} />
@@ -171,7 +166,7 @@ function CornerControls({ draft, change }: Props) {
           value={corners.composer ?? (draft.space && "unit" in draft.space ? draft.space.radius : 8)}
           change={composer => update({ composer })} />
       </div>
-    </details>
+    </Accordion>
   </div>;
 }
 
@@ -197,24 +192,22 @@ export function StudioControls(props: Props) {
     </div>;
   }
   return <div className={x.controls}>
-    <details open>
-      <summary>Within a group</summary>
+    <Accordion defaultOpen label="Within a group">
       <div className={x.controls}>
         {field("caption", "Date to title", "Judge the gap between the letters you see. Try 2px for a tighter pair.")}
         {field("heading", "Heading", "The first row already has padding. Keep its heading close.")}
         {field("gap", "Tool gap", "Keep related actions together, even when they wrap.")}
         {field("tools", "Text to tools", "Separate writing from actions inside the composer.")}
       </div>
-    </details>
+    </Accordion>
     <hr />
-    <details open>
-      <summary>{narrow ? "Narrow" : "Wide"} layout</summary>
+    <Accordion defaultOpen label={<>{narrow ? "Narrow" : "Wide"} layout</>}>
       <div className={x.controls}>
         {field(narrow ? "narrowStack" : "stack", "Sections", "Leave more room before a heading than below it.")}
         {field(narrow ? "narrowInset" : "inset", "Inset", "Leave at least 4px between the contents and the inside edge.")}
         {field(narrow ? "narrowGutter" : "gutter", "Gutter", "Align the list and composer. Extra space centres both.")}
       </div>
-    </details>
+    </Accordion>
     {modified && <Button size="sm" onClick={reset}>Reset spacing</Button>}
   </div>;
 }

@@ -20,11 +20,11 @@ import {
 import s from "./controls.module.css";
 import styles from "./workspace.module.css";
 
-export const searchShortcut = "⌘ K";
+import { Kbd } from "../../../packages/design/kbd";
+import "../../../packages/design/kbd.css";
 
-export function Kbd({ children, className }: { children: string; className?: string }) {
-  return <kbd className={[s.kbd, className].filter(Boolean).join(" ")}>{children}</kbd>;
-}
+export { Kbd };
+export const searchShortcut = "⌘ K";
 
 const defaultAvatar = gridAvatarSrc();
 

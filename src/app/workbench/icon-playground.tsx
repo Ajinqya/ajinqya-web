@@ -71,16 +71,6 @@ function readNotes(): Note[] | null {
   }
 }
 
-function exportNotes(notes: Note[]) {
-  const link = document.createElement("a");
-  link.download = "workbench-icon-notes.json";
-  link.href = URL.createObjectURL(new Blob([JSON.stringify(notes, null, 2)], {
-    type: "application/json",
-  }));
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-}
-
 // Saving the shared drawing data can trigger a full development reload.
 const reviewKey = "workbench:icon-review";
 function resumeReview(): { name: DrawingName; size: number; mode: Note["mode"] } | null {
@@ -158,8 +148,6 @@ export function IconPlayground({ theme }: { theme: Theme }) {
     <section className={s.lab} aria-label="Icon playground">
       <div className={s.head}>
         <h1>Icons</h1>
-        {notes.length > 0 && <Button variant="outline" size="sm" onClick={() => exportNotes(notes)}
-          leading={<Icon name="download" size={14} />}>Export notes ({notes.length})</Button>}
       </div>
       <div className={s.bar}>
         <Input changes={theme.components} aria-label="Search icons" placeholder="Search by shape or use"

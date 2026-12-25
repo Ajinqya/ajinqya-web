@@ -1,0 +1,14 @@
+.aj-kbd {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  min-height: var(--kbd-height, 18px);
+  padding-inline: var(--kbd-padding, 4px);
+  background-color: var(--kbd-fill, transparent);
+  border: var(--kbd-border, 1px) solid var(--kbd-border-color, var(--kbd-stroke, var(--border-neutral-subtle, currentColor)));
+  border-radius: var(--kbd-radius, 0);
+  color: var(--kbd-text-color, var(--kbd-ink, var(--text-neutral-subtle, currentColor)));
+  font: var(--kbd-text, 400 10px/normal system-ui, sans-serif);
+  white-space: nowrap;
+}

@@ -8,17 +8,20 @@ export function Modal({
   children,
   close,
   busy = false,
+  inlinePreview = false,
   className = "",
 }: {
   title: string;
   children: ReactNode;
   close: () => void;
   busy?: boolean;
+  inlinePreview?: boolean;
   className?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   // Close before React removes the dialog so native focus restoration still runs.
   useLayoutEffect(() => {
+    if (inlinePreview) return;
     const dialog = ref.current!;
     dialog.showModal();
     dialog
@@ -29,10 +32,12 @@ export function Modal({
       )
       ?.focus();
     return () => dialog.close();
-  }, []);
+  }, [inlinePreview]);
   return (
     <dialog
       ref={ref}
+      open={inlinePreview || undefined}
+      data-inline-preview={inlinePreview || undefined}
       className={`${s.popup} ${className}`}
       aria-label={title}
       onCancel={(e) => {
