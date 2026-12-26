@@ -1,3 +1,4 @@
+import { Accordion } from "./accordion";
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "@/components/ui/icon";
@@ -40,12 +41,11 @@ export function PropertyGroup({ label, children, defaultOpen, onOpen }: {
   onOpen?: (label: string) => void;
 }) {
   return (
-    <details open={defaultOpen} onToggle={event => {
-      if (event.currentTarget.open) onOpen?.(label);
+    <Accordion label={label} defaultOpen={defaultOpen ?? false} onToggle={open => {
+      if (open) onOpen?.(label);
     }}>
-      <summary>{label}<Icon name="chevron-right" size={14} /></summary>
       {children}
-    </details>
+    </Accordion>
   );
 }
 

@@ -1547,6 +1547,14 @@ section.reader > .pageScroll > .pageViewport > div {
   border-radius: var(--corner-surface);
   max-height: 85dvh;
 }
+.modalActions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+.popup[data-inline-preview] { position: static; width: min(520px, 100%); }
 .popup header {
   display: flex;
   align-items: center;

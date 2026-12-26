@@ -688,6 +688,19 @@ function Drawing({ preview, hatch }: { preview: Preview; hatch: string }) {
         ))}
       </Panel>
     );
+    case "usage-guide": return (
+      <Panel hatch={hatch}>
+        <path d="M8 9H37" strokeWidth="3" />
+        <path d="M8 15H71" opacity=".35" />
+        {[21, 37].map((y, index) => (
+          <g key={y} transform={`translate(8 ${y})`}>
+            <rect width="22" height="10" rx="2" fill={index ? paper : accent} />
+            <path d="M6 5H16" stroke={index ? ink : paper} />
+            <path d="M28 3H62M28 8H50" opacity=".65" />
+          </g>
+        ))}
+      </Panel>
+    );
     case "icon-family": return (
       <g transform="translate(19 42) skewY(-13)">
         {(["house", "speech-bubble", "tongue"] as const).map((name, i) => (

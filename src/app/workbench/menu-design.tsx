@@ -25,7 +25,7 @@ import { IconPicker, type Glyph } from "./icon-picker";
 import { Menu, menuStates } from "./menu";
 import s from "./workspace.module.css";
 
-const labels = ["Make a copy", "Export JSON", "Export CSS"] as const;
+const labels = ["Make a copy", "Copy link", "Download"] as const;
 export function MenuEditor({ theme }: { theme: Theme }) {
   const { changes, pair, stage } = theme;
   const edits = changes.menu;
@@ -40,7 +40,7 @@ export function MenuEditor({ theme }: { theme: Theme }) {
   const [sample, setSample] = useState("");
   const [icons, setIcons] = useState<
     Record<(typeof labels)[number], Glyph | null>
-  >({ "Make a copy": "copy", "Export JSON": "code", "Export CSS": "download" });
+  >({ "Make a copy": "copy", "Copy link": null, "Download": "download" });
   return (
     <div className={s.buttonEditor}>
       <div className={s.buttonPreview}>

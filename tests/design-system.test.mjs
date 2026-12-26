@@ -2793,3 +2793,26 @@ test("Select defaults and Studio preserve the smaller icon sizes", () => {
     assert.equal(wb.readChanges(JSON.stringify({ select: { sizes } })).select.sizes[size].icon, 10);
   }
 });
+
+test("Every Studio component has guidance, a real alternative and current variant names", () => {
+  const guides = require("../packages/design/usage.json");
+  assert.deepEqual(Object.keys(guides).sort(), [...wb.componentTabs].sort());
+  for (const [name, entry] of Object.entries(guides)) {
+    assert.ok(["Draft", "Documented"].includes(entry.status));
+    assert.ok(Object.hasOwn(guides, entry.instead) && name !== entry.instead);
+    for (const value of [entry.use, entry.when, entry.example, ...Object.values(entry.variants ?? {})])
+      assert.ok(value.trim(), name);
+  }
+  for (const [name, options] of Object.entries({
+    Button: wb.buttonVariants, Select: wb.selectVariants, Input: wb.inputVariants,
+    Toast: ["Success", "Neutral", "Error"], Tabs: ["Segmented", "Line"], Tooltip: ["Neutral", "Inverted"],
+  })) assert.deepEqual(Object.keys(guides[name].variants).sort(), [...options].sort());
+});
+
+test("Standalone keyboard dimensions follow the Studio recipe, including zero", () => {
+  const css = readFileSync(new URL("../packages/design/kbd.css", import.meta.url), "utf8");
+  for (const key of Object.keys(wb.kbdRanges)) {
+    const value = wb.kbdDefaults[key];
+    assert.ok(css.includes(`var(--kbd-${key}, ${value ? value + "px" : "0"})`), key);
+  }
+});

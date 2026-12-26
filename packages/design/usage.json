@@ -1,0 +1,191 @@
+{
+  "Button": {
+    "status": "Draft",
+    "use": "Run one action immediately. Start the label with a verb.",
+    "instead": "Menu",
+    "when": "Several actions apply to the same item and people need to choose one.",
+    "variants": {
+      "solid": "Give the main action in a group the most emphasis. In a save dialog, use it for Save.",
+      "outline": "Keep a second action easy to find next to the main one, such as Cancel.",
+      "soft": "Group a supporting action with its content, such as Retry inside an error message.",
+      "ghost": "Keep repeated actions quiet when the row or toolbar already gives them a clear place."
+    },
+    "example": "Compress starts the export. More opens a menu with Rename and Move."
+  },
+  "Menu": {
+    "status": "Draft",
+    "use": "Group commands that act on the current item.",
+    "instead": "Select",
+    "when": "The choice becomes a value that should stay visible after the list closes.",
+    "example": "Rename and Duplicate act on a file. Output format is a setting."
+  },
+  "Select": {
+    "status": "Draft",
+    "use": "Choose one value from a known list and keep the selection visible.",
+    "instead": "Menu",
+    "when": "Choosing an item runs a command immediately.",
+    "variants": {
+      "outline": "Make the field easy to find in a form.",
+      "soft": "Use a fill to separate the value from a plain surrounding surface.",
+      "ghost": "Let the surrounding row define the field in a compact inspector."
+    },
+    "example": "Choose Discord as the destination. The selection stays visible while the size estimate updates."
+  },
+  "Input": {
+    "status": "Draft",
+    "use": "Enter or edit a single line of text or a precise value.",
+    "instead": "Textarea",
+    "when": "People need line breaks or room to review several sentences.",
+    "variants": {
+      "outline": "Show the field boundary clearly alongside other form controls.",
+      "soft": "Distinguish a standalone field, such as search, with a background fill."
+    },
+    "example": "Enter a custom file size. Keep MB visible beside the value."
+  },
+  "Textarea": {
+    "status": "Draft",
+    "use": "Write and revise multiple lines as part of a form.",
+    "instead": "Composer",
+    "when": "Writing and sending a message is the main task.",
+    "example": "Add a description to a saved recording."
+  },
+  "Composer": {
+    "status": "Draft",
+    "use": "Keep writing, attaching and sending together in a conversation.",
+    "instead": "Textarea",
+    "when": "The text is one field saved with the rest of a form.",
+    "example": "Write a reply and attach a video before sending."
+  },
+  "Toast": {
+    "status": "Draft",
+    "use": "Confirm a short-lived outcome people can safely miss.",
+    "instead": "Modal",
+    "when": "Work must pause for a decision. Keep correctable field errors beside the field.",
+    "variants": {
+      "Success": "Confirm completion when the result is out of view.",
+      "Neutral": "Report a change that needs no judgment or response.",
+      "Error": "Explain a failed action only if the recovery remains available after dismissal."
+    },
+    "example": "Show “Link copied” after copying. Keep a failed export and Retry visible in the file row."
+  },
+  "Modal": {
+    "status": "Draft",
+    "use": "Pause the current task for a decision that must happen before work continues.",
+    "instead": "Toast",
+    "when": "The action has already finished and needs no response.",
+    "example": "Ask before replacing an existing file. Let people keep both or cancel."
+  },
+  "Tooltip": {
+    "status": "Draft",
+    "use": "Explain a compact control on hover or focus. Give the control its own accessible name.",
+    "instead": "Accordion",
+    "when": "Optional help needs several lines or links. Keep essential instructions visible.",
+    "variants": {
+      "Inverted": "Separate a brief hint from a busy preview.",
+      "Neutral": "Keep the hint quiet when the surrounding surface already provides contrast."
+    },
+    "example": "Show “Copy link” on the copy icon with its shortcut."
+  },
+  "KBD": {
+    "status": "Draft",
+    "use": "Show a keyboard shortcut beside an action that supports it.",
+    "instead": "Button",
+    "when": "People should click or tap the control to perform the action.",
+    "example": "Show ⌘ K beside Search. Keep Search usable without a keyboard."
+  },
+  "Count": {
+    "status": "Documented",
+    "use": "Raise a quantity inside its label, including zero. Keep dates, values and measurements on the baseline.",
+    "instead": "Tag",
+    "when": "The label describes a category.",
+    "example": "Raise the number of files beside Files. Keep 98 MB on the baseline."
+  },
+  "Tag": {
+    "status": "Documented",
+    "use": "Identify a category with a compact, non-interactive label.",
+    "instead": "Count",
+    "when": "The label shows how many items belong to a group.",
+    "example": "Use Video as a category. Use a separate control to change it."
+  },
+  "Avatar": {
+    "status": "Draft",
+    "use": "Identify a person or account visually. Keep the name available.",
+    "instead": "Tag",
+    "when": "The label describes a role or category.",
+    "example": "Show the author’s photo beside their name and a tag for Editor."
+  },
+  "File picker": {
+    "status": "Draft",
+    "use": "Choose a local file. Keep a visible way to browse alongside drag and drop.",
+    "instead": "Input",
+    "when": "People are pasting a URL to an existing file.",
+    "example": "Choose a recording from Finder or drop it into the same area."
+  },
+  "Color Picker": {
+    "status": "Draft",
+    "use": "Compare swatches and choose a colour visually.",
+    "instead": "Select",
+    "when": "People are choosing a named theme that changes several colours together.",
+    "example": "Choose the fill of a tag while previewing its text contrast."
+  },
+  "Slider": {
+    "status": "Draft",
+    "use": "Explore a bounded range with immediate visual or audible feedback.",
+    "instead": "Input",
+    "when": "An exact value matters more than comparing nearby results.",
+    "example": "Scrub through preview frames. Enter a strict size limit in MB."
+  },
+  "Tabs": {
+    "status": "Draft",
+    "use": "Switch between related views while keeping the same context.",
+    "instead": "Select",
+    "when": "The choice changes a saved setting rather than the visible panel.",
+    "variants": {
+      "Segmented": "Switch between a few short, closely related views inside a panel.",
+      "Line": "Switch between sections with their own content below a shared heading."
+    },
+    "example": "Switch between Original and Compressed while inspecting the same frame."
+  },
+  "Sidebar": {
+    "status": "Draft",
+    "use": "Keep top-level destinations available across the workspace.",
+    "instead": "Section navigation",
+    "when": "The destinations belong to one tool.",
+    "example": "Move between Library and Design System."
+  },
+  "Section navigation": {
+    "status": "Draft",
+    "use": "Browse a hierarchy within one tool.",
+    "instead": "Tabs",
+    "when": "A few peer views fit beside each other without grouping.",
+    "example": "Find Button under Actions in Design System."
+  },
+  "Navigation item": {
+    "status": "Draft",
+    "use": "Represent one destination and indicate when it is current.",
+    "instead": "Button",
+    "when": "The row runs a command without navigating.",
+    "example": "Library opens a destination. Import starts an action."
+  },
+  "Accordion": {
+    "status": "Draft",
+    "use": "Reveal optional details in place while keeping the heading visible.",
+    "instead": "Tabs",
+    "when": "Only one of several peer views should be visible at a time.",
+    "example": "Expand a group of advanced export settings below the estimate."
+  },
+  "Resize handle": {
+    "status": "Draft",
+    "use": "Let people move the boundary between adjacent panes.",
+    "instead": "Slider",
+    "when": "Dragging changes a setting inside a pane.",
+    "example": "Widen navigation to read long labels."
+  },
+  "Scroll area": {
+    "status": "Draft",
+    "use": "Browse overflowing content while nearby controls stay available.",
+    "instead": "Accordion",
+    "when": "Only occasional details need extra space and can start collapsed.",
+    "example": "Scroll through the component list while keeping the specimen in view."
+  }
+}

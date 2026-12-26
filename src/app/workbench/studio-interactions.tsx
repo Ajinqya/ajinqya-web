@@ -1,3 +1,4 @@
+import { Accordion } from "./accordion";
 import { Icon } from "@/components/ui/icon";
 import { compositeColor, contrastRatio } from "@/lib/color-foundations";
 import {
@@ -67,11 +68,10 @@ export function InteractionPreview({ palette, sentiment, edit }: {
       <small>White · Disabled {interactions.disabled}%</small>
     </div>
     {weakSelection && <small role="status">Selection is no stronger than hover. Compare the two rows above.</small>}
-    {warnings.length > 0 && <details className={x.issues}>
-      <summary>Low contrast: {warnings[0]}{warnings.length > 1 && " · " + (warnings.length - 1) + " more"}</summary>
+    {warnings.length > 0 && <Accordion defaultOpen={false} className={x.issues} label={<>Low contrast: {warnings[0]}{warnings.length > 1 && " · " + (warnings.length - 1) + " more"}</>}>
       <small>Check for 4.5:1 on text and 3:1 on icons. Disabled samples are excluded.</small>
       {warnings.slice(1).map(warning => <div key={warning}>{warning}</div>)}
-    </details>}
+    </Accordion>}
     <small>Press keeps the same colour. Disabled items keep their selection and ignore hover. Keyboard focus adds a ring.</small>
   </section>;
 }

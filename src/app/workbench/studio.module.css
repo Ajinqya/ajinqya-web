@@ -16,20 +16,14 @@
   overflow-wrap: anywhere;
 }
 .studio h1 { margin: 0 0 var(--space-2); }
-.row, .between, .version, .save {
+.row, .between {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
 }
-.between, .version { justify-content: space-between; }
-.canvases {
-  display: grid;
-  grid-template-columns: repeat(2,minmax(0,1fr));
-  gap: 10px;
-}
-.canvases[data-single="true"] { grid-template-columns: minmax(0,1fr); }
+.between { justify-content: space-between; }
 .studio .between button[aria-pressed="true"] {
   background: var(--overlay-selected);
   color: var(--text-neutral-strong);
@@ -109,8 +103,6 @@
   padding-top: var(--space-5);
   margin-top: var(--space-5);
 }
-.versions summary { cursor: pointer; color: var(--secondary-ink); padding-block: var(--space-2); }
-.versions .block { margin-top: var(--space-1); }
 .hues { display: grid; gap: 5px; }
 .hues .between { margin-bottom: 10px; }
 .ruler, .studio button.strip {
@@ -310,12 +302,6 @@
   overflow-wrap: anywhere;
 }
 .ladder > div + div { border-top: 1px solid var(--line); }
-.save > span:first-child { flex: 1 1 150px; }
-.save > span:nth-child(2) { flex: 3 1 220px; }
-.version { border-top: 1px solid var(--line); padding-top: var(--space-3); overflow-wrap: anywhere; }
-.version > div:first-child { flex: 1 1 200px; min-width: 0; }
-.version small { display: block; }
-.version p { margin-top: var(--space-1); color: var(--secondary-ink); }
 .controls {
   display: grid;
   grid-template-columns: minmax(0,1fr);
@@ -332,11 +318,8 @@
 .ladder > div[data-active="true"] { color: var(--text-neutral-strong); }
 .ladder > div > span { min-width: 0; }
 .paint { height: 32px; border: 1px solid var(--line); }
-@container (max-width: 805px) {
-  .canvases { grid-template-columns: minmax(0,1fr); }
-}
+
 @container (max-width: 680px) {
-  .save > span { min-width: 100%; }
   .ladder > div { grid-template-columns: 1fr auto; }
   .ladder > div > span { grid-column: 1/-1; grid-row: 2; }
 }
@@ -347,4 +330,27 @@
 /* Colour specimens supply their own per-sample icon ink. */
 .studio :is(.attachment, .hierarchy, .inkCell, .stateRow) svg[data-icon] {
   color: inherit;
+}
+
+.description { color: var(--dim); line-height: 1.5; max-width: 68ch; }
+.guide {
+  border-bottom: 1px solid var(--line);
+  line-height: 1.55;
+}
+.guide summary small { margin-inline-start: var(--space-2); color: var(--dim); }
+.guide > dl, .guide dd div {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.guide dl, .guide dd { margin: 0; }
+.guide > dl { padding-block: var(--space-2) var(--space-4); max-width: 80ch; }
+.guide dt { font-weight: var(--weight-medium); }
+.guide dd div { grid-template-columns: 6rem 1fr; }
+.guide dd div + div { margin-top: var(--space-2); }
+.guide dd dt { text-transform: capitalize; }
+.guide > .row { padding-block: var(--space-2) var(--space-3); }
+@container (max-width: 540px) {
+  .guide > dl, .guide dd div { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+  .guide > dl > dt:not(:first-child) { margin-top: var(--space-2); }
 }

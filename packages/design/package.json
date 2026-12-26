@@ -1,0 +1,14 @@
+{
+  "name": "@ajinqya/design",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./usage.json": "./usage.json",
+    "./kbd": { "types": "./kbd.d.ts", "default": "./kbd.js" },
+    "./kbd.css": "./kbd.css"
+  },
+  "bin": { "design-guide": "./guide.js" },
+  "peerDependencies": { "react": ">=18" },
+  "peerDependenciesMeta": { "react": { "optional": true } }
+}

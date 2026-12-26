@@ -1,3 +1,4 @@
+import { Accordion } from "./accordion";
 import { useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { contrastRatio } from "@/lib/color-foundations";
@@ -82,8 +83,7 @@ function ColorPreview({ sentiment, resolved, inverted }: {
       ))}
       {!inverted && method === "Alpha" &&
         <small>Alpha matches the solid border on white. Some colours need full opacity to match.</small>}
-      <details className={x.mix} onToggle={event => setMix(event.currentTarget.open)}>
-        <summary>Mix text, icon and border levels</summary>
+      <Accordion defaultOpen={false} className={x.mix} onToggle={setMix} label="Mix text, icon and border levels">
         {mix && <>
           <div className={x.row}>
             {inkRoles.map(role => (
@@ -102,7 +102,7 @@ function ColorPreview({ sentiment, resolved, inverted }: {
             ))}
           </div>
         </>}
-      </details>
+      </Accordion>
       {inverted && <div className={x.hierarchy} style={{
         backgroundColor: values["--bg-inverted-normal"], borderColor: ink("border", "normal"),
       }}>
@@ -217,8 +217,7 @@ function RemoveHue({ colors, resolved, hue, remove }: {
   const [selection, setSelection] = useState("");
   const replacement = others.includes(selection) ? selection : others[0];
   if (!others.length) return <small>Add another hue before removing this one.</small>;
-  return <details>
-    <summary>Remove hue</summary>
+  return <Accordion defaultOpen={false} label="Remove hue">
     <div className={x.controls}>
       {affected.length > 0 && <div className={x.between}>
         <span>Move {affected.map(title).join(", ")} to</span>
@@ -229,7 +228,7 @@ function RemoveHue({ colors, resolved, hue, remove }: {
         Remove {title(hue)}
       </Button>
     </div>
-  </details>;
+  </Accordion>;
 }
 
 export function ColorEditor({ colors, resolved, change, changes }: {

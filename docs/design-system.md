@@ -1,5 +1,13 @@
 # Design System
 
+## Choosing components
+
+Read the description below each component heading. Open the shared **Usage guidelines** accordion below the specimen for details. Compare its purpose, alternative and example before choosing a variant. **Suggest a change** saves a note locally on this browser for that component. Clear the field to remove it. **Copy guide and note** includes the proposed change for review. Notes never change shared guidance automatically.
+
+Agents can run `npm run guide -- Select` or search with `npm run guide -- shortcut`. Follow the [selection and verification steps](../packages/design/README.md). Studio and the command share [one source](../packages/design/usage.json). Drafts are proposals. After review, update the record and its example, document the reason and run the design system tests. Mark a whole guide Documented only when all its recommendations have been reviewed.
+
+The first private package includes guidance and the React Kbd primitive. Search, Tooltip and Menu still import it through controls.tsx. Standalone CSS fallback dimensions are checked against Studio. The full typed token API and native controls are still pending.
+
 ## Reference labels and layout
 
 Use Count inside a label for a superscript quantity, including zero. Keep dates, values and measurements on the baseline. Tag is a compact, non-interactive category label. Both have specimens in Displaying data. Select accepts option counts separately from typeahead text. Its small, medium and large icons measure 10, 12 and 14px.
@@ -100,9 +108,9 @@ Changes are relative to the applied Workbench defaults. Copying leaves the basel
 
 Icons, Sounds and Writing keep separate data. Icons copies the selected drawing without review notes. Sounds includes the browser settings and current candidate. Writing copies the current example only. Hiding Properties keeps unsaved edits.
 
-Control fit checks use each size’s custom line height for automatic labels. Explicit line choices keep their own leading. Browsers with Web Locks serialise version saves across tabs. Each save reads the latest versions before appending the new one.
+Control fit checks use each size’s custom line height for automatic labels. Explicit line choices keep their own leading.
 
-Design System opens in Typography. Move through Colors, Space, Corners, Icons and Components with one draft. Writing keeps its own copy review. Each slider has an editable number. Typography and Space can compare a saved version with the draft from Versions and export.
+Design System opens in Typography. Move through Colors, Space, Corners, Icons and Components with one draft. Writing keeps its own copy review. Each slider has an editable number.
 
 1. Typography starts at the applied scale. Adjust Base or Ratio to generate sizes. The compact steps use 10px, base minus two, base and base plus one. Larger steps grow from the last compact size by powers of the ratio. Select a step to change its size independently. The 10px xs default is not a lower bound. Individual sizes can go down to 1px in half-pixel steps for experiments. Keep the scale ordered and check legibility at actual size. Relink size makes it follow the scale again. Older saved sizes start fixed. Link all sizes explicitly replaces those exceptions. Phone changes heading sizes between 360 and 960px. The specimen uses container width and the workspace uses viewport width.
 2. Edit a text style against short, long or mixed-script copy. Family, weight, leading and slant feed the step font. Other properties, including case, alignment, colour, tracking and wrapping, export as additional variables. Use them where the text style applies. Component labels retain their explicit typography, state colours and alignment. Never apply heading case to an editable field. An installed family falls back to the chosen bundled or system face. Exports contain names, not font files.
@@ -137,13 +145,13 @@ Solid uses the mapped border. Alpha uses the most transparent sRGB colour that s
 
 The [earlier ink study](../src/lib/context-ink.ts) compared fixed ink, alpha and per-surface adjustment. Keep solid backgrounds as a reference. Try translucent separators first and measure them against the real fills. Automatic changes to ink or fill remain experiments.
 
-To test a change in context, open Versions and export in Typography, Space or Components and choose Try in Workbench. Only an edited or restored draft needs this action. End preview or reload to return to Graphite light. Colors keeps only palette controls on the canvas.
+Studio shows the current draft. Use Copy decisions in Properties to keep a record of changes before leaving.
 
 Font technology: [CSS Fonts Level 4](https://www.w3.org/TR/css-fonts-4/#font-optical-sizing-def) specifies optical sizing for fonts with an optical-size axis. A variable weight range alone does not guarantee that axis. [Chrome’s wrapping examples](https://developer.chrome.com/blog/css-text-wrap-pretty) distinguish balanced lines from paragraph wrapping that avoids isolated final words. In Workbench, prefer high-level CSS controls, keep optical sizing automatic unless comparing a supported face and test wrapping at actual widths. A selected feature is a request to the font and browser, not proof that the outlines changed.
 
-Save a named version with a reason before leaving Design System. Versions use `workbench:studio:v1` on this browser origin. Each stores theme values, brand colours, foundation settings, recipe overrides and heading percentage against the current system. Restore opens a draft. Saving again creates a child version without overwriting its parent. Compare pins a saved version. Copy decisions puts the draft, rationale, mode and checks on the clipboard to paste into a conversation. It does not send anything. A version does not freeze renderer code or replace the shared defaults.
+Earlier versions remain in browser storage under `workbench:studio:v1`. Studio no longer shows version management, comparison or file exports. Copy decisions puts the selected settings on the clipboard for review.
 
-Type and fit checks gate Save version, Export CSS and Try in Workbench. Colour warnings do not block these actions. CSS exports variables, not component implementations. A preview does not update Voice, other browsers or product defaults.
+Type, fit and colour checks remain visible. A preview does not update Voice, other browsers or product defaults.
 
 Keep the role names, state meanings and component contracts stable across brands. A new product should start with value overrides. Before promoting an exception to a shared rule, record the task, compare the affected components in both themes and review the effect on existing products.
 
@@ -253,7 +261,7 @@ Graphite light puts a solid `bg-neutral` selection on the `bg-neutral-normal` tr
 
 In both styles, hover signals another choice. An unselected tab uses the active label and hover layer. A selected tab stays unchanged on hover. Press feedback and keyboard focus remain independent. The Hover preview targets the next option without changing the selection. The selection moves and resizes over 250ms unless motion is reduced. Narrow line tracks scroll horizontally.
 
-Save version records the chosen size and icon arrangement for the workspace filter. The composer uses medium with icons only. Other segmented controls default to medium with labels. Each workspace option can have a leading or trailing icon using the shared placement setting. Icon-only controls retain accessible names and show their label when no icon is assigned. Color assignments and motion are shared across sizes. The selected example and simulated state remain temporary.
+The draft includes the chosen size and icon arrangement for the workspace filter. The composer uses medium with icons only. Other segmented controls default to medium with labels. Each workspace option can have a leading or trailing icon using the shared placement setting. Icon-only controls retain accessible names and show their label when no icon is assigned. Color assignments and motion are shared across sizes. The selected example and simulated state remain temporary.
 
 Check both label states and keyboard focus against the composited result. The active underline shares the divider baseline.
 
@@ -269,7 +277,7 @@ Use Select to choose one value from a list, not to run a command. It controls De
 
 The default is a large outline trigger with a subtle border and square menu. Trigger icon gap controls spacing before the chevron, independently of leading icons and menu items. Older saved sizes inherit their existing gap until edited.
 
-Components / Select previews both modes on the composer surface. Rest is interactive. Open keeps both menus visible for tuning. The example value and simulated states are temporary. Save version records the size, trigger variant, optional workspace icons, menu geometry, motion and semantic assignments. Reset size affects local geometry and type only. All three shared heights affect buttons. Small and medium also affect tabs.
+Components / Select previews both modes on the composer surface. Rest is interactive. Open keeps both menus visible for tuning. The example value and simulated states are temporary. The draft includes the size, trigger variant, optional workspace icons, menu geometry, motion and semantic assignments. Reset size affects local geometry and type only. All three shared heights affect buttons. Small and medium also affect tabs.
 
 Ghost and outline inherit the composer background. Soft has its own fill. Options use the menu fill or a selection overlay with hover on top. A checkmark identifies the current option independently of color. Validate label contrast after blending and respect reduced motion.
 
@@ -283,17 +291,17 @@ All four have Studio pages. Textarea and Input share a recipe. Modal and File pi
 
 ### Workbench inputs
 
-Use Input for single-line text, including Search, note links, version names and sample labels. Keep multiline capture, rich text, color pickers and uploads separate. Search filters immediately. In Notes, Enter applies the URL, Escape cancels and clearing an existing URL allows removal.
+Use Input for single-line text, including Search, note links and sample labels. Keep multiline capture, rich text, color pickers and uploads separate. Search filters immediately. In Notes, Enter applies the URL, Escape cancels and clearing an existing URL allows removal.
 
 The default is a large outline with square corners, a subtle border and strong text. Small, medium and large use 12/14/16px icons and 6/8/8px horizontal padding and icon gaps. In Components > Input, type in either preview to compare the same value in light and dark. Rest allows live interaction. Hover dims the resting field only. Active restores the resting fill and changes the border and shadow. Moving or pressing the pointer inside a focused field leaves its fill unchanged. Workbench uses `border-brand-strong` for the active border and `icon-neutral-subtle` for icons. Adjust both under Colors. Active shadow follows the border color. Start with 2px spread, 0px blur and 20% opacity. Set opacity to zero to turn it off. Editing any shadow setting previews Active. Keyboard focus adds a separate ring, including when returning with Shift+Tab. Numeric fields in Tune properties follow the same interaction. Read only and disabled use native input behavior.
 
-Save version records the outline or soft variant, default size, color bindings and transition. Each size has its own text, horizontal padding, radius, icon size and gap. Height is shared with the other controls. Contrast and fit checks run during editing. Sample text, placeholder, leading and trailing icon choices and preview state stay in the playground.
+The draft includes the outline or soft variant, default size, color bindings and transition. Each size has its own text, horizontal padding, radius, icon size and gap. Height is shared with the other controls. Contrast and fit checks run during editing. Sample text, placeholder, leading and trailing icon choices and preview state stay in the playground.
 
 ### Workbench tooltips
 
 Keep accessible names on icon controls. Use a tooltip for the compact sidebar, note formatting, attachments and other icon actions. Radix handles hover, keyboard focus, Escape and viewport collisions. In Graphite light the first hover waits 150ms. Moving quickly between triggers skips the delay. The inverted preset has square corners, an 8px offset and a 120ms entrance and instant dismissal.
 
-Compare Inverted and Neutral foreground/background pairs with a minimum text contrast of 4.5:1. Save version records the pair, typography, padding, radius, offset, delay and transition. Pinned keeps the sample visible while tuning. Live uses the real trigger. Sample text, placement and preview mode are temporary.
+Compare Inverted and Neutral foreground/background pairs with a minimum text contrast of 4.5:1. The draft includes the pair, typography, padding, radius, offset, delay and transition. Pinned keeps the sample visible while tuning. Live uses the real trigger. Sample text, placement and preview mode are temporary.
 
 ### Workbench toasts
 
@@ -323,7 +331,7 @@ Components > KBD controls the type, minimum height, padding, border width and ra
 
 Use a native range input for numeric adjustments. Keep a 32px interaction area independent of the visible track and thumb. The value updates immediately during a drag. Hue controls retain their spectrum. Keyboard focus rings and disabled behavior are independent of hover growth.
 
-Save version records track height, thumb size, radius, semantic colors, hover growth and transition. Standard fill and thumb must each contrast at least 3:1 against the track and canvas. Preview state, values and the choice between Standard and Hue stay local to the playground.
+The draft includes track height, thumb size, radius, semantic colors, hover growth and transition. Standard fill and thumb must each contrast at least 3:1 against the track and canvas. Preview state, values and the choice between Standard and Hue stay local to the playground.
 
 Graphite light uses a 2px `border-neutral-subtle` track. The fill and 12px square thumb use `bg-brand-strong`. The thumb stays the same size on hover. The transition is 150ms. Keep a number input beside each slider for precise edits.
 
@@ -343,7 +351,7 @@ Rows start at medium with icons visible. All sizes use regular weight, tight lin
 | md | 28px | text-sm | 8px | 14px | 8px |
 | lg | 32px | text-md | 8px | 16px | 8px |
 
-Save version records size, per-size typography and geometry, icon visibility, surface, semantic colors and motion. Reset Menu restores the Graphite overrides without changing Select.
+The draft includes size, per-size typography and geometry, icon visibility, surface, semantic colors and motion. Reset Menu restores the Graphite overrides without changing Select.
 
 Open keeps both examples visible. Hover, Pressed, Focus and Disabled target the first command. Live shows only the triggers until opened. Sample commands and icon choices stay in the preview. Check labels at 4.5:1 and icons at 3:1 over resting, hovered and pressed surfaces in both modes.
 
